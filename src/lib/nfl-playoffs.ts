@@ -72,6 +72,21 @@ export interface NflPlayoffPayload {
   limitations: string[];
   qb_availability?: NflQbAvailability[];
 }
+// One conference's bracket in the order the page and the image draw it: the
+// divisional games with the No. 1 seed's first, and the Wild Card column as the
+// game behind each divisional side, null for the bye.
+export function nflConferenceBracket(payload: NflPlayoffPayload, conference: "AFC" | "NFC") {
+  const path = payload.path.filter((game) => game.conference === conference);
+  const bye = payload.bracket.find((slot) => slot.conference === conference && slot.seed === 1)!.team_id;
+  const divisional = path
+    .filter((game) => game.round === "Divisional")
+    .sort((a, b) => Number(b.home === bye || b.away === bye) - Number(a.home === bye || a.away === bye));
+  // Follow this scenario's winners because the NFL reseeds after Wild Card weekend.
+  const wildCard = divisional.flatMap((game) =>
+    [game.home, game.away].map((id) => path.find((c) => c.round === "Wild Card" && c.winner === id) ?? null),
+  );
+  return { bye, wildCard, divisional, championship: path.find((game) => game.round === "Conference")! };
+}
 const totals: Record<NflPlayoffMetric, number> = {
   playoff: 14,
   division_title: 8,

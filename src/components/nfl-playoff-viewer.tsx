@@ -16,6 +16,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DownloadCardLink } from "@/components/download-card-link";
 import { TeamLogo, type TeamLogoSource } from "@/components/team-logo";
 import { playoffDate, playoffPercent } from "@/lib/football-playoff-format";
 import type {
@@ -194,7 +195,15 @@ export function NflPlayoffViewer({
             })}
           </div>
           <div>
-            <h2 className="type-section">The projected path</h2>
+            <div className="flex items-center justify-between gap-x-3">
+              <h2 className="type-section">The projected path</h2>
+              <DownloadCardLink
+                compact
+                className="shrink-0"
+                href="/nfl/playoffs/card"
+                filename={`nfl-projected-bracket-${payload.results_as_of.slice(0, 10)}.png`}
+              />
+            </div>
             <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
               One plausible field with each favorite advancing. Matchup
               percentages assume these opponents meet.

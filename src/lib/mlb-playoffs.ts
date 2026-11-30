@@ -40,6 +40,12 @@ export interface PlayoffOdds {
 // One snapshot is stored per round, taken before that round's first final.
 export const PLAYOFF_STAGES = ["WC", "DS", "CS", "WS"] as const;
 export type PlayoffStage = (typeof PLAYOFF_STAGES)[number];
+export const PLAYOFF_STAGE_NAMES: Record<PlayoffStage, string> = {
+  WC: "Wild Card",
+  DS: "Division Series",
+  CS: "Championship Series",
+  WS: "World Series",
+};
 export interface PlayoffEdition {
   stage: PlayoffStage;
   forecast: PlayoffForecast;
@@ -66,6 +72,13 @@ export interface BracketSeries {
   matchup: PlayoffMatchup;
   outcome: SeriesOutcome;
   winner: string;
+}
+
+export const mlbPlayoffPercent = (p: number) =>
+  p > 0 && p < 0.001 ? "<0.1%" : `${(p * 100).toFixed(1)}%`;
+
+export function isSeriesFinished(series: BracketSeries) {
+  return Math.max(...series.matchup.current_wins) === Math.floor(series.node.best_of / 2) + 1;
 }
 
 export function winnerProbability(

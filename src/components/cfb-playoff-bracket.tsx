@@ -1,7 +1,10 @@
 "use client";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { TeamLogo, type TeamLogoSource } from "@/components/team-logo";
 import {
+  CFB_BRACKET_PATHS,
+  CFB_SEMIFINALS,
+  cfbPathLabel,
   type CfbPlayoffSlot,
   type CfbPlayoffTeam,
 } from "@/lib/cfb-playoffs";
@@ -13,18 +16,14 @@ interface Props {
   teams: Map<number, CfbPlayoffTeam>;
   identities: PlayoffIdentities;
   onTeam: (id: number) => void;
+  action?: ReactNode;
 }
-const PATHS = [
-  [8, 9, 1],
-  [5, 12, 4],
-  [7, 10, 2],
-  [6, 11, 3],
-] as const;
 export function CfbPlayoffBracket({
   bracket,
   teams,
   identities,
   onTeam,
+  action,
 }: Props) {
   const slots = new Map(bracket.map((s) => [s.seed, s]));
   function line(seed: number, bye = false) {
@@ -57,9 +56,12 @@ export function CfbPlayoffBracket({
   return (
     <section aria-label="Projected playoff bracket" className="space-y-4">
       <div>
-        <h2 className="type-section">
-          The projected bracket
-        </h2>
+        <div className="flex items-center justify-between gap-x-3">
+          <h2 className="type-section">
+            The projected bracket
+          </h2>
+          {action}
+        </div>
         <p className="mt-1 text-xs text-muted-foreground">
           One possible field. Percentages show each team&apos;s overall chance
           to make the playoff.
@@ -73,7 +75,7 @@ export function CfbPlayoffBracket({
           <h3 className="type-eyebrow text-muted-foreground">
             Quarterfinals
           </h3>
-          {PATHS.map(([h, a, b]) => (
+          {CFB_BRACKET_PATHS.map(([h, a, b]) => (
             <Fragment key={b}>
               <div className="relative grid grid-rows-2 gap-2">
                 {[h, a].map((seed) => (
@@ -110,16 +112,14 @@ export function CfbPlayoffBracket({
             Semifinals
           </h3>
           <div className="flex h-[440px] flex-col justify-around">
-            {[
-              [1, 8, 9, 4, 5, 12],
-              [2, 7, 10, 3, 6, 11],
-            ].map((p) => (
+            {CFB_SEMIFINALS.map((paths) => (
               <div
-                key={p[0]}
+                key={paths[0][2]}
                 className="divide-y divide-border rounded-lg border border-border bg-card text-xs text-muted-foreground"
               >
-                <p className="p-4">{p.slice(0, 3).join(" / ")} path</p>
-                <p className="p-4">{p.slice(3).join(" / ")} path</p>
+                {paths.map((path) => (
+                  <p key={path[2]} className="p-4">{cfbPathLabel(path)} path</p>
+                ))}
               </div>
             ))}
           </div>

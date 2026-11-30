@@ -54,6 +54,17 @@ export interface CfbPlayoffForecast {
   names: Map<number, string>;
   byId: Map<number, CfbPlayoffTeam>;
 }
+// Each bye seed with the first-round game whose winner it hosts, as [home,
+// away, bye]. The first two paths meet in one semifinal and the last two in the
+// other.
+export const CFB_BRACKET_PATHS = [
+  [8, 9, 1],
+  [5, 12, 4],
+  [7, 10, 2],
+  [6, 11, 3],
+] as const;
+export const CFB_SEMIFINALS = [CFB_BRACKET_PATHS.slice(0, 2), CFB_BRACKET_PATHS.slice(2)];
+export const cfbPathLabel = ([home, away, bye]: (typeof CFB_BRACKET_PATHS)[number]) => `${bye} / ${home} / ${away}`;
 const TEAM_COLUMNS = [
   "id",
   "team",

@@ -2,7 +2,7 @@
 import { Fragment } from "react";
 import { TeamLogo, type TeamLogoSource } from "./team-logo";
 import { playoffPercent } from "@/lib/football-playoff-format";
-import type { NflPlayoffPayload, NflPlayoffPath, NflPlayoffTeam } from "@/lib/nfl-playoffs";
+import { nflConferenceBracket, type NflPlayoffPayload, type NflPlayoffPath, type NflPlayoffTeam } from "@/lib/nfl-playoffs";
 
 export function NflPlayoffBracket({ payload, byId, identities, onTeam }: {
   payload: NflPlayoffPayload;
@@ -40,11 +40,7 @@ export function NflPlayoffBracket({ payload, byId, identities, onTeam }: {
   return (
     <div className="grid gap-8 xl:grid-cols-2">
       {(["AFC", "NFC"] as const).map((conference) => {
-        const path = payload.path.filter((game) => game.conference === conference);
-        const bye = payload.bracket.find((slot) => slot.conference === conference && slot.seed === 1)!.team_id;
-        const divisional = path.filter((game) => game.round === "Divisional")
-          .sort((a, b) => Number(b.home === bye || b.away === bye) - Number(a.home === bye || a.away === bye));
-        const championship = path.find((game) => game.round === "Conference")!;
+        const { bye, wildCard, divisional, championship } = nflConferenceBracket(payload, conference);
         return (
           <section key={conference} aria-label={`${conference} projected bracket`} className="min-w-0 space-y-3">
             <h3 className="type-subsection">{conference}</h3>
@@ -52,28 +48,23 @@ export function NflPlayoffBracket({ payload, byId, identities, onTeam }: {
               <h4>Wild Card</h4><h4>Divisional</h4><h4>{conference} title</h4>
             </div>
             <div className="grid grid-cols-3 grid-rows-4 gap-x-3 gap-y-3 sm:gap-x-6">
-              {divisional.map((game, index) => {
-                // Follow this scenario's winners because the NFL reseeds after Wild Card weekend.
-                const feeders = [game.home, game.away].map((id) =>
-                  path.find((candidate) => candidate.round === "Wild Card" && candidate.winner === id));
-                return (
-                  <Fragment key={game.home}>
-                    {feeders.map((feeder, position) => (
-                      <div key={position} className="col-start-1 flex items-center"
-                        style={{ gridRow: index * 2 + position + 1 }}>
-                        {feeder ? matchup(feeder) : (
-                          <div className="w-full overflow-hidden rounded-md border border-primary/30 bg-card">{team(bye, 1)}</div>
-                        )}
-                      </div>
-                    ))}
-                    <div className="relative col-start-2 flex items-center"
-                      style={{ gridRow: `${index * 2 + 1} / span 2` }}>
-                      <IncomingBracketLines />
-                      {matchup(game)}
+              {divisional.map((game, index) => (
+                <Fragment key={game.home}>
+                  {wildCard.slice(index * 2, index * 2 + 2).map((feeder, position) => (
+                    <div key={position} className="col-start-1 flex items-center"
+                      style={{ gridRow: index * 2 + position + 1 }}>
+                      {feeder ? matchup(feeder) : (
+                        <div className="w-full overflow-hidden rounded-md border border-primary/30 bg-card">{team(bye, 1)}</div>
+                      )}
                     </div>
-                  </Fragment>
-                );
-              })}
+                  ))}
+                  <div className="relative col-start-2 flex items-center"
+                    style={{ gridRow: `${index * 2 + 1} / span 2` }}>
+                    <IncomingBracketLines />
+                    {matchup(game)}
+                  </div>
+                </Fragment>
+              ))}
               <div className="relative col-start-3 row-start-1 row-span-4 flex items-center">
                 <IncomingBracketLines />
                 {matchup(championship)}

@@ -21,14 +21,18 @@ function hexChannels(hex: string): number[] {
   return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 }
 
-// The site's heat fill, blended here because Satori has no color-mix: a share
-// of the better or worse color over the neutral cell.
+// A share of one color over another, since Satori has no color-mix.
+export function blend(base: string, over: string, share: number): string {
+  const from = hexChannels(base);
+  const to = hexChannels(over);
+  return `rgb(${from.map((channel, i) => Math.round(channel + (to[i] - channel) * share)).join(", ")})`;
+}
+
+// The site's heat fill: a share of the better or worse color over the neutral
+// cell.
 export function heatFill(strength: number | null): string {
   if (strength == null) return C.cellNeutral;
-  const share = heatIntensity(strength);
-  const from = hexChannels(C.cellNeutral);
-  const to = hexChannels(strength >= 0 ? C.better : C.worse);
-  return `rgb(${from.map((channel, i) => Math.round(channel + (to[i] - channel) * share)).join(", ")})`;
+  return blend(C.cellNeutral, strength >= 0 ? C.better : C.worse, heatIntensity(strength));
 }
 
 function HeatCell({ strength, width, fontSize, children }: { strength: number | null; width: number; fontSize: number; children: ReactNode }) {
@@ -51,7 +55,7 @@ function HeatCell({ strength, width, fontSize, children }: { strength: number | 
   );
 }
 
-function PosterTitle({ title, context }: { title: string; context: string }) {
+export function PosterTitle({ title, context }: { title: string; context: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ fontSize: 58, fontWeight: 600, lineHeight: 1.05, ...ELLIPSIS }}>{title}</div>
@@ -192,19 +196,19 @@ export function unitLeaders<K extends string, U extends Record<K, number | null>
   };
 }
 
-const TABLE_HEIGHT = 925;
+export const TABLE_HEIGHT = 925;
 // The poster's height less its table rows: frame, title and column labels.
-const TABLE_CHROME = POSTER_SIZE.height - TABLE_HEIGHT;
+export const TABLE_CHROME = POSTER_SIZE.height - TABLE_HEIGHT;
 // A block's title takes this share of a team row.
 const TITLE_SHARE = 0.8;
 
 const LABEL_SPACING = 1;
 const TABLE_GAP = 24;
 // The share frame's side padding.
-const FRAME_PADDING = 72;
+export const FRAME_PADDING = 72;
 
 // Barlow's digits and capitals run a little over half the type size wide.
-const textWidth = (chars: number, size: number) => Math.ceil(chars * size * 0.58);
+export const textWidth = (chars: number, size: number) => Math.ceil(chars * size * 0.58);
 
 // Ranked teams with every column of the ratings table, in one wide column or
 // side by side, each a stack of optionally titled blocks. Type and logos scale

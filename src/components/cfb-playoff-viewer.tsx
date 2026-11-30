@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { DownloadCardLink } from "@/components/download-card-link";
 import { ViewTabPanel, ViewTabs } from "@/components/view-tabs";
 import {
   Table,
@@ -190,6 +191,14 @@ export function CfbPlayoffViewer({
             teams={forecast.byId}
             identities={identities}
             onTeam={setSelected}
+            action={
+              <DownloadCardLink
+                compact
+                className="shrink-0"
+                href="/cfb/playoffs/card"
+                filename={`cfb-projected-bracket-${payload.results_as_of.slice(0, 10)}.png`}
+              />
+            }
           />
           <section
             className="space-y-4"

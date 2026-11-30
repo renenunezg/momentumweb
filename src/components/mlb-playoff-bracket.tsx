@@ -16,6 +16,8 @@ import { mlbTeamIdentity } from "@/lib/mlb-teams";
 import { teamColor } from "@/lib/team-colors";
 import {
   chooseBracket,
+  isSeriesFinished,
+  mlbPlayoffPercent,
   winnerProbability,
   type BracketSeries,
   type PlayoffForecast,
@@ -30,14 +32,8 @@ const ROUNDS = [
   { id: "CS", name: "Championship Series", format: "Best of 7" },
   { id: "WS", name: "World Series", format: "Best of 7" },
 ] as const;
-const pct = (p: number) =>
-  p > 0 && p < 0.001 ? "<0.1%" : `${(p * 100).toFixed(1)}%`;
 const control =
   "inline-flex items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
-function isSeriesFinished(series: BracketSeries) {
-  return Math.max(...series.matchup.current_wins) === Math.floor(series.node.best_of / 2) + 1;
-}
 
 function SeriesCard({
   series,
@@ -90,7 +86,7 @@ function SeriesCard({
             />
             <span className="flex-1 text-sm font-semibold">{code}</span>
             {!finished && <span className="font-mono text-[10px] tabular-nums">
-              {pct(winnerProbability(matchup, i))}
+              {mlbPlayoffPercent(winnerProbability(matchup, i))}
             </span>}
             <span className="ml-2 w-4 text-right font-mono text-xl font-semibold tabular-nums">
               {outcome.wins[i]}
@@ -275,7 +271,7 @@ function BracketView({
                       <strong>{code}</strong>
                     </div>
                     <p className="mt-2 font-mono text-2xl">
-                      {selectedFinished ? selected.matchup.current_wins[i] : pct(winnerProbability(selected.matchup, i))}
+                      {selectedFinished ? selected.matchup.current_wins[i] : mlbPlayoffPercent(winnerProbability(selected.matchup, i))}
                     </p>
                   </div>
                 ))}
@@ -301,7 +297,7 @@ function BracketView({
                       />
                     </div>
                     <span className="w-12 text-right font-mono">
-                      {pct(o.probability)}
+                      {mlbPlayoffPercent(o.probability)}
                     </span>
                   </div>
                 ))}
@@ -411,7 +407,7 @@ export function MlbPlayoffBracket({
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
               <strong className="text-foreground">
-                {pct(championshipChance)}
+                {mlbPlayoffPercent(championshipChance)}
               </strong>{" "}
               overall title chance
             </p>
@@ -478,7 +474,7 @@ export function MlbPlayoffBracket({
                         key={k}
                         className="px-2 py-3 text-right font-mono text-[10px] tabular-nums text-muted-foreground sm:px-3 sm:text-xs"
                       >
-                        {pct(o[k])}
+                        {mlbPlayoffPercent(o[k])}
                       </td>
                     ))}
                     <td className="px-2 py-3 sm:w-[28%] sm:px-3">
@@ -495,7 +491,7 @@ export function MlbPlayoffBracket({
                           />
                         </div>
                         <span className="shrink-0 text-right font-mono text-[10px] font-semibold tabular-nums sm:w-14 sm:text-xs">
-                          {pct(o.champion)}
+                          {mlbPlayoffPercent(o.champion)}
                         </span>
                       </div>
                     </td>
