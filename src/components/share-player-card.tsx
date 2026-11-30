@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { renderShareFrame, ShareLogo, SHARE_COLORS as C } from "@/components/share-card";
-import { ELLIPSIS, NOT_FOUND, POSTER_HEADERS, POSTER_SIZE, gradeStrength, heatFill, loadPortrait } from "@/components/share-poster";
+import { ELLIPSIS, NOT_FOUND, POSTER_HEADERS, POSTER_SIZE, gradeStrength, heatFill, loadPortrait, tightLine } from "@/components/share-poster";
 import { footballSeasonStats } from "@/lib/football-season-stats";
 import { hockeySeasonStats } from "@/lib/hockey-season-stats";
 import {
@@ -105,7 +105,7 @@ function Tile({ headline }: { headline: { label: string; value: string; sub: str
       }}
     >
       <div style={{ fontSize: 15, color: C.gray, letterSpacing: 1.5, textTransform: "uppercase", ...ELLIPSIS }}>{headline.label}</div>
-      <div style={{ fontSize: 34, fontWeight: 600, lineHeight: 1.1, color: (headline.tone && TONES[headline.tone]) || C.white, ...ELLIPSIS }}>
+      <div style={{ fontWeight: 600, color: (headline.tone && TONES[headline.tone]) || C.white, ...tightLine(34), lineHeight: 1.1 }}>
         {headline.value}
       </div>
       <div style={{ display: "flex", maxHeight: 36, overflow: "hidden", fontSize: 14, lineHeight: 1.25, color: C.gray }}>{headline.sub || " "}</div>
@@ -141,7 +141,7 @@ function ProfileHeader({
         <ShareLogo team={logo} name={team} size={PORTRAIT - 16} />
       )}
       <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 8 }}>
-        <div style={{ fontSize: nameSize(name, 590, 54, 34), fontWeight: 600, lineHeight: 1.05, ...ELLIPSIS }}>{name}</div>
+        <div style={{ fontWeight: 600, ...tightLine(nameSize(name, 590, 54, 34)) }}>{name}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 24, color: C.gray }}>
           {portrait && <ShareLogo team={logo} name={team} size={30} />}
           {sub}
@@ -556,7 +556,7 @@ function CompareIdentity({
         <ShareLogo team={face.logo} name={face.team} size={FACE - 12} />
       )}
       <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 6, alignItems: right ? "flex-end" : "flex-start" }}>
-        <div style={{ maxWidth: COMPARE_NAME_WIDTH, fontSize: size, fontWeight: 600, lineHeight: 1.05, ...ELLIPSIS }}>{face.name}</div>
+        <div style={{ maxWidth: COMPARE_NAME_WIDTH, fontWeight: 600, ...tightLine(size) }}>{face.name}</div>
         <div style={{ display: "flex", flexDirection: right ? "row-reverse" : "row", alignItems: "center", gap: 8, fontSize: 20, color: C.gray }}>
           {face.portrait && <ShareLogo team={face.logo} name={face.team} size={24} />}
           {face.sub}

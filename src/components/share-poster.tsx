@@ -58,13 +58,22 @@ function HeatCell({ strength, width, fontSize, children }: { strength: number | 
 export function PosterTitle({ title, context }: { title: string; context: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ fontSize: 58, fontWeight: 600, lineHeight: 1.05, ...ELLIPSIS }}>{title}</div>
+      <div style={{ fontWeight: 600, ...tightLine(58) }}>{title}</div>
       <div style={{ fontSize: 24, color: C.gray, letterSpacing: 2, textTransform: "uppercase" }}>{context}</div>
     </div>
   );
 }
 
 export const ELLIPSIS = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
+
+// One line cut short with an ellipsis under a tight line height. The hidden
+// overflow would crop descenders (g, j, p, y) at the line box, so the clip
+// reaches a quarter of the type size lower and the negative margin keeps the
+// layout where it was.
+export function tightLine(fontSize: number) {
+  const descent = Math.ceil(fontSize * 0.25);
+  return { fontSize, lineHeight: 1.05, ...ELLIPSIS, paddingBottom: descent, marginBottom: -descent };
+}
 
 // A column of the ratings image: a heat-filled value as on the site's tables,
 // a change colored by its sign, or plain supporting text.
