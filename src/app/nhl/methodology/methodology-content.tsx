@@ -187,9 +187,11 @@ export function MethodologyContent() {
         <p className={p}>
           Each game gets one decision per market, recorded each morning for
           that day&apos;s slate and frozen at first publication. A moneyline
-          qualifies when it has positive expected value at its price, which in
-          practice means a back-to-back the price has not absorbed or a book
-          off the consensus. A total qualifies when the published total
+          qualifies when it has at least 2 percent expected value at its price,
+          which in practice means a back-to-back the price has not absorbed or
+          a book off the consensus. A smaller edge sits inside the uncertainty
+          of the back-to-back shift itself, so it is not published; in
+          practice that rules out favorites of -200 or shorter. A total qualifies when the published total
           differs from the posted line by at least half a goal, which is the
           spreadsheet&apos;s one-goal rule applied to the model&apos;s own
           total, and it has positive expected value at its price. A game
@@ -235,8 +237,13 @@ export function MethodologyContent() {
             the predictions are made at.
           </li>
           <li>
-            nhl-picks-v3.1 (current): the rules described above, with the
-            back-to-back shift at 0.15.
+            nhl-picks-v3.1 (November 17 to 30): the back-to-back shift at
+            0.15, and any moneyline with positive expected value qualified,
+            including heavy favorites priced 0.3 to 1.5 percent above
+            break-even.
+          </li>
+          <li>
+            nhl-picks-v3.2 (current): the rules described above.
           </li>
         </ul>
       </Section>
