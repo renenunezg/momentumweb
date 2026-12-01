@@ -4813,6 +4813,7 @@ export type Database = {
           contract_status: string
           control_years: number
           fa_year: number | null
+          form: number | null
           grade: number | null
           grade_high: number | null
           grade_low: number | null
@@ -4851,6 +4852,7 @@ export type Database = {
           contract_status: string
           control_years?: number
           fa_year?: number | null
+          form?: number | null
           grade?: number | null
           grade_high?: number | null
           grade_low?: number | null
@@ -4889,6 +4891,7 @@ export type Database = {
           contract_status?: string
           control_years?: number
           fa_year?: number | null
+          form?: number | null
           grade?: number | null
           grade_high?: number | null
           grade_low?: number | null

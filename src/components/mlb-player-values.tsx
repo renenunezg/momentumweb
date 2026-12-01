@@ -4,6 +4,7 @@ import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react"
 import { ChevronDown } from "lucide-react";
 import type { OutlookYear, PlayerDetail, PlayerTrait, PlayerValueIndex } from "@/lib/mlb-players";
 import {
+  BATTER_FORM_TIP,
   GRADE_TIP,
   IMPACT_TIP,
   MARKET_VALUE_TIP,
@@ -11,10 +12,12 @@ import {
   OUTLOOK_TIP,
   PANEL_LABELS,
   PITCHER_GROUPS,
+  PITCHER_FORM_TIP,
   PLAYING_TIME_TIP,
   PRICE_TIP,
   TRADE_VALUE_TIP,
   cardPanels,
+  formSub,
   formatMillions,
   impactSub,
   outlookLines,
@@ -29,6 +32,7 @@ import {
   traitLabel,
 } from "@/lib/player-values";
 import { mlbTeamIdentity } from "@/lib/mlb-teams";
+import { signTone } from "@/lib/player-card";
 import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { EMPTY, cn, formatNumber, formatSigned, slug } from "@/lib/utils";
 import { GradeBar } from "@/components/grade-bar";
@@ -199,7 +203,7 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-5 py-1 lg:grid-cols-1">
+        <div className={cn("grid gap-x-3 gap-y-5 py-1 lg:grid-cols-1", row.form == null ? "grid-cols-2" : "grid-cols-3")}>
           <Headline
             label={head.label}
             tip={`${head.tip} ${PRICE_TIP}`}
@@ -213,6 +217,15 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
             value={row.impact_war == null ? EMPTY : formatSigned(row.impact_war, 1)}
             sub={impactSub(row, pitcher)}
           />
+          {row.form != null && (
+            <Headline
+              label="Form"
+              tip={pitcher ? PITCHER_FORM_TIP : BATTER_FORM_TIP}
+              value={formatSigned(row.form, 1)}
+              sub={formSub(pitcher)}
+              tone={signTone(row.form)}
+            />
+          )}
         </div>
         {detail == null ? (
           <DetailStatus failed={failed} onRetry={onRetry} />

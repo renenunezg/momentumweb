@@ -19,6 +19,16 @@ export const MARKET_VALUE_TIP =
 export const IMPACT_TIP =
   "FanGraphs wins above replacement (fWAR) from his completed season.";
 
+// Form reads the player's latest regular season, so in the offseason it shows
+// how that season ended.
+export const BATTER_FORM_TIP =
+  "Run value per 100 plate appearances over his last 10 games, less his rate for his latest season. Positive means a hot stretch.";
+
+export const PITCHER_FORM_TIP =
+  "Run value saved per 100 batters faced over his last 3 appearances, less his rate for his latest season. Positive means a hot stretch.";
+
+export const formSub = (pitcher: boolean) => (pitcher ? "last 3 outings vs season" : "last 10 games vs season");
+
 export const OUTLOOK_TIP =
   "Projected wins, salary, and surplus for each remaining control year. Salaries are shown as they will be paid. Surplus is discounted to today’s dollars, so the surplus figures add up to the trade value. Faded seasons show free agency.";
 
