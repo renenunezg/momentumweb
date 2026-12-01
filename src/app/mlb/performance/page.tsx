@@ -110,13 +110,17 @@ export default async function PerformancePage() {
   // Each date carries a pooled season curve and, once the evaluation writes
   // it, a v2-only curve; v2 is the model in use, so its curve leads. Rows
   // written before eval_window existed are the pooled season curve.
+  // A window stores only the bins it has forecasts in (v2 holds six, the
+  // pooled curve ten), so the read reaches into the day before; each curve
+  // keeps its latest date only. Rows are ordered newest first.
   const calibrationRows = (calRes.data ?? []) as (CalibrationBin & { eval_window?: string | null })[];
-  const v2Calibration = calibrationRows.filter((row) => row.eval_window === "season_v2");
+  const latestDate = <T extends { date: string }>(rows: T[]) => rows.filter((row) => row.date === rows[0]?.date);
+  const v2Calibration = latestDate(calibrationRows.filter((row) => row.eval_window === "season_v2"));
   const calibrationWindow = v2Calibration.length > 0 ? "season_v2" : "season";
   const calibration =
     v2Calibration.length > 0
       ? v2Calibration
-      : calibrationRows.filter((row) => (row.eval_window ?? "season") === "season");
+      : latestDate(calibrationRows.filter((row) => (row.eval_window ?? "season") === "season"));
   const edgeBuckets = (edgeRes.data ?? []) as EdgeBucket[];
   const posteriorSigmas = (sigmasRes.data ?? []) as PosteriorSigma[];
   const liveKpis = ledger === null ? null : aggregateLedger(ledger);
