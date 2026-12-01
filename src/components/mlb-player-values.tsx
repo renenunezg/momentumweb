@@ -200,8 +200,9 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
           <span key={fact}>{fact}</span>
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-        <div className={cn("grid gap-x-3 gap-y-5 py-1 lg:grid-cols-1", row.form == null ? "grid-cols-2" : "grid-cols-3")}>
+      {/* The headlines lead the card in one row of equal columns, so a short trait panel leaves no gap beside a tall column. */}
+      <div className="space-y-4 lg:space-y-5">
+        <div className={cn("grid gap-x-3 gap-y-5 py-1", row.form == null ? "grid-cols-2" : "grid-cols-3")}>
           <Headline
             label={head.label}
             tip={`${head.tip} ${PRICE_TIP}`}

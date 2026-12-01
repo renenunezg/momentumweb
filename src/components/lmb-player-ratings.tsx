@@ -77,8 +77,8 @@ function LmbPlayerCard({ row, model }: { row: LmbPlayerRatingRow; model: LmbRati
           <span key={fact}>{fact}</span>
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-5 py-1 lg:grid-cols-1">
+      <div className="space-y-4 lg:space-y-5">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 py-1">
           {lmbHeadlines(row).map((headline) => (
             <Headline key={headline.label} label={headline.label} tip={headline.tip} value={headline.value} sub={headline.sub} tone={headline.tone} />
           ))}
