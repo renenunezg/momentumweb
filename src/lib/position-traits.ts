@@ -50,8 +50,27 @@ export const CFB_SCOUTS_TIP =
 export const CFB_EFFICIENCY_TIP =
   "Opponent-adjusted EPA per play he was credited on: the per-play side of what WAR adds up, so a high-volume offense does not raise it. Quarterbacks, running backs and receivers only.";
 
-export const FOOTBALL_FORM_TIP =
-  "Opponent-adjusted EPA per game over his last three games, less his per-game average for the season. Positive means a hot stretch. Needs at least four games.";
+interface FormCopy {
+  tip: string;
+  sub: string;
+}
+
+const FOOTBALL_FORM: FormCopy = {
+  tip: "Opponent-adjusted EPA per game over his last three games, less his per-game average for the season. Positive means a hot stretch. Needs at least four games.",
+  sub: "last 3 vs season",
+};
+
+// Skater form is the raw per-game on-ice part of the grade: the grade itself
+// comes from a two-season shift fit and cannot be split by game.
+const SKATER_FORM: FormCopy = {
+  tip: "Expected goals for minus against while he is on the ice at 5 on 5, per 60 minutes, over his last 10 games less the same for his season. Positive means a hot stretch. Needs at least 11 games.",
+  sub: "xG +/- per 60, last 10 vs season",
+};
+
+const GOALIE_FORM: FormCopy = {
+  tip: "Goals saved above expected per 60 minutes over his last 5 appearances less the same for his season. Positive means a hot stretch. Needs at least 6 appearances.",
+  sub: "GSAx per 60, last 5 vs season",
+};
 
 export const CFB_NIL_SURPLUS_TIP =
   "Worth minus price. Positive means his projected wins are worth more than the market's read of him would cost.";
@@ -75,20 +94,21 @@ export const SPORT_COPY: Record<GradeSport, {
   warTip: string | null;
   // A sport that publishes no PSR has no tip for it and the page shows none.
   spreadTip: string | null;
-  // Likewise for form: the card shows it only where the model publishes it.
-  formTip: string | null;
+  // Likewise for form: the card shows it only where the model publishes it,
+  // labelled with the window of the player's position.
+  form: ((positionGroup: string) => FormCopy) | null;
   apiPath: string;
   groupLabel: string;
   tableTraits?: readonly string[];
 }> = {
-  cfb: { pool: "qualified FBS players", gradeTip: GRADE_TIP, warTip: WAR_TIP, spreadTip: CFB_SPREAD_TIP, formTip: FOOTBALL_FORM_TIP, apiPath: "/cfb/api/player-traits", groupLabel: "Conference" },
-  nfl: { pool: "qualified NFL players", gradeTip: NFL_GRADE_TIP, warTip: NFL_WAR_TIP, spreadTip: NFL_SPREAD_TIP, formTip: FOOTBALL_FORM_TIP, apiPath: "/nfl/api/player-traits", groupLabel: "Division" },
+  cfb: { pool: "qualified FBS players", gradeTip: GRADE_TIP, warTip: WAR_TIP, spreadTip: CFB_SPREAD_TIP, form: () => FOOTBALL_FORM, apiPath: "/cfb/api/player-traits", groupLabel: "Conference" },
+  nfl: { pool: "qualified NFL players", gradeTip: NFL_GRADE_TIP, warTip: NFL_WAR_TIP, spreadTip: NFL_SPREAD_TIP, form: () => FOOTBALL_FORM, apiPath: "/nfl/api/player-traits", groupLabel: "Division" },
   nhl: {
     pool: "qualified NHL players",
     gradeTip: NHL_GRADE_TIP,
     warTip: null,
     spreadTip: null,
-    formTip: null,
+    form: (positionGroup) => (positionGroup === "G" ? GOALIE_FORM : SKATER_FORM),
     apiPath: "/nhl/api/player-traits",
     groupLabel: "Division",
     tableTraits: ["offense", "defense"],

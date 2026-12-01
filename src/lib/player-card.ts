@@ -276,14 +276,15 @@ export function cardHeadlines({
       ].filter(Boolean).join(" · "),
     });
   }
-  if (copy.formTip != null && player?.form != null) {
+  if (copy.form != null && player?.form != null) {
+    const form = copy.form(row.positionGroup);
     out.push({
       key: "form",
       label: "Form",
-      tip: copy.formTip,
+      tip: form.tip,
       tipLabel: "What is form?",
       value: formatSigned(player.form, 1),
-      sub: "last 3 vs season",
+      sub: form.sub,
       tone: signTone(player.form),
     });
   }
