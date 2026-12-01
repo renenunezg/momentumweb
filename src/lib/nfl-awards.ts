@@ -30,7 +30,7 @@ export async function fetchAwards(award: AwardKey, season?: number, week?: numbe
     const [board, history] = await Promise.all([
       readBoard(award, meta),
       read<AwardLeader>("award_boards", {
-        select: "season,week,candidate_name,team", award: `eq.${award}`,
+        select: "season,week,candidate_name,team,headshot_url", award: `eq.${award}`,
         season: `eq.${meta.season}`, week: `lte.${meta.week}`,
         predicted_rank: "eq.1", order: "week.asc", limit: "100",
       }),

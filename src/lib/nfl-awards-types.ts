@@ -30,6 +30,6 @@ export interface AwardMeta {
   provenance: { cutoff: string; source_basis?: string; projection_basis?: string };
 }
 
-export type AwardLeader = Pick<AwardBoard, "season" | "week" | "candidate_name" | "team">;
+export type AwardLeader = Pick<AwardBoard, "season" | "week" | "candidate_name" | "team" | "headshot_url">;
 
 export type AwardTrajectoryPoint = Pick<AwardBoard, "week" | "candidate_id" | "candidate_name" | "predicted_rank">;

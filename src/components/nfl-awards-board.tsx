@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { HowGraded } from "@/components/how-graded";
-import { PlayerHeadshot } from "@/components/player-headshot";
+import { InfoTip } from "@/components/info-tip";
+import { PlayerCell } from "@/components/player-cell";
+import type { GradeTeam } from "@/lib/position-grades";
 import type { AwardBoard, AwardKey } from "@/lib/nfl-awards-types";
 import { seasonLine } from "@/lib/nfl-awards-format";
-import { formatSigned } from "@/lib/utils";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn, EMPTY, formatSigned } from "@/lib/utils";
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const LABELS: Record<string, string> = {
   passing_yards: "passing yards", passing_tds: "passing TDs", passing_interceptions: "interceptions",
@@ -19,6 +22,9 @@ const LABELS: Record<string, string> = {
   point_margin: "scoring margin", games: "games played", remaining_games: "games remaining",
   epa_per_opportunity: "offensive efficiency", prior_missed_games: "prior missed games",
 };
+const FACTORS_TIP = "The inputs that move this candidate's model score most. They describe the fitted model, and voters weigh their own reasons.";
+const numCell = "text-right font-mono tabular-nums";
+
 function label(key: string) {
   if (key.startsWith("is_")) return `${key.slice(3)} position`;
   return LABELS[key] ?? LABELS[key.replace("projected_", "")] ?? key.replaceAll("_", " ");
@@ -39,9 +45,50 @@ function slim(row: AwardBoard) {
   return row.drivers.length === 0 && Object.keys(row.projected_stats).length === 0;
 }
 
-export function NflAwardsBoard({ rows, award }: { rows: AwardBoard[]; award: AwardKey }) {
+function Detail({ row, metric }: { row: AwardBoard; metric: string }) {
+  const score = row.performance_score == null ? EMPTY : row.performance_score.toFixed(2);
+  return (
+    <div className="grid gap-x-10 gap-y-4 py-1 text-xs sm:grid-cols-[auto_auto_minmax(0,1fr)]">
+      <div className="space-y-1">
+        <p className="type-eyebrow text-muted-foreground">Projected finish</p>
+        <p className="font-mono tabular-nums">{slim(row) ? EMPTY : projections(row) || EMPTY}</p>
+        <p className="text-muted-foreground">{row.games} games played</p>
+      </div>
+      <div className="space-y-1">
+        <p className="type-eyebrow inline-flex items-center gap-1 text-muted-foreground">
+          Performance score <InfoTip text={`${metric}.`} label="What is the performance score?" />
+        </p>
+        <p className="font-mono tabular-nums">{score}</p>
+      </div>
+      <div className="space-y-1">
+        <p className="type-eyebrow inline-flex items-center gap-1 text-muted-foreground">
+          Forecast factors <InfoTip text={FACTORS_TIP} label="What are forecast factors?" />
+        </p>
+        {slim(row) ? (
+          <p className="text-muted-foreground">Past weeks keep projections and factors for the top 25 only.</p>
+        ) : (
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {row.drivers.map((driver) => (
+              <li key={driver.feature} className="whitespace-nowrap">
+                <span aria-hidden="true" className={driver.contribution >= 0 ? "text-positive" : "text-destructive"}>
+                  {driver.contribution >= 0 ? "▲" : "▼"}
+                </span>{" "}
+                {label(driver.feature)}
+                <span className="sr-only">{driver.contribution >= 0 ? " raises" : " lowers"} the score</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function NflAwardsBoard({ rows, award, teams }: { rows: AwardBoard[]; award: AwardKey; teams: GradeTeam[] }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<"award" | "performance">("award");
+  const [open, setOpen] = useState<string | null>(null);
+  const logos = useMemo(() => new Map(teams.map((t) => [t.team, t] as const)), [teams]);
   const visible = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     const filtered = rows.filter((row) => `${row.candidate_name} ${row.team} ${row.position}`.toLocaleLowerCase().includes(query));
@@ -50,50 +97,98 @@ export function NflAwardsBoard({ rows, award }: { rows: AwardBoard[]; award: Awa
       : (a.predicted_rank ?? Infinity) - (b.predicted_rank ?? Infinity));
     return query ? filtered : filtered.slice(0, 25);
   }, [rows, search, sort]);
+  // The status tiles already say when win percentages are withheld.
+  const showProbability = rows.some((row) => row.win_probability != null);
+  const columns = 5 + Number(showProbability);
   const metric = award === "COY" ? "Team record improvement"
     : ["DPOY", "DROY"].includes(award) ? "Defensive production index" : "Shrunk competitive EPA above a positional baseline";
-  return <section className="space-y-4" aria-label="Award candidates">
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="w-full sm:w-72"><label htmlFor="award-search" className="mb-1 block text-xs text-muted-foreground">Search every candidate</label>
-        <input className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-offset-2 focus-visible:outline-2" id="award-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Player, coach, team, or position" />
-      </div>
-      <label className="text-xs text-muted-foreground">Sort by
-        <select aria-label="Sort award candidates" className="ml-2 rounded-md border bg-background px-3 py-2 text-foreground" value={sort}
-          onChange={(e) => setSort(e.target.value as "award" | "performance")}>
-          <option value="award">Award forecast</option><option value="performance">Performance</option>
+  return (
+    <section className="space-y-3" aria-label="Award candidates">
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search player, coach or team"
+          aria-label="Search every candidate"
+          className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm sm:w-64"
+        />
+        <select
+          aria-label="Sort candidates"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as "award" | "performance")}
+          className="h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm"
+        >
+          <option value="award">Award forecast</option>
+          <option value="performance">Performance</option>
         </select>
-      </label>
-    </div>
-    <p className="text-xs text-muted-foreground" aria-live="polite">{search.trim() ? `${visible.length} search result${visible.length === 1 ? "" : "s"}` : `Top ${visible.length}`} · {rows.length.toLocaleString()} candidates</p>
-    <Table><TableHeader><TableRow>
-      <TableHead>Rank</TableHead><TableHead>Candidate</TableHead><TableHead>Season line</TableHead><TableHead className="text-right">Weekly move</TableHead>
-      <TableHead className="text-right">Performance rank</TableHead><TableHead className="text-right">Win probability</TableHead>
-    </TableRow></TableHeader><TableBody>
-      {visible.map((row) => <TableRow key={row.candidate_id}>
-        <TableCell className="align-top font-mono tabular-nums">{row.predicted_rank}</TableCell>
-        <TableCell className="min-w-56 whitespace-normal"><details>
-          <summary className="cursor-pointer font-medium"><span className="ml-1 inline-flex items-center gap-3 align-middle"><PlayerHeadshot name={row.candidate_name} src={row.headshot_url} /><span>{row.candidate_name}<span className="mt-1 block text-xs font-normal text-muted-foreground">{row.team} · {row.position}</span></span></span></summary>
-          <div className="mt-3 max-w-md space-y-2 text-xs text-muted-foreground">
-            {slim(row) ? <>
-              <p>{row.games} games played.</p>
-              <p>{metric}: {row.performance_score == null ? "unavailable" : row.performance_score.toFixed(2)}.</p>
-              <p>Past weeks keep stats, projections, and forecast factors for the top 25 only.</p>
-            </> : <>
-              <p>{row.games} games played. Projected finish: {projections(row)}.</p>
-              <p>{metric}: {row.performance_score == null ? "unavailable" : row.performance_score.toFixed(2)}.</p>
-              <p className="font-medium text-foreground">Main forecast factors</p>
-              <ul className="space-y-1">{row.drivers.map((driver) => <li key={driver.feature}>{label(driver.feature)}: {driver.contribution >= 0 ? "raises" : "lowers"} the model score</li>)}</ul>
-              <p>Factors describe the fitted model and do not explain why voters choose a winner.</p>
-            </>}
-          </div>
-        </details></TableCell>
-        <TableCell className="min-w-44 whitespace-normal align-top text-xs text-muted-foreground">{seasonLine(row)}</TableCell>
-        <TableCell className="text-right align-top font-mono tabular-nums">{row.rank_change == null ? "Unavailable" : formatSigned(row.rank_change, 0)}</TableCell>
-        <TableCell className="text-right align-top font-mono tabular-nums">{row.performance_rank == null ? "Unavailable" : `#${row.performance_rank}`}</TableCell>
-        <TableCell className="text-right align-top font-mono tabular-nums">{row.win_probability == null ? <span className="font-sans text-xs text-muted-foreground">Experimental</span> : `${(row.win_probability * 100).toFixed(1)}%`}</TableCell>
-      </TableRow>)}
-      {!visible.length && <TableRow><TableCell colSpan={6} className="py-10 text-center text-muted-foreground">No candidates match your search.</TableCell></TableRow>}
-    </TableBody></Table>
-    <HowGraded label="How performance ranks work"><p>Performance ranks use {metric.toLowerCase()}. Offensive credit splits passing EPA between passer and receiver and excludes noncompetitive drives. It subtracts a positional 25th-percentile baseline and uses a 150-opportunity prior to reduce small-sample outliers. Defensive ranks use a descriptive box-stat index. These are separate measures and do not imply equal value across positions.</p></HowGraded>
-  </section>;
+      </div>
+      <p className="text-xs text-muted-foreground" aria-live="polite">
+        {search.trim() ? `${visible.length} of ${rows.length.toLocaleString()} candidates` : `Top ${visible.length} of ${rows.length.toLocaleString()} candidates`}
+      </p>
+      <div className="overflow-x-auto">
+        <Table density="compact">
+          <TableCaption className="sr-only">Award candidates by forecast rank</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-6 text-right sm:w-10">#</TableHead>
+              <TableHead>Candidate</TableHead>
+              <TableHead className="hidden md:table-cell">Season line</TableHead>
+              <TableHead className="text-right">Move</TableHead>
+              <TableHead className="hidden text-right sm:table-cell">
+                <span className="inline-flex items-center gap-1">Performance <InfoTip text={`Rank by ${metric.toLowerCase()}, a separate measure from the award forecast.`} label="What is the performance rank?" /></span>
+              </TableHead>
+              {showProbability && <TableHead className="text-right">Win</TableHead>}
+              <TableHead className="w-6"><span className="sr-only">Details</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {visible.map((row) => {
+              const expanded = open === row.candidate_id;
+              const line = seasonLine(row);
+              return (
+                <Fragment key={row.candidate_id}>
+                  <TableRow onClick={() => setOpen(expanded ? null : row.candidate_id)} className={cn("cursor-pointer", expanded && "bg-muted/40")}>
+                    <TableCell className={`${numCell} text-muted-foreground`}>{row.predicted_rank ?? EMPTY}</TableCell>
+                    <TableCell className="whitespace-normal">
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        aria-controls={`award-${row.candidate_id}`}
+                        aria-label={`${expanded ? "Hide" : "Show"} forecast details for ${row.candidate_name}`}
+                        onClick={(e) => { e.stopPropagation(); setOpen(expanded ? null : row.candidate_id); }}
+                        className="w-full text-left focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {/* An empty URL keeps a coach without a portrait on initials rather than a guessed address. */}
+                        <PlayerCell athleteId={row.candidate_id} headshotUrl={row.headshot_url ?? ""} name={row.candidate_name} team={row.team} position={row.position} logo={logos.get(row.team)} />
+                      </button>
+                      <p className="mt-1 type-meta text-muted-foreground md:hidden">{line}</p>
+                    </TableCell>
+                    <TableCell className="hidden type-meta text-muted-foreground md:table-cell">{line}</TableCell>
+                    <TableCell className={numCell}>{row.rank_change == null ? EMPTY : formatSigned(row.rank_change, 0)}</TableCell>
+                    <TableCell className={`hidden sm:table-cell ${numCell}`}>{row.performance_rank == null ? EMPTY : `#${row.performance_rank}`}</TableCell>
+                    {showProbability && (
+                      <TableCell className={numCell}>{row.win_probability == null ? EMPTY : `${(row.win_probability * 100).toFixed(1)}%`}</TableCell>
+                    )}
+                    <TableCell><ChevronDown aria-hidden="true" className={cn("size-4 text-muted-foreground transition-transform", expanded && "rotate-180")} /></TableCell>
+                  </TableRow>
+                  <TableRow id={`award-${row.candidate_id}`} hidden={!expanded} className="hover:bg-transparent">
+                    <TableCell colSpan={columns + 1} className="whitespace-normal bg-muted/20 px-3 py-3 sm:px-6">
+                      {expanded && <Detail row={row} metric={metric} />}
+                    </TableCell>
+                  </TableRow>
+                </Fragment>
+              );
+            })}
+            {!visible.length && (
+              <TableRow><TableCell colSpan={columns + 1} className="py-10 text-center text-muted-foreground">No candidates match your search.</TableCell></TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <HowGraded label="How performance ranks work">
+        <p>Performance ranks use {metric.toLowerCase()}. Offensive credit splits passing EPA between passer and receiver and excludes noncompetitive drives. It subtracts a positional 25th-percentile baseline and uses a 150-opportunity prior to reduce small-sample outliers. Defensive ranks use a descriptive box-stat index. These are separate measures and do not imply equal value across positions.</p>
+      </HowGraded>
+    </section>
+  );
 }
