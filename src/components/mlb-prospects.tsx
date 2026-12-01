@@ -38,6 +38,7 @@ import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { EMPTY, cn, formatNumber, formatSigned } from "@/lib/utils";
 import { GradeBar } from "@/components/grade-bar";
 import { InfoTip } from "@/components/info-tip";
+import { Headline } from "@/components/card-headline";
 import { Notice } from "@/components/notice";
 import { PlayerCell } from "@/components/player-cell";
 import { ComparisonGrades, ComparisonMetrics, type ComparisonMetric } from "@/components/player-comparison";
@@ -94,18 +95,6 @@ function mlbTime(row: ProspectRow): string {
   return `${formatNumber(amount, 0)} MLB ${unit}, ${days} service day${days === 1 ? "" : "s"}`;
 }
 
-function Headline({ label, tip, value, sub, tone }: { label: string; tip: string; value: string; sub: string; tone?: string }) {
-  return (
-    <div>
-      <div className="type-eyebrow flex min-h-8 items-center justify-center gap-1 text-muted-foreground">
-        {label} <InfoTip text={tip} label={`What is ${label}?`} />
-      </div>
-      <div className={cn("font-mono text-lg font-bold tabular-nums sm:text-2xl", tone)}>{value}</div>
-      <div className="font-mono text-[11px] text-muted-foreground">{sub}</div>
-    </div>
-  );
-}
-
 function ProspectCard({ row }: { row: ProspectRow }) {
   const pitcher = isPitcherGroup(row.position_group);
   const stats = seasonStats(row.season_stats, pitcher, true);
@@ -139,7 +128,7 @@ function ProspectCard({ row }: { row: ProspectRow }) {
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-y-3 border-y border-border py-3 text-center sm:grid-cols-4 [&>div]:min-w-0 [&>div]:px-1.5 sm:[&>div]:px-3">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5 py-1 sm:grid-cols-4">
             <Headline
               label="Peak grade"
               tip={PEAK_GRADE_TIP}
