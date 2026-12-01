@@ -4,7 +4,6 @@ import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react"
 import { ChevronDown } from "lucide-react";
 import type { OutlookYear, PlayerDetail, PlayerTrait, PlayerValueIndex } from "@/lib/mlb-players";
 import {
-  BATTER_FORM_TIP,
   GRADE_TIP,
   IMPACT_TIP,
   MARKET_VALUE_TIP,
@@ -12,12 +11,11 @@ import {
   OUTLOOK_TIP,
   PANEL_LABELS,
   PITCHER_GROUPS,
-  PITCHER_FORM_TIP,
   PLAYING_TIME_TIP,
   PRICE_TIP,
   TRADE_VALUE_TIP,
   cardPanels,
-  formSub,
+  formCopy,
   formatMillions,
   impactSub,
   outlookLines,
@@ -220,9 +218,9 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
           {row.form != null && (
             <Headline
               label="Form"
-              tip={pitcher ? PITCHER_FORM_TIP : BATTER_FORM_TIP}
+              tip={formCopy(row.position_group).tip}
               value={formatSigned(row.form, 1)}
-              sub={formSub(pitcher)}
+              sub={formCopy(row.position_group).sub}
               tone={signTone(row.form)}
             />
           )}

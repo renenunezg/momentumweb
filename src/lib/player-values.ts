@@ -21,13 +21,26 @@ export const IMPACT_TIP =
 
 // Form reads the player's latest regular season, so in the offseason it shows
 // how that season ended.
-export const BATTER_FORM_TIP =
-  "Run value per 100 plate appearances over his last 10 games, less his rate for his latest season. Positive means a hot stretch.";
+// The window of each role, as mlbmodel's form step measures it. A reliever's
+// window reaches back past five outings until it holds 20 batters, so one bad
+// inning does not swamp it.
+const FORM_COPY: Record<"SP" | "RP" | "bat", { tip: string; sub: string }> = {
+  SP: {
+    tip: "Run value saved per 100 batters faced over his last 3 appearances, less his rate for his latest season. Positive means a hot stretch.",
+    sub: "last 3 starts vs season",
+  },
+  RP: {
+    tip: "Run value saved per 100 batters faced over his last 5 appearances, reaching back further until they hold 20 batters, less his rate for his latest season. Positive means a hot stretch.",
+    sub: "last 5+ outings vs season",
+  },
+  bat: {
+    tip: "Run value per 100 plate appearances over his last 10 games, less his rate for his latest season. Positive means a hot stretch.",
+    sub: "last 10 games vs season",
+  },
+};
 
-export const PITCHER_FORM_TIP =
-  "Run value saved per 100 batters faced over his last 3 appearances, less his rate for his latest season. Positive means a hot stretch.";
-
-export const formSub = (pitcher: boolean) => (pitcher ? "last 3 outings vs season" : "last 10 games vs season");
+export const formCopy = (positionGroup: string) =>
+  FORM_COPY[positionGroup === "SP" || positionGroup === "RP" ? positionGroup : "bat"];
 
 export const OUTLOOK_TIP =
   "Projected wins, salary, and surplus for each remaining control year. Salaries are shown as they will be paid. Surplus is discounted to today’s dollars, so the surplus figures add up to the trade value. Faded seasons show free agency.";
