@@ -50,7 +50,7 @@ export const CFB_SCOUTS_TIP =
 export const CFB_EFFICIENCY_TIP =
   "Opponent-adjusted EPA per play he was credited on: the per-play side of what WAR adds up, so a high-volume offense does not raise it. Quarterbacks, running backs and receivers only.";
 
-export const CFB_FORM_TIP =
+export const FOOTBALL_FORM_TIP =
   "Opponent-adjusted EPA per game over his last three games, less his per-game average for the season. Positive means a hot stretch. Needs at least four games.";
 
 export const CFB_NIL_SURPLUS_TIP =
@@ -75,17 +75,20 @@ export const SPORT_COPY: Record<GradeSport, {
   warTip: string | null;
   // A sport that publishes no PSR has no tip for it and the page shows none.
   spreadTip: string | null;
+  // Likewise for form: the card shows it only where the model publishes it.
+  formTip: string | null;
   apiPath: string;
   groupLabel: string;
   tableTraits?: readonly string[];
 }> = {
-  cfb: { pool: "qualified FBS players", gradeTip: GRADE_TIP, warTip: WAR_TIP, spreadTip: CFB_SPREAD_TIP, apiPath: "/cfb/api/player-traits", groupLabel: "Conference" },
-  nfl: { pool: "qualified NFL players", gradeTip: NFL_GRADE_TIP, warTip: NFL_WAR_TIP, spreadTip: NFL_SPREAD_TIP, apiPath: "/nfl/api/player-traits", groupLabel: "Division" },
+  cfb: { pool: "qualified FBS players", gradeTip: GRADE_TIP, warTip: WAR_TIP, spreadTip: CFB_SPREAD_TIP, formTip: FOOTBALL_FORM_TIP, apiPath: "/cfb/api/player-traits", groupLabel: "Conference" },
+  nfl: { pool: "qualified NFL players", gradeTip: NFL_GRADE_TIP, warTip: NFL_WAR_TIP, spreadTip: NFL_SPREAD_TIP, formTip: FOOTBALL_FORM_TIP, apiPath: "/nfl/api/player-traits", groupLabel: "Division" },
   nhl: {
     pool: "qualified NHL players",
     gradeTip: NHL_GRADE_TIP,
     warTip: null,
     spreadTip: null,
+    formTip: null,
     apiPath: "/nhl/api/player-traits",
     groupLabel: "Division",
     tableTraits: ["offense", "defense"],

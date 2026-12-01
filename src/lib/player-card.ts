@@ -5,7 +5,6 @@
 import { formatGrade, type GradedPlayer, type GradedPlayerTrait, type PlayerIndexRow } from "./position-grades.ts";
 import {
   CFB_EFFICIENCY_TIP,
-  CFB_FORM_TIP,
   CFB_SCOUTS_TIP,
   NFL_POSITION_RANK_TIP,
   NFL_SURPLUS_TIP,
@@ -277,11 +276,11 @@ export function cardHeadlines({
       ].filter(Boolean).join(" · "),
     });
   }
-  if (cfb && player?.form != null) {
+  if (copy.formTip != null && player?.form != null) {
     out.push({
       key: "form",
       label: "Form",
-      tip: CFB_FORM_TIP,
+      tip: copy.formTip,
       tipLabel: "What is form?",
       value: formatSigned(player.form, 1),
       sub: "last 3 vs season",

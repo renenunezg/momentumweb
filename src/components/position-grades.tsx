@@ -191,6 +191,7 @@ const PHONE_GRID: Record<number, string> = {
   5: "grid-cols-3",
   6: "grid-cols-3",
   7: "grid-cols-3",
+  8: "grid-cols-3",
 };
 const WIDE_GRID: Record<number, string> = {
   1: "sm:grid-cols-1",
@@ -200,6 +201,7 @@ const WIDE_GRID: Record<number, string> = {
   5: "sm:grid-cols-5",
   6: "sm:grid-cols-3",
   7: "sm:grid-cols-4",
+  8: "sm:grid-cols-4",
 };
 
 function GradeCard({
