@@ -4,6 +4,7 @@ import { Fragment, useDeferredValue, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { GradeBar } from "@/components/grade-bar";
 import { InfoTip } from "@/components/info-tip";
+import { Headline } from "@/components/card-headline";
 import { Pager } from "@/components/pager";
 import { PlayerCell } from "@/components/player-cell";
 import { ComparisonMetrics, type ComparisonMetric } from "@/components/player-comparison";
@@ -77,19 +78,12 @@ function LmbPlayerCard({ row, model }: { row: LmbPlayerRatingRow; model: LmbRati
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-        <div className="grid grid-cols-2 divide-x divide-border border-y border-border text-center lg:grid-cols-1 lg:divide-x-0 lg:divide-y [&>div]:min-w-0 [&>div]:px-1.5 [&>div]:py-3 sm:[&>div]:px-3">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 py-1 lg:grid-cols-1">
           {lmbHeadlines(row).map((headline) => (
-            <div key={headline.label}>
-              <div className="type-eyebrow flex min-h-8 items-center justify-center gap-1 text-muted-foreground">
-                {headline.label} <InfoTip text={headline.tip} label={`What is ${headline.label}?`} />
-              </div>
-              <div className={cn("font-mono text-lg font-bold tabular-nums sm:text-2xl", headline.tone)}>{headline.value}</div>
-              <div className="font-mono text-[11px] text-muted-foreground">{headline.sub}</div>
-            </div>
+            <Headline key={headline.label} label={headline.label} tip={headline.tip} value={headline.value} sub={headline.sub} tone={headline.tone} />
           ))}
         </div>
-        {/* Stacked under the tiles on phones, the tiles' bottom rule already separates the ledger. */}
-        <div className="min-w-0 max-lg:[&>section]:border-t-0 max-lg:[&>section]:pt-0">
+        <div className="min-w-0">
         <SeasonStatsPanel
           title={`${row.season} WAR ledger`}
           stats={{

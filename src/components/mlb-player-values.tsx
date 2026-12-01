@@ -33,6 +33,7 @@ import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { EMPTY, cn, formatNumber, formatSigned, slug } from "@/lib/utils";
 import { GradeBar } from "@/components/grade-bar";
 import { InfoTip } from "@/components/info-tip";
+import { Headline } from "@/components/card-headline";
 import { NavigationLink as Link } from "@/components/navigation-link";
 import { Pager } from "@/components/pager";
 import { PlayerRowDisclosure, PlayerRowHeader } from "@/components/player-row-disclosure";
@@ -198,27 +199,20 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-        <div className="grid grid-cols-2 divide-x divide-border border-y border-border text-center lg:grid-cols-1 lg:divide-x-0 lg:divide-y [&>div]:min-w-0 [&>div]:px-1.5 [&>div]:py-3 sm:[&>div]:px-3">
-          <div>
-            <div className="type-eyebrow flex min-h-8 items-center justify-center gap-1 text-muted-foreground">
-              {head.label} <InfoTip text={`${head.tip} ${PRICE_TIP}`} label={`What is ${head.label}?`} />
-            </div>
-            <div className={cn("font-mono text-lg font-bold tabular-nums sm:text-2xl", valueTone(row))}>
-              {graded ? formatMillions(head.value) : EMPTY}
-            </div>
-            <div className="font-mono text-[11px] text-muted-foreground">
-              {valueSub(row)}
-            </div>
-          </div>
-          <div>
-            <div className="type-eyebrow flex min-h-8 items-center justify-center gap-1 text-muted-foreground">
-              Impact <InfoTip text={IMPACT_TIP} label="What is Impact?" />
-            </div>
-            <div className="font-mono text-lg font-bold tabular-nums sm:text-2xl">{row.impact_war == null ? EMPTY : formatSigned(row.impact_war, 1)}</div>
-            <div className="font-mono text-[11px] text-muted-foreground">
-              {impactSub(row, pitcher)}
-            </div>
-          </div>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 py-1 lg:grid-cols-1">
+          <Headline
+            label={head.label}
+            tip={`${head.tip} ${PRICE_TIP}`}
+            value={graded ? formatMillions(head.value) : EMPTY}
+            sub={valueSub(row)}
+            tone={valueTone(row)}
+          />
+          <Headline
+            label="Impact"
+            tip={IMPACT_TIP}
+            value={row.impact_war == null ? EMPTY : formatSigned(row.impact_war, 1)}
+            sub={impactSub(row, pitcher)}
+          />
         </div>
         {detail == null ? (
           <DetailStatus failed={failed} onRetry={onRetry} />

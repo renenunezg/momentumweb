@@ -2,7 +2,7 @@
 
 import { Accordion } from "@base-ui/react/accordion";
 import { ChevronDown } from "lucide-react";
-import { Fragment, type ReactNode, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { GRADE_ROWS, defaultPosition, formatGrade, type GradedPlayer, type GradedPlayerTrait, type GradeTeam, type PlayerIndexRow } from "@/lib/position-grades";
 import {
   TRAIT_SECTION_LABELS,
@@ -40,6 +40,7 @@ import {
   type TraitLine,
 } from "@/lib/player-card";
 import { DownloadCardLink } from "@/components/download-card-link";
+import { Headline } from "@/components/card-headline";
 import { SeasonStatsPanel } from "@/components/season-stats-panel";
 import { footballSeasonStats } from "@/lib/football-season-stats";
 import { hockeySeasonStats } from "@/lib/hockey-season-stats";
@@ -180,18 +181,8 @@ function Identity({ row, logo }: { row: PlayerIndexRow; logo: TeamLogoSource | u
 }
 
 // One grid for every headline on the card, so the columns line up however
-// many there are. NFL cards wrap past three into rows of two on a phone; CFB
-// cards show their first three there and the rest from the small breakpoint.
-const HEADLINE_GRID: Record<number, string> = {
-  1: "grid-cols-1",
-  2: "grid-cols-2",
-  3: "grid-cols-3",
-  4: "grid-cols-2 sm:grid-cols-4",
-  // On a phone the fifth headline spans the row rather than sit alone in a half.
-  5: "grid-cols-2 sm:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1",
-  6: "grid-cols-2 sm:grid-cols-3",
-  7: "grid-cols-2 sm:grid-cols-4 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1",
-};
+// many there are: rows of three on a phone (two for exactly four), and one
+// row from the small breakpoint until there are more than five.
 const PHONE_GRID: Record<number, string> = {
   1: "grid-cols-1",
   2: "grid-cols-2",
@@ -199,6 +190,7 @@ const PHONE_GRID: Record<number, string> = {
   4: "grid-cols-2",
   5: "grid-cols-3",
   6: "grid-cols-3",
+  7: "grid-cols-3",
 };
 const WIDE_GRID: Record<number, string> = {
   1: "sm:grid-cols-1",
@@ -209,34 +201,6 @@ const WIDE_GRID: Record<number, string> = {
   6: "sm:grid-cols-3",
   7: "sm:grid-cols-4",
 };
-
-function Headline({
-  label,
-  tip,
-  tipLabel,
-  value,
-  sub,
-  tone,
-  className,
-}: {
-  label: string;
-  tip: string;
-  tipLabel: string;
-  value: string;
-  sub: ReactNode;
-  tone?: string;
-  className?: string;
-}) {
-  return (
-    <div className={cn("flex min-w-0 flex-col items-center gap-1 text-center", className)}>
-      <span className="type-eyebrow inline-flex items-center gap-1 text-muted-foreground">
-        {label} <InfoTip text={tip} label={tipLabel} />
-      </span>
-      <span className={cn("font-mono text-xl font-bold tabular-nums leading-tight", tone)}>{value}</span>
-      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">{sub}</span>
-    </div>
-  );
-}
 
 function GradeCard({
   desktop = false,
@@ -290,10 +254,10 @@ function GradeCard({
   const extraHeadlines = all.filter((h) => EXTRA_HEADLINES.has(h.key));
   const extras = extraHeadlines.length;
   // A CFB phone card keeps grade and WAR and adds scouts and form; efficiency
-  // stands in only for a player with neither.
+  // stands in only for a player with neither. Other sports have no efficiency.
   const phoneEfficiency = has("efficiency") && !has("scouts") && !has("form");
   const phoneHeadlines = all.length - Number(has("efficiency") && !phoneEfficiency);
-  const headlineGrid = cfb ? cn(PHONE_GRID[phoneHeadlines], WIDE_GRID[all.length]) : HEADLINE_GRID[all.length];
+  const headlineGrid = cn(PHONE_GRID[phoneHeadlines], WIDE_GRID[all.length]);
   const headline = (h: CardHeadline) => (
     <Headline
       key={h.key}
