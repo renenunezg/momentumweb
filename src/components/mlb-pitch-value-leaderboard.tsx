@@ -17,6 +17,7 @@ import { pitchName, runsSaved as saved, savedPer100, type PitchTypeValueRow, typ
 import { mlbTeamIdentity } from "@/lib/mlb-teams";
 import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { EMPTY, cn, foldSearch, formatSigned } from "@/lib/utils";
+import { DownloadCardLink } from "@/components/download-card-link";
 
 type View = "pitchers" | "types";
 type SortKey = "pitches" | "usage" | "saved" | "per_100";
@@ -471,6 +472,9 @@ export function PitchValueLeaderboard({
         <span className="text-xs text-muted-foreground">
           {rows.length} {view === "pitchers" ? "pitchers" : pitchType ? `${pitchName(pitchType).toLowerCase()}s` : "pitch types"}, {season}
         </span>
+        {view === "pitchers" && (
+          <DownloadCardLink href="/mlb/pitching-value/card" filename="mlb-pitching-value-top-10.png" label="Top 10 PNG" className="border border-border bg-background px-2 py-1.5 text-foreground" />
+        )}
         <Pager page={current} totalPages={totalPages} onPage={setPage} />
       </div>
       <PlayerComparisonPicker

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { pitchName } from "@/lib/mlb-pitch-value";
-import { supabase } from "@/lib/supabase";
+import { supabase, supabaseMlbCached } from "@/lib/supabase";
 
 // Batting run value, written by mlbmodel (v2.batting_value.publish): one jsonb row with the coverage and validation the
 // page quotes, one row per hitter-season, and one per hitter-season and split. Runs are the batting team's, so positive
@@ -177,3 +177,44 @@ export const leadSide = ([, low, high]: Interval): LeadSide => (low > 0 ? "ahead
 
 // ".52" and "-.07": a correlation at the two decimals its sample supports.
 export const formatCorrelation = (v: number) => v.toFixed(2).replace(/^(-?)0\./, "$1.");
+
+// The board's top hitters as it opens, for the top-10 image: the latest season by total runs among hitters at the
+// study's minimum PA. The total is derived here, so the season's hitters are read in full (a few hundred short rows).
+export interface BattingValueLeader {
+  player_id: number;
+  player_name: string;
+  team: string;
+  pa: number;
+  total: number;
+}
+export async function fetchBattingValueLeaders(count: number): Promise<{ season: number | null; minPa: number | null; leaders: BattingValueLeader[] }> {
+  const studyRes = await supabaseMlbCached
+    .from("batting_value_study")
+    .select("season, payload")
+    .order("season", { ascending: false })
+    .limit(1);
+  if (studyRes.error) throw new Error(`batting_value_study: ${studyRes.error.message}`);
+  const row = studyRes.data[0];
+  if (!row) return { season: null, minPa: null, leaders: [] };
+  const minPa = (row.payload as unknown as BattingValueStudy).min_pa;
+  const hitters: BattingValueLeader[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const res = await supabaseMlbCached
+      .from("batting_values")
+      .select("player_id, player_name, team, pa, decision_runs, contact_runs, quality_runs")
+      .eq("season", row.season)
+      .gte("pa", minPa)
+      .order("player_id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (res.error) throw new Error(`batting_values: ${res.error.message}`);
+    for (const h of res.data) {
+      hitters.push({
+        player_id: h.player_id, player_name: h.player_name, team: h.team, pa: h.pa,
+        total: battingTotal({ decision: cents(h.decision_runs), contact: cents(h.contact_runs), quality: cents(h.quality_runs) }),
+      });
+    }
+    if (res.data.length < PAGE) break;
+  }
+  hitters.sort((a, b) => b.total - a.total);
+  return { season: row.season, minPa, leaders: hitters.slice(0, count) };
+}

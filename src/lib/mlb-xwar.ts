@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, supabaseMlbCached } from "@/lib/supabase";
 import type { Tables } from "@/lib/database-schema";
 
 // xWAR, written by mlbmodel (v2.xwar.publish): fWAR with the luck on contact taken out. One jsonb row with what the
@@ -114,3 +114,23 @@ export const fetchXwar = cache(async (): Promise<XwarData> => {
 
 // Wins of fWAR the player owes to luck on contact: positive when his results ran ahead of his contact.
 export const luck = (row: { war: number; xwar: number }) => row.war - row.xwar;
+
+// The board's top hitters as it opens, for the top-10 image: the latest season by xWAR among regulars, hitters with the
+// study's tracked balls in play.
+export type XwarLeader = Pick<XwarRow, "player_id" | "player_name" | "team" | "war" | "xwar">;
+export async function fetchXwarLeaders(count: number): Promise<{ season: number | null; minBalls: number | null; leaders: XwarLeader[] }> {
+  const studyRes = await supabaseMlbCached.from("xwar_study").select("season, payload").order("season", { ascending: false }).limit(1);
+  if (studyRes.error) throw new Error(`xwar_study: ${studyRes.error.message}`);
+  const row = studyRes.data[0];
+  if (!row) return { season: null, minBalls: null, leaders: [] };
+  const minBalls = (row.payload as unknown as XwarStudy).hitter.min_balls;
+  const res = await supabaseMlbCached
+    .from("xwar")
+    .select("player_id, player_name, team, war, xwar")
+    .eq("season", row.season)
+    .gte("balls", minBalls)
+    .order("xwar", { ascending: false })
+    .limit(count);
+  if (res.error) throw new Error(`xwar: ${res.error.message}`);
+  return { season: row.season, minBalls, leaders: res.data };
+}

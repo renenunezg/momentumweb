@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, supabaseMlbCached } from "@/lib/supabase";
 import type { Tables } from "@/lib/database-schema";
 
 // Pitch run value, written by mlbmodel (v2.pitch_value.publish): one jsonb row with the coverage and validation the
@@ -110,6 +110,23 @@ export const fetchPitchValue = cache(async (): Promise<PitchValueData> => {
   }
   return { study: row.payload as unknown as PitchValueStudy, season: row.season, updatedAt: row.updated_at, pitchers, types };
 });
+
+// The board's top pitchers as it opens, for the top-10 image: the latest season by runs saved, every listed pitcher.
+export type PitchValueLeader = Pick<PitchValueRow, "player_id" | "player_name" | "team" | "pitches" | "runs">;
+export async function fetchPitchValueLeaders(count: number): Promise<{ season: number | null; leaders: PitchValueLeader[] }> {
+  const studyRes = await supabaseMlbCached.from("pitch_value_study").select("season").order("season", { ascending: false }).limit(1);
+  if (studyRes.error) throw new Error(`pitch_value_study: ${studyRes.error.message}`);
+  const season = studyRes.data[0]?.season ?? null;
+  if (season == null) return { season: null, leaders: [] };
+  const res = await supabaseMlbCached
+    .from("pitch_values")
+    .select("player_id, player_name, team, pitches, runs")
+    .eq("season", season)
+    .order("runs", { ascending: true })
+    .limit(count);
+  if (res.error) throw new Error(`pitch_values: ${res.error.message}`);
+  return { season, leaders: res.data };
+}
 
 // The page shows runs saved, the negation, so a bigger number is better for the pitcher as it is on the batting page.
 export const runsSaved = (row: { runs: number }) => -row.runs;

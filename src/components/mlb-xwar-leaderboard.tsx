@@ -11,6 +11,7 @@ import { luck, type XwarRow } from "@/lib/mlb-xwar";
 import { mlbTeamIdentity } from "@/lib/mlb-teams";
 import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { EMPTY, cn, foldSearch, formatSigned } from "@/lib/utils";
+import { DownloadCardLink } from "@/components/download-card-link";
 
 type View = "hitters" | "pitchers";
 type Sample = "regulars" | "everyone";
@@ -259,6 +260,9 @@ export function XwarLeaderboard({
           {view === "hitters" ? counted(rows.length, "hitter", "hitters") : counted(rows.length, "pitcher", "pitchers")}, {season}
           {sample === "regulars" && `, ${regular[view]}+ tracked balls in play`}
         </span>
+        {view === "hitters" && (
+          <DownloadCardLink href="/mlb/xwar/card" filename="mlb-xwar-top-10.png" label="Top 10 PNG" className="border border-border bg-background px-2 py-1.5 text-foreground" />
+        )}
         <Pager page={current} totalPages={totalPages} onPage={setPage} />
       </div>
       <Table density="compact">

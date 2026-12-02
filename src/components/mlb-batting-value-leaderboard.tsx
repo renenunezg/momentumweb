@@ -21,6 +21,7 @@ import {
 import { mlbTeamIdentity } from "@/lib/mlb-teams";
 import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { EMPTY, cn, foldSearch, formatSigned } from "@/lib/utils";
+import { DownloadCardLink } from "@/components/download-card-link";
 
 type View = "hitters" | "counts" | "pitches" | "zones";
 type SplitView = Exclude<View, "hitters">;
@@ -627,6 +628,9 @@ export function BattingValueLeaderboard({
         <span className="text-xs text-muted-foreground">
           {rows.length} hitters, {season}
         </span>
+        {view === "hitters" && (
+          <DownloadCardLink href="/mlb/batting-value/card" filename="mlb-batting-value-top-10.png" label="Top 10 PNG" className="border border-border bg-background px-2 py-1.5 text-foreground" />
+        )}
         <Pager page={current} totalPages={totalPages} onPage={setPage} />
       </div>
       <PlayerComparisonPicker
