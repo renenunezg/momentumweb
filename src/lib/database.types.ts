@@ -2539,6 +2539,7 @@ export type Database = {
           batting: number
           bf: number
           fielding: number
+          form: number | null
           grade: number | null
           grade_hi: number | null
           grade_lo: number | null
@@ -2563,6 +2564,7 @@ export type Database = {
           batting: number
           bf: number
           fielding: number
+          form?: number | null
           grade?: number | null
           grade_hi?: number | null
           grade_lo?: number | null
@@ -2587,6 +2589,7 @@ export type Database = {
           batting?: number
           bf?: number
           fielding?: number
+          form?: number | null
           grade?: number | null
           grade_hi?: number | null
           grade_lo?: number | null
@@ -2659,6 +2662,7 @@ export type Database = {
         Row: {
           age: number
           details: Json | null
+          form: number | null
           level: string
           mexican_born: boolean
           model_version: string
@@ -2675,6 +2679,7 @@ export type Database = {
         Insert: {
           age: number
           details?: Json | null
+          form?: number | null
           level: string
           mexican_born: boolean
           model_version: string
@@ -2691,6 +2696,7 @@ export type Database = {
         Update: {
           age?: number
           details?: Json | null
+          form?: number | null
           level?: string
           mexican_born?: boolean
           model_version?: string
@@ -5045,6 +5051,7 @@ export type Database = {
           draft_year: number | null
           eta_season: number | null
           expected_control_war: number | null
+          form: number | null
           grade_gate: string | null
           grade_reason: string | null
           headshot_url: string | null
@@ -5098,6 +5105,7 @@ export type Database = {
           draft_year?: number | null
           eta_season?: number | null
           expected_control_war?: number | null
+          form?: number | null
           grade_gate?: string | null
           grade_reason?: string | null
           headshot_url?: string | null
@@ -5151,6 +5159,7 @@ export type Database = {
           draft_year?: number | null
           eta_season?: number | null
           expected_control_war?: number | null
+          form?: number | null
           grade_gate?: string | null
           grade_reason?: string | null
           headshot_url?: string | null

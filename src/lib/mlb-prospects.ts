@@ -39,7 +39,7 @@ export interface ProspectSummary {
 const TRAIT_COUNT = 9;
 
 const COLUMNS =
-  "player_id, player_name, org, team, team_id, level, position_group, age, bats, throws, season, draft_year, draft_round, draft_pick, signing_bonus_musd, acquired, peak_grade, peak_grade_low, peak_grade_high, peak_grade_percentile, grade_reason, p_regular, p_mlb, eta_season, trade_value_musd, trade_value_low, trade_value_high, market_value_musd, expected_control_war, peak_war, risk, on_40_man, mlb_ab_or_ip, service_days, season_sample, sample, tracked_share, trait_grades, trait_pcts, tip";
+  "player_id, player_name, org, team, team_id, level, position_group, age, bats, throws, season, draft_year, draft_round, draft_pick, signing_bonus_musd, acquired, peak_grade, peak_grade_low, peak_grade_high, peak_grade_percentile, grade_reason, p_regular, p_mlb, eta_season, trade_value_musd, trade_value_low, trade_value_high, market_value_musd, expected_control_war, peak_war, risk, on_40_man, mlb_ab_or_ip, service_days, season_sample, sample, tracked_share, trait_grades, trait_pcts, tip, form";
 
 type OrderColumn = "trade_value_musd" | "peak_grade" | "p_regular" | "eta_season";
 

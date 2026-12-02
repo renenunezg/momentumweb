@@ -32,7 +32,8 @@ import {
   type ProspectRole,
   type ProspectSort,
 } from "@/lib/prospect-values";
-import { MLB_POSITION_ORDER, formatMillions } from "@/lib/player-values";
+import { MLB_POSITION_ORDER, formCopy, formatMillions } from "@/lib/player-values";
+import { signTone } from "@/lib/player-card";
 import { mlbTeamIdentity } from "@/lib/mlb-teams";
 import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { EMPTY, cn, formatNumber, formatSigned } from "@/lib/utils";
@@ -128,7 +129,7 @@ function ProspectCard({ row }: { row: ProspectRow }) {
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-5 py-1 sm:grid-cols-4">
+          <div className={cn("grid gap-x-3 gap-y-5 py-1", row.form == null ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3 sm:grid-cols-5")}>
             <Headline
               label="Peak grade"
               tip={PEAK_GRADE_TIP}
@@ -150,6 +151,15 @@ function ProspectCard({ row }: { row: ProspectRow }) {
               value={row.risk ? (RISK_LABEL[row.risk] ?? row.risk) : EMPTY}
               sub={row.eta_season != null ? `ETA ${row.eta_season}` : "no ETA"}
             />
+            {row.form != null && (
+              <Headline
+                label="Form"
+                tip={formCopy(row.position_group).tip}
+                value={formatSigned(row.form, 1)}
+                sub={formCopy(row.position_group).sub}
+                tone={signTone(row.form)}
+              />
+            )}
           </div>
           {row.eta_season != null && perYear != null && (
             <p className="inline-flex flex-wrap items-center gap-1 text-xs text-muted-foreground">

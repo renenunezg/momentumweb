@@ -3,6 +3,9 @@
 import { Fragment, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { InfoTip } from "@/components/info-tip";
+import { Headline } from "@/components/card-headline";
+import { formCopy } from "@/lib/player-values";
+import { signTone } from "@/lib/player-card";
 import { PlayerCell } from "@/components/player-cell";
 import { PlayerRowDisclosure, PlayerRowHeader } from "@/components/player-row-disclosure";
 import { SeasonStatsPanel } from "@/components/season-stats-panel";
@@ -115,6 +118,12 @@ function LmbProspectCard({ row, details }: { row: LmbProspectRow; details: LmbPr
           </span>
         )}
       </div>
+
+      {row.form != null && (
+        <div className="grid grid-cols-1 py-1">
+          <Headline label="Form" tip={formCopy(row.role).tip} value={formatSigned(row.form, 1)} sub={formCopy(row.role).sub} tone={signTone(row.form)} />
+        </div>
+      )}
 
       {details && (Object.keys(details.percentiles).length > 0 || details.drivers.length > 0) && (
         <div className="grid grid-cols-1 gap-x-8 gap-y-4 border-t border-border pt-3 md:grid-cols-2">
