@@ -118,7 +118,7 @@ export async function fetchPlayerGradeLeaders(position: string, count: number): 
 export type ComparedPlayer = Pick<
   PlayerValueRow,
   | "player_id" | "player_name" | "team" | "position_group" | "season" | "grade" | "projected_war" | "trade_value_musd"
-  | "market_value_musd" | "salary_current_musd" | "control_years" | "impact_war" | "contract_status"
+  | "market_value_musd" | "salary_current_musd" | "control_years" | "impact_war" | "contract_status" | "form"
 >;
 export type ComparedTrait = Pick<PlayerTraitRow, "player_id" | "panel" | "trait" | "grade">;
 
@@ -128,7 +128,7 @@ export async function fetchPlayerComparison(ids: [number, number]): Promise<{ pl
   const [players, traits] = await Promise.all([
     supabaseMlbCached
       .from("player_values")
-      .select("player_id, player_name, team, position_group, season, grade, projected_war, trade_value_musd, market_value_musd, salary_current_musd, control_years, impact_war, contract_status")
+      .select("player_id, player_name, team, position_group, season, grade, projected_war, trade_value_musd, market_value_musd, salary_current_musd, control_years, impact_war, contract_status, form")
       .in("player_id", ids)
       .limit(2),
     supabaseMlbCached.from("player_traits").select("player_id, panel, trait, grade").in("player_id", ids).not("grade", "is", null).limit(100),

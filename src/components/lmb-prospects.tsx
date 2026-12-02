@@ -4,8 +4,7 @@ import { Fragment, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { InfoTip } from "@/components/info-tip";
 import { Headline } from "@/components/card-headline";
-import { formCopy } from "@/lib/player-values";
-import { signTone } from "@/lib/player-card";
+import { formHeadline } from "@/lib/player-values";
 import { PlayerCell } from "@/components/player-cell";
 import { PlayerRowDisclosure, PlayerRowHeader } from "@/components/player-row-disclosure";
 import { SeasonStatsPanel } from "@/components/season-stats-panel";
@@ -90,6 +89,7 @@ function peerMetrics(role: string): { key: string; label: string; tip: string }[
 
 function LmbProspectCard({ row, details }: { row: LmbProspectRow; details: LmbProspectDetails | null }) {
   const unit = row.role === "P" ? "BF" : "PA";
+  const form = formHeadline(row.form, row.role);
   const milbPeak = details ? milbLevelName(details.milbLevel) : null;
   const stats = details ? lmbProspectSeasonStats(details, row.snapshot_season, row.level, row.role) : null;
   const metrics = peerMetrics(row.role);
@@ -119,9 +119,9 @@ function LmbProspectCard({ row, details }: { row: LmbProspectRow; details: LmbPr
         )}
       </div>
 
-      {row.form != null && (
+      {form && (
         <div className="grid grid-cols-1 py-1">
-          <Headline label="Form" tip={formCopy(row.role).tip} value={formatSigned(row.form, 1)} sub={formCopy(row.role).sub} tone={signTone(row.form)} />
+          <Headline {...form} />
         </div>
       )}
 

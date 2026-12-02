@@ -32,8 +32,7 @@ import {
   type ProspectRole,
   type ProspectSort,
 } from "@/lib/prospect-values";
-import { MLB_POSITION_ORDER, formCopy, formatMillions } from "@/lib/player-values";
-import { signTone } from "@/lib/player-card";
+import { MLB_POSITION_ORDER, formHeadline, formatMillions } from "@/lib/player-values";
 import { mlbTeamIdentity } from "@/lib/mlb-teams";
 import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { EMPTY, cn, formatNumber, formatSigned } from "@/lib/utils";
@@ -104,6 +103,7 @@ function ProspectCard({ row }: { row: ProspectRow }) {
   const acquired = acquisition(row);
   const level = levelLabel(row.level);
   const sampleUnit = pitcher ? "BF" : "PA";
+  const form = formHeadline(row.form, row.position_group);
   const perYear = row.expected_control_war == null ? null : row.expected_control_war / CONTROL_YEARS;
   return (
     <div className="min-w-0 space-y-4 py-3">
@@ -129,7 +129,7 @@ function ProspectCard({ row }: { row: ProspectRow }) {
         </p>
       ) : (
         <>
-          <div className={cn("grid gap-x-3 gap-y-5 py-1", row.form == null ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3 sm:grid-cols-5")}>
+          <div className={cn("grid gap-x-3 gap-y-5 py-1", form == null ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3 sm:grid-cols-5")}>
             <Headline
               label="Peak grade"
               tip={PEAK_GRADE_TIP}
@@ -151,15 +151,7 @@ function ProspectCard({ row }: { row: ProspectRow }) {
               value={row.risk ? (RISK_LABEL[row.risk] ?? row.risk) : EMPTY}
               sub={row.eta_season != null ? `ETA ${row.eta_season}` : "no ETA"}
             />
-            {row.form != null && (
-              <Headline
-                label="Form"
-                tip={formCopy(row.position_group).tip}
-                value={formatSigned(row.form, 1)}
-                sub={formCopy(row.position_group).sub}
-                tone={signTone(row.form)}
-              />
-            )}
+            {form && <Headline {...form} />}
           </div>
           {row.eta_season != null && perYear != null && (
             <p className="inline-flex flex-wrap items-center gap-1 text-xs text-muted-foreground">

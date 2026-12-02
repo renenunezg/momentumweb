@@ -1,3 +1,5 @@
+import { formatSigned } from "./utils";
+import { signTone } from "./player-card";
 // Display vocabulary for the MLB player valuation tables. The trait and input
 // keys are mlbmodel's (v2/players/inputs.py and features.py) and must stay in
 // step with them. Every number on the page explains itself from here; the
@@ -44,8 +46,16 @@ const FORM_COPY: Record<"SP" | "RP" | "P" | "bat", { tip: string; sub: string }>
   },
 };
 
-export const formCopy = (positionGroup: string) =>
+const formCopy = (positionGroup: string) =>
   FORM_COPY[positionGroup === "SP" || positionGroup === "RP" || positionGroup === "P" ? positionGroup : "bat"];
+
+// The Form headline of a baseball card or its PNG, or null when the player has
+// no form.
+export function formHeadline(form: number | null, positionGroup: string) {
+  if (form == null) return null;
+  const { tip, sub } = formCopy(positionGroup);
+  return { label: "Form", tip, value: formatSigned(form, 1), sub, tone: signTone(form) };
+}
 
 export const OUTLOOK_TIP =
   "Projected wins, salary, and surplus for each remaining control year. Salaries are shown as they will be paid. Surplus is discounted to today’s dollars, so the surplus figures add up to the trade value. Faded seasons show free agency.";
@@ -128,6 +138,7 @@ export interface ValuedPlayer {
   control_years: number | null;
   impact_war: number | null;
   contract_status: string | null;
+  form: number | null;
 }
 
 export function marketPriced(row: Pick<ValuedPlayer, "control_years" | "contract_status">): boolean {
@@ -160,6 +171,7 @@ export function mlbComparisonMetrics(rows: [ValuedPlayer, ValuedPlayer]): { labe
     { label: "Salary", values: pair((row) => formatMillions(row.salary_current_musd)) },
     { label: "Control years", values: pair((row) => String(row.control_years)) },
     { label: "Impact WAR", values: pair((row) => (row.impact_war == null ? dash : row.impact_war.toFixed(1))) },
+    { label: "Form", values: pair((row) => (row.form == null ? dash : formatSigned(row.form, 1))) },
   ].filter((metric) => metric.values.some((value) => value !== dash));
 }
 

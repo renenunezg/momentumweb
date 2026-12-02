@@ -19,8 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { lmbComparisonMetrics, lmbFacts, lmbHeadlines, lmbLedger, lmbTeamCode, lmbTeamLogo, lmbTeamName, type LmbRatingModel } from "@/lib/lmb";
 import type { LmbPlayerRatingRow } from "@/lib/lmb-types";
 import { lmbPlayerHeadshotUrl } from "@/lib/player-headshots";
-import { MLB_POSITION_ORDER, PITCHER_GROUPS, formCopy } from "@/lib/player-values";
-import { signTone } from "@/lib/player-card";
+import { MLB_POSITION_ORDER, PITCHER_GROUPS, formHeadline } from "@/lib/player-values";
 import { EMPTY, cn, foldSearch, formatNumber, formatSigned, slug } from "@/lib/utils";
 
 // The MLB player grades table, read from lmb.player_ratings: the same
@@ -71,6 +70,7 @@ function sortValue(row: LmbPlayerRatingRow, key: SortKey): number | null {
 }
 
 function LmbPlayerCard({ row, model }: { row: LmbPlayerRatingRow; model: LmbRatingModel }) {
+  const form = formHeadline(row.form, row.pos);
   return (
     <div className="min-w-0 space-y-4 py-3">
       <div className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] text-muted-foreground">
@@ -79,13 +79,11 @@ function LmbPlayerCard({ row, model }: { row: LmbPlayerRatingRow; model: LmbRati
         ))}
       </div>
       <div className="space-y-4 lg:space-y-5">
-        <div className={cn("grid gap-x-3 gap-y-5 py-1", row.form == null ? "grid-cols-2" : "grid-cols-3")}>
+        <div className={cn("grid gap-x-3 gap-y-5 py-1", form == null ? "grid-cols-2" : "grid-cols-3")}>
           {lmbHeadlines(row).map((headline) => (
             <Headline key={headline.label} label={headline.label} tip={headline.tip} value={headline.value} sub={headline.sub} tone={headline.tone} />
           ))}
-          {row.form != null && (
-            <Headline label="Form" tip={formCopy(row.pos).tip} value={formatSigned(row.form, 1)} sub={formCopy(row.pos).sub} tone={signTone(row.form)} />
-          )}
+          {form && <Headline {...form} />}
         </div>
         <div className="min-w-0">
         <SeasonStatsPanel

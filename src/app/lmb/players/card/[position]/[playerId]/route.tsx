@@ -2,6 +2,7 @@ import { renderProfileCard } from "@/components/share-player-card";
 import { lmbFacts, lmbHeadlines, lmbLedger, lmbTeamCode, lmbTeamLogo, parseRatingModel } from "@/lib/lmb";
 import { fetchLmbRatingModel, fetchLmbRatings } from "@/lib/lmb-data";
 import { lmbPlayerHeadshotUrl } from "@/lib/player-headshots";
+import { formHeadline } from "@/lib/player-values";
 import { formatNumber } from "@/lib/utils";
 
 // One image per player, drawn on its first request and rebuilt by the ratings
@@ -35,7 +36,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pos
       value: row.grade,
     },
     facts: lmbFacts(row),
-    headlines: lmbHeadlines(row),
+    headlines: [...lmbHeadlines(row), ...[formHeadline(row.form, row.pos)].filter((h) => h != null)],
     stats: {
       title: `${row.season} WAR ledger`,
       context: fit.runsPerWin == null ? "" : `${formatNumber(fit.runsPerWin, 2)} runs per win`,

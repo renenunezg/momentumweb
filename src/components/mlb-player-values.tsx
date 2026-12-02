@@ -15,7 +15,7 @@ import {
   PRICE_TIP,
   TRADE_VALUE_TIP,
   cardPanels,
-  formCopy,
+  formHeadline,
   formatMillions,
   impactSub,
   outlookLines,
@@ -30,7 +30,6 @@ import {
   traitLabel,
 } from "@/lib/player-values";
 import { mlbTeamIdentity } from "@/lib/mlb-teams";
-import { signTone } from "@/lib/player-card";
 import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { EMPTY, cn, formatNumber, formatSigned, slug } from "@/lib/utils";
 import { GradeBar } from "@/components/grade-bar";
@@ -193,6 +192,7 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
     tiers: lines.tiers.map((tier) => ({ ...tier, stats: tier.stats.filter((stat) => stat.label !== "fWAR") })),
   };
   const panels = cardPanels(pitcher);
+  const form = formHeadline(row.form, row.position_group);
   return (
     <div className="min-w-0 space-y-4 py-3">
       <div className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] text-muted-foreground">
@@ -202,7 +202,7 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
       </div>
       {/* The headlines lead the card in one row of equal columns, so a short trait panel leaves no gap beside a tall column. */}
       <div className="space-y-4 lg:space-y-5">
-        <div className={cn("grid gap-x-3 gap-y-5 py-1", row.form == null ? "grid-cols-2" : "grid-cols-3")}>
+        <div className={cn("grid gap-x-3 gap-y-5 py-1", form == null ? "grid-cols-2" : "grid-cols-3")}>
           <Headline
             label={head.label}
             tip={`${head.tip} ${PRICE_TIP}`}
@@ -216,15 +216,7 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
             value={row.impact_war == null ? EMPTY : formatSigned(row.impact_war, 1)}
             sub={impactSub(row, pitcher)}
           />
-          {row.form != null && (
-            <Headline
-              label="Form"
-              tip={formCopy(row.position_group).tip}
-              value={formatSigned(row.form, 1)}
-              sub={formCopy(row.position_group).sub}
-              tone={signTone(row.form)}
-            />
-          )}
+          {form && <Headline {...form} />}
         </div>
         {detail == null ? (
           <DetailStatus failed={failed} onRetry={onRetry} />

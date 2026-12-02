@@ -7,6 +7,7 @@ import {
   PITCHER_GROUPS,
   cardPanels,
   formatMillions,
+  formHeadline,
   headlineValue,
   impactSub,
   outlookLines,
@@ -57,6 +58,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pos
     headlines: [
       { label: head.label, value: graded ? formatMillions(head.value) : EMPTY, sub: valueSub(row), tone: valueTone(row) },
       { label: "Impact", value: row.impact_war == null ? EMPTY : formatSigned(row.impact_war, 1), sub: impactSub(row, pitcher) },
+      ...[formHeadline(row.form, row.position_group)].filter((h) => h != null),
     ],
     panels: cardPanels(pitcher).flatMap((panel) => {
       const traits = panelTraits(detail.traits, panel);

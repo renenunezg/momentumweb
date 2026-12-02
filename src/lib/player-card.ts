@@ -349,6 +349,9 @@ export function compareHeadlines({
     ...(copy.warTip != null
       ? [{ label: "WAR", value: player?.war == null ? EMPTY : formatSigned(player.war, 2), sub: player?.pointsAboveReplacement == null ? "" : `${formatSigned(player.pointsAboveReplacement, 0)} season pts` }]
       : []),
+    ...(copy.form != null && player?.form != null
+      ? [{ label: "Form", value: formatSigned(player.form, 1), sub: copy.form(row.positionGroup).sub, tone: signTone(player.form) }]
+      : []),
     ...(copy.spreadTip != null && player?.spreadValue != null
       ? [{ label: "PSR", value: formatPsr(player.spreadValue), sub: "pts if ruled out" }]
       : []),

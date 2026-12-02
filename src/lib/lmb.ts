@@ -532,7 +532,7 @@ export function lmbProspectSeasonStats(
 
 type RatedPlayer = Pick<
   LmbPlayerRatingRow,
-  "season" | "grade" | "proj_war" | "war" | "pa" | "bf" | "batting" | "baserunning" | "fielding" | "positional" | "pitching" | "leverage" | "replacement"
+  "season" | "grade" | "proj_war" | "war" | "pa" | "bf" | "batting" | "baserunning" | "fielding" | "positional" | "pitching" | "leverage" | "replacement" | "form"
 >;
 
 export function lmbPlayingTime(row: Pick<RatedPlayer, "pa" | "bf">): string {
@@ -549,6 +549,9 @@ export function lmbComparisonMetrics(rows: [RatedPlayer, RatedPlayer]): { label:
     { label: "Projected WAR", values: pair((row) => formatNumber(row.proj_war, 1)) },
     { label: `${rows[0].season} WAR`, values: pair((row) => formatSigned(row.war, 1)) },
     { label: "Playing time", values: pair(lmbPlayingTime) },
+    ...(rows.some((row) => row.form != null)
+      ? [{ label: "Form", values: pair((row) => (row.form == null ? EMPTY : formatSigned(row.form, 1))) }]
+      : []),
     ...(
       [
         ["Batting runs", "batting"],
