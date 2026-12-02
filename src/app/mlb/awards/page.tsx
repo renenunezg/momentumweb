@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AwardFavorites, AwardRace, AwardTrackRecord, GoldGloveField } from "@/components/award-races";
 import { fetchAwards } from "@/lib/mlb-awards.server";
 import { HowGraded } from "@/components/how-graded";
+import { DownloadCardLink } from "@/components/download-card-link";
 
 // Every read here is expired by the revalidation webhook when its table is
 // published, and nothing on the page depends on the clock, so the week is only
@@ -80,7 +81,19 @@ export default async function MlbAwardsPage() {
 
       {BALLOTS.map(({ id, award, title }) => (
         <PageSection key={award} id={id} className="scroll-mt-24 border-t border-rule-strong pt-section">
-          <h2 className="type-section">{title}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="type-section">{title}</h2>
+            <div className="flex gap-3">
+              {LEAGUES.map((league) => (
+                <DownloadCardLink
+                  key={league}
+                  href={`/mlb/awards/card/${id}/${league.toLowerCase()}`}
+                  filename={`mlb-${league.toLowerCase()}-${id}-top-10.png`}
+                  label={`${league} top 10 PNG`}
+                />
+              ))}
+            </div>
+          </div>
           {award === "RP" && (
             <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
               The BBWAA award is new, so this model learned from the Rivera and Hoffman awards, which a different panel votes on.

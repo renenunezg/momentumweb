@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ComparisonGaps } from "@/components/comparison-gaps";
 import { HowGraded } from "@/components/how-graded";
+import { DownloadCardLink } from "@/components/download-card-link";
 import {
   CartesianGrid,
   Legend,
@@ -23,6 +24,7 @@ import type {
 import { chartAxisProps, chartTooltipStyle, useChartTheme } from "@/lib/chart-theme";
 import { EMPTY, formatNumber, formatPct, formatSigned } from "@/lib/utils";
 import { ProbabilityBar } from "@/components/probability-bar";
+import { heismanStatLine } from "@/lib/heisman-format";
 import { PlayerCell } from "@/components/player-cell";
 import { ToggleGroup } from "@/components/toggle-group";
 import { ViewTabPanel, ViewTabs } from "@/components/view-tabs";
@@ -107,32 +109,6 @@ function parseJson<T>(text: string | null | undefined): T | null {
   }
 }
 
-function statLine(row: CfbHeismanBoardRow): string {
-  const parts: string[] = [];
-  if ((row.pass_yards ?? 0) > 0) {
-    parts.push(
-      `${formatNumber(row.pass_yards, 0)} pass yds, ${formatNumber(row.pass_touchdowns, 0)} TD, ${formatNumber(row.interceptions, 0)} INT`
-    );
-  }
-  if ((row.rush_yards ?? 0) > 0) {
-    parts.push(
-      `${formatNumber(row.rush_yards, 0)} rush yds, ${formatNumber(row.rush_touchdowns, 0)} TD`
-    );
-  }
-  if ((row.receiving_yards ?? 0) > 0) {
-    parts.push(
-      `${formatNumber(row.receiving_yards, 0)} rec yds, ${formatNumber(row.receiving_touchdowns, 0)} TD`
-    );
-  }
-  // A quarterback's tackle after an interception is not a season line.
-  if (parts.length === 0 && (row.tackles ?? 0) > 0) {
-    parts.push(
-      `${formatNumber(row.tackles, 0)} tkl, ${formatNumber(row.sacks, 1)} sacks, ${formatNumber(row.defensive_interceptions, 0)} INT`
-    );
-  }
-  return parts.join(" · ") || EMPTY;
-}
-
 function HeismanBoard({
   rows,
   week,
@@ -154,15 +130,18 @@ function HeismanBoard({
   const shareDomain = Math.ceil(Math.max(...rows.map((r) => r.predicted_share ?? 0)) * 10) / 10 || 1;
   return (
     <div className="space-y-3">
-      <HowGraded label="How this works"
-        lead={<>Predicted vote share through week {week}.</>}
-      >
-        <p>
-          The gap column is the player&apos;s value rank minus his predicted
-          finish. Negative means his value ranks him above the voter forecast,
-          and positive means the voters rank him above his value.
-        </p>
-      </HowGraded>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <HowGraded label="How this works"
+          lead={<>Predicted vote share through week {week}.</>}
+        >
+          <p>
+            The gap column is the player&apos;s value rank minus his predicted
+            finish. Negative means his value ranks him above the voter forecast,
+            and positive means the voters rank him above his value.
+          </p>
+        </HowGraded>
+        <DownloadCardLink href="/cfb/heisman/card" filename="cfb-heisman-top-10.png" label="Top 10 PNG" />
+      </div>
       <div className="overflow-x-auto">
         <Table density="compact">
           <TableCaption className="sr-only">Predicted Heisman vote shares</TableCaption>
@@ -190,7 +169,7 @@ function HeismanBoard({
                     position={row.position}
                     logo={logoFor(row.team)}
                   />
-                  <p className="mt-1 type-meta text-muted-foreground md:hidden">{statLine(row)}</p>
+                  <p className="mt-1 type-meta text-muted-foreground md:hidden">{heismanStatLine(row)}</p>
                 </TableCell>
                 <TableCell className="text-right">
                   <ProbabilityBar value={row.predicted_share} domain={shareDomain} digits={1} />
@@ -205,7 +184,7 @@ function HeismanBoard({
                 <TableCell className={`hidden sm:table-cell ${mutedNumCell}`}>
                   {row.ap_rank != null ? row.ap_rank : EMPTY}
                 </TableCell>
-                <TableCell className="hidden type-meta text-muted-foreground md:table-cell">{statLine(row)}</TableCell>
+                <TableCell className="hidden type-meta text-muted-foreground md:table-cell">{heismanStatLine(row)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

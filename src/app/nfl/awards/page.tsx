@@ -1,5 +1,6 @@
 import { PageDescription, PageHeader, PageSection, PageShell, PageTitle, PageMeta } from "@/components/page-layout";
 import { NavigationLink } from "@/components/navigation-link";
+import { DownloadCardLink } from "@/components/download-card-link";
 import { NFL_PLAYER_SECTIONS, PlayerSectionTabs } from "@/components/player-section-tabs";
 import type { Metadata } from "next";
 import { AWARDS, type AwardKey } from "@/lib/nfl-awards-types";
@@ -61,7 +62,12 @@ export default async function AwardsPage({ searchParams }: {
         className={cn(TAB_ITEM, award === key ? TAB_ON : TAB_OFF)}>{key}</NavigationLink>)}
     </nav>
 
-    <h2 className="type-section">{AWARDS[award]}</h2>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="type-section">{AWARDS[award]}</h2>
+      {!unavailable && meta?.status === "ready" && (
+        <DownloadCardLink href={`/nfl/awards/card/${award.toLowerCase()}`} filename={`nfl-${award.toLowerCase()}-top-10.png`} label="Top 10 PNG" />
+      )}
+    </div>
     {unavailable ? <p role="status" className={notice}>Awards data is temporarily unavailable. Please try again later.</p>
       : !meta ? <p className={notice}>No snapshot has been published for this selection yet. Forecasts appear after completed regular-season games.</p>
       : <>

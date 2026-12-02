@@ -2,6 +2,7 @@ import { PageHeader, PageSection, PageShell, PageTitle } from "@/components/page
 import type { Metadata } from "next";
 import { AwardFavorites, AwardRace, AwardTrackRecord, type AwardPortraits } from "@/components/award-races";
 import { HowGraded } from "@/components/how-graded";
+import { DownloadCardLink } from "@/components/download-card-link";
 import { lmbTeamCodeByName, lmbTeamLogo, parseAwardValidation } from "@/lib/lmb";
 import { fetchLmbAwards } from "@/lib/lmb-data";
 import { lmbPlayerHeadshotUrl } from "@/lib/player-headshots";
@@ -107,7 +108,10 @@ export default async function LmbAwardsPage() {
       <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
         {awards.map(({ id, award, title }) => (
           <PageSection key={award} id={id} className="min-w-0 scroll-mt-24 border-t border-rule-strong pt-section">
-            <h2 className="type-section">{title}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="type-section">{title}</h2>
+              <DownloadCardLink href={`/lmb/awards/card/${id}`} filename={`lmb-${id}-top-10.png`} label="Top 10 PNG" />
+            </div>
             {!allLate && late(award) && <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">{lateNote}</p>}
             <AwardRace title={CANDIDATE[award] ?? "Candidate"} rows={race(award)} strip portraits={PORTRAITS} />
           </PageSection>
