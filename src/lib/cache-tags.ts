@@ -29,6 +29,7 @@ const VIEW_TABLES: Record<string, string[]> = {
   "cfb:current_recommendations": ["recommendation_decisions", "recommendations"],
   "lmb:bet_ledger_v": ["games", "model_outputs_season"],
   "mlb:bet_ledger_v": [...SEASON_OUTPUT_TABLES, "grading_rules", "rewritten_forecast_days"],
+  "mlb:farm_systems": ["prospect_values"],
   "mlb:model_outputs_season_unified": SEASON_OUTPUT_TABLES,
   "nfl:live_predictions": LIVE_PREDICTION_TABLES,
   "nhl:live_predictions": LIVE_PREDICTION_TABLES,

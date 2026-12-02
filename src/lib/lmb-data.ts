@@ -191,6 +191,28 @@ export async function fetchLmbProspects(): Promise<LmbProspectRow[]> {
   return rows.filter((row) => row.snapshot_season === rows[0].snapshot_season);
 }
 
+// The ten best-ranked prospects of one role in the newest snapshot, for the
+// downloadable top 10.
+export async function fetchLmbProspectLeaders(role: "H" | "P"): Promise<LmbProspectRow[]> {
+  const latest = await supabaseLmbCached
+    .from("prospects")
+    .select("snapshot_season")
+    .order("snapshot_season", { ascending: false })
+    .limit(1);
+  if (latest.error) throw new Error(`LMB prospect snapshot read failed: ${latest.error.message}`);
+  const season = latest.data?.[0]?.snapshot_season;
+  if (season == null) return [];
+  const res = await supabaseLmbCached
+    .from("prospects")
+    .select("snapshot_season,player_id,name,role,age,team_id,team,level,mexican_born,role_rank,model_version,scored_at,details,form")
+    .eq("snapshot_season", season)
+    .eq("role", role)
+    .order("role_rank", { ascending: true })
+    .limit(10);
+  if (res.error) throw new Error(`LMB prospect leaders read failed: ${res.error.message}`);
+  return res.data ?? [];
+}
+
 // The newest frozen season's award boards and their models.
 export async function fetchLmbAwards(): Promise<{
   season: number | null;

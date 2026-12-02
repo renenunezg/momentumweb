@@ -1,8 +1,9 @@
-import { supabase } from "@/lib/supabase";
+import { supabase, supabaseMlbCached } from "@/lib/supabase";
 import type { Tables } from "@/lib/database-schema";
 import { seasonStatsLine, type SeasonStatsLine } from "@/lib/season-stats";
 import { MLB_POSITION_ORDER } from "@/lib/player-values";
-import { PROSPECT_PAGE, prospectSearchRegex, rolePositions, type ProspectFilters, type ProspectSort } from "@/lib/prospect-values";
+import { PROSPECT_PAGE, levelLabel, prospectSearchRegex, rolePositions, type ProspectFilters, type ProspectSort } from "@/lib/prospect-values";
+import { formatNumber, formatSigned } from "@/lib/utils";
 
 // The prospect table, written weekly by mlbmodel: about 8,500 rows, so neither
 // the page nor the browser ever holds all of it. Every read is one filtered,
@@ -142,7 +143,73 @@ export async function fetchTopProspects(): Promise<ProspectRow[]> {
   return rows;
 }
 
+// The ten rows of a downloadable top 10, through the tagged client so the
+// weekly prospect publish redraws the image.
+const LEADER_COLUMNS = "player_id, player_name, org, level, position_group, age, season, peak_grade, trade_value_musd, form";
+export type ProspectLeaderRow = Pick<
+  ProspectValueRow,
+  "player_id" | "player_name" | "org" | "level" | "position_group" | "age" | "season" | "peak_grade" | "trade_value_musd" | "form"
+>;
+const IMAGE_ROWS = 10;
+
+// The line under a prospect's name in a downloadable top 10: organization,
+// level, age, his position when the list mixes positions, and form when he has it.
+export function prospectLeaderSub(
+  row: { org: string | null; level: string | null; age: number | null; position_group: string; form: number | null },
+  withPosition = false,
+): string {
+  return [
+    row.org,
+    withPosition ? row.position_group : null,
+    levelLabel(row.level),
+    row.age == null ? null : `Age ${formatNumber(row.age, 1)}`,
+    row.form == null ? null : `Form ${formatSigned(row.form, 1)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+// The most valuable prospects at one position, the list's default order.
+export async function fetchProspectValueLeaders(position: string): Promise<ProspectLeaderRow[]> {
+  const res = await supabaseMlbCached
+    .from("prospect_values")
+    .select(LEADER_COLUMNS)
+    .eq("position_group", position)
+    .not("trade_value_musd", "is", null)
+    .order("trade_value_musd", { ascending: false })
+    .order("player_id", { ascending: true })
+    .limit(IMAGE_ROWS);
+  if (res.error) throw new Error(`Prospect leaders read failed: ${res.error.message}`);
+  return res.data ?? [];
+}
+
+// The head of the Top 100: peak grade, trade value breaking ties.
+export async function fetchTopProspectLeaders(): Promise<ProspectLeaderRow[]> {
+  const res = await supabaseMlbCached
+    .from("prospect_values")
+    .select(LEADER_COLUMNS)
+    .not("peak_grade", "is", null)
+    .order("peak_grade", { ascending: false })
+    .order("trade_value_musd", { ascending: false, nullsFirst: false })
+    .order("player_id", { ascending: true })
+    .limit(IMAGE_ROWS);
+  if (res.error) throw new Error(`Top prospect leaders read failed: ${res.error.message}`);
+  return res.data ?? [];
+}
+
 export type FarmSystemRow = Tables<"mlb", "farm_systems">;
+
+// The ten best farm systems, through the tagged client like the prospect top 10s.
+export async function fetchFarmSystemLeaders(): Promise<FarmSystemRow[]> {
+  const res = await supabaseMlbCached
+    .from("farm_systems")
+    .select("*")
+    .not("farm_rank", "is", null)
+    .order("farm_rank", { ascending: true })
+    .limit(IMAGE_ROWS);
+  if (res.error) throw new Error(`Farm system leaders read failed: ${res.error.message}`);
+  return res.data ?? [];
+}
 
 // Thirty rows, one per organization, ranked by mlbmodel's farm_systems view
 // over the same prospect table.

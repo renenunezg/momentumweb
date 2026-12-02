@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { InfoTip } from "@/components/info-tip";
 import { Headline } from "@/components/card-headline";
+import { DownloadCardLink } from "@/components/download-card-link";
 import { formHeadline } from "@/lib/player-values";
 import { PlayerCell } from "@/components/player-cell";
 import { PlayerRowDisclosure, PlayerRowHeader } from "@/components/player-row-disclosure";
@@ -210,9 +211,19 @@ function ProspectRanks({ rows, noun }: { rows: LmbProspectRow[]; noun: string })
 
   return (
     <>
-      <p className="max-w-4xl text-sm text-muted-foreground leading-relaxed">
-        {rows.length === 0 ? `No ${noun} are ranked.` : `Showing ${visible.length} of ${formatNumber(rows.length, 0)} ${noun}.`}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-4xl text-sm text-muted-foreground leading-relaxed">
+          {rows.length === 0 ? `No ${noun} are ranked.` : `Showing ${visible.length} of ${formatNumber(rows.length, 0)} ${noun}.`}
+        </p>
+        {rows.length > 0 && (
+          <DownloadCardLink
+            href={`/lmb/prospects/card/${noun}`}
+            filename={`lmb-prospects-${noun}-top-10.png`}
+            label="Top 10 PNG"
+            className="h-10 border border-input bg-background px-3 text-foreground"
+          />
+        )}
+      </div>
 
       <div className="md:hidden">
         <PlayerRowHeader metricLabel="Age" />

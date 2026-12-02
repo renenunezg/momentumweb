@@ -50,11 +50,13 @@ import { TeamLogo } from "@/components/team-logo";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { PositionLeaderTabs, surname, type PositionLeader } from "@/components/position-leader-tabs";
 import { ViewTabPanel, ViewTabs } from "@/components/view-tabs";
+import { DownloadCardLink } from "@/components/download-card-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const CONTROL_YEARS = 6;
 const RISK_LABEL: Record<string, string> = { safe: "Safe", medium: "Medium", high: "High", extreme: "Extreme" };
 const SELECT = "h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm md:h-8 md:rounded-none md:bg-transparent md:font-mono md:text-xs";
+const PNG_LINK = "h-10 border border-input bg-background px-3 text-foreground md:h-8";
 
 function percent(value: number | null): string {
   return value == null ? EMPTY : `${Math.round(value * 100)}%`;
@@ -606,12 +608,20 @@ export default function MlbProspects({
   return (
     <ViewTabs label="Prospect view" options={PROSPECT_VIEWS} value={view} onValueChange={setView}>
       <ViewTabPanel value="top" className="min-w-0 space-y-section">
-        <p className="max-w-4xl text-sm text-muted-foreground leading-relaxed">
-          The {top.length} best prospects, batters and pitchers together, ranked by peak grade with trade value breaking ties.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-4xl text-sm text-muted-foreground leading-relaxed">
+            The {top.length} best prospects, batters and pitchers together, ranked by peak grade with trade value breaking ties.
+          </p>
+          <DownloadCardLink href="/mlb/prospects/card/top" filename="mlb-prospects-top-10.png" label="Top 10 PNG" className={PNG_LINK} />
+        </div>
         <ProspectList rows={top} sort="grade" empty="No prospects have been graded yet." />
       </ViewTabPanel>
-      <ViewTabPanel value="farms">
+      <ViewTabPanel value="farms" className="min-w-0 space-y-section">
+        {farms.length > 0 && (
+          <div className="flex justify-end">
+            <DownloadCardLink href="/mlb/prospects/card/farm" filename="mlb-farm-systems-top-10.png" label="Top 10 PNG" className={PNG_LINK} />
+          </div>
+        )}
         <MlbFarmSystems rows={farms} onSelectOrg={chooseOrg} />
       </ViewTabPanel>
       <ViewTabPanel value="players" className="min-w-0 space-y-section">
@@ -648,6 +658,13 @@ export default function MlbProspects({
                   <option key={sort.key} value={sort.key}>{sort.label}</option>
                 ))}
               </select>
+              {/* The position's ten most valuable, or the Top 100's head when no position is chosen. */}
+              <DownloadCardLink
+                href={`/mlb/prospects/card/${filters.position ? filters.position.toLowerCase() : "top"}`}
+                filename={`mlb-prospects-${filters.position ? filters.position.toLowerCase() : "overall"}-top-10.png`}
+                label={filters.position ? `${filters.position} top 10 PNG` : "Top 10 PNG"}
+                className={PNG_LINK}
+              />
               <input
                 type="search"
                 value={query}
