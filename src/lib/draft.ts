@@ -70,6 +70,8 @@ export type CollegePlayer = {
   games?: number;
   value_above_replacement?: number;
   position_rank?: number;
+  // Last three games against the season, from the CFB model.
+  form?: number | null;
 };
 export type HistoricalPlayer = {
   draft_year: number;

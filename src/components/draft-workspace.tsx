@@ -31,6 +31,7 @@ import {
 import { DraftPlayerTable, DraftComparison } from "./draft-charts";
 import { useDraftSection } from "./use-draft-section";
 import type { PlayerPage, HistoryPage } from "@/lib/draft";
+import { formatSigned } from "@/lib/utils";
 
 type Tab = "mock" | "players" | "roster" | "guide" | "history";
 const tabs: { key: Tab; label: string }[] = [
@@ -1168,6 +1169,12 @@ export default function DraftWorkspace({
                     <small>Position rank</small>
                     <strong>{profile.position_rank ?? "Not measured"}</strong>
                   </div>
+                  {profile.form != null && (
+                    <div>
+                      <small>Form, last 3 vs season</small>
+                      <strong>{formatSigned(profile.form, 1)}</strong>
+                    </div>
+                  )}
                 </div>
                 {comparison ? (
                   <DraftComparison player={profile} comparison={comparison} />

@@ -10,6 +10,7 @@ import type {
   PlayerPage,
 } from "./draft";
 import { supabaseFetch } from "./supabase-fetch";
+import { supabaseCfb } from "./supabase";
 
 // Cache the source once per edition window. Compression keeps the full catalog
 // below the Data Cache item limit; only bounded results go to the browser.
@@ -131,8 +132,9 @@ export async function fetchPlayerPage(
           (a.value_above_replacement ?? -Infinity) ||
         a.athlete_name.localeCompare(b.athlete_name),
     );
+  const rows = filtered.slice(offset, offset + 50);
   return {
-    rows: filtered.slice(offset, offset + 50),
+    rows: await withForm(rows),
     total: filtered.length,
     positions: [...new Set(players.map(group))].sort(),
     comparison: {
@@ -147,4 +149,18 @@ export async function fetchPlayerPage(
         : null,
     },
   };
+}
+
+// The CFB model's form for one page of college players. Its form rows are the
+// latest published week only, the same college week the draft board reads.
+async function withForm(rows: CollegePlayer[]): Promise<CollegePlayer[]> {
+  if (rows.length === 0) return rows;
+  const { data, error } = await supabaseCfb
+    .from("position_traits")
+    .select("athlete_id, value")
+    .eq("trait", "form")
+    .in("athlete_id", rows.map((row) => row.athlete_id));
+  if (error) throw error;
+  const form = new Map((data ?? []).map((row) => [row.athlete_id, row.value]));
+  return rows.map((row) => ({ ...row, form: form.get(row.athlete_id) ?? null }));
 }
