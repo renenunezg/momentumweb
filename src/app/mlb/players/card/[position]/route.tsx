@@ -1,4 +1,4 @@
-import { GRADE_ROWS, renderLeadersPoster } from "@/components/share-poster";
+import { GRADE_ROWS, gradeFooter, gradeValue, renderLeadersPoster } from "@/components/share-poster";
 import { fetchPlayerGradeLeaders } from "@/lib/mlb-players";
 import { mlbTeamIdentity } from "@/lib/mlb-teams";
 import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
@@ -20,6 +20,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pos
     league: "MLB",
     title: `MLB Player Grades | ${group}`,
     context: leaders.length ? `Projecting the ${leaders[0].season} season` : "",
+    footer: gradeFooter(leaders.length),
     rows: leaders.map((row) => ({
       key: String(row.player_id),
       name: row.player_name ?? String(row.player_id),
@@ -27,8 +28,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pos
       portraitUrl: mlbPlayerHeadshotUrl(row.player_id),
       logo: mlbTeamIdentity(row.team),
       team: row.team || "FA",
-      grade: row.grade!,
-      gradeText: formatNumber(row.grade, 0),
+      ...gradeValue(row.grade!, formatNumber(row.grade, 0)),
     })),
   });
 }

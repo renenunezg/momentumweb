@@ -1,4 +1,4 @@
-import { GRADE_ROWS, renderLeadersPoster } from "@/components/share-poster";
+import { GRADE_ROWS, gradeFooter, gradeValue, renderLeadersPoster } from "@/components/share-poster";
 import { lmbTeamCode, lmbTeamLogo } from "@/lib/lmb";
 import { fetchLmbGradeLeaders } from "@/lib/lmb-data";
 import { lmbPlayerHeadshotUrl } from "@/lib/player-headshots";
@@ -20,6 +20,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pos
     league: "LMB",
     title: `LMB Player Grades | ${group}`,
     context: leaders.length ? `Projecting the ${leaders[0].grade_season} season` : "",
+    footer: gradeFooter(leaders.length),
     rows: leaders.map((row) => {
       const code = lmbTeamCode(row.team_id ?? undefined);
       return {
@@ -29,8 +30,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pos
         portraitUrl: lmbPlayerHeadshotUrl(row.player_id),
         logo: code ? lmbTeamLogo(code) : undefined,
         team: code ?? "LMB",
-        grade: row.grade!,
-        gradeText: formatNumber(row.grade, 0),
+        ...gradeValue(row.grade!, formatNumber(row.grade, 0)),
       };
     }),
   });

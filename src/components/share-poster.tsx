@@ -400,31 +400,40 @@ export async function loadPortrait(url: string): Promise<string | null> {
 // the average of 50.
 export const gradeStrength = (grade: number) => Math.max(-1, Math.min(1, (grade - 50) / 30));
 
-// One player of a top-10 image: who he is, the line under his name, and his
-// grade as the page prints it.
+// One entry of a top-10 image: who it is, the line under the name, and the
+// number it is ranked by as the page prints it, shaded by its strength (-1 to
+// 1, the site's heat scale) or plain when the number has no better side. A
+// ranking that publishes no number (an award forecast still in validation)
+// leaves the cell out.
 export interface LeaderRow {
   key: string;
   name: string;
   sub: string;
-  // His portrait, tried first; a miss shows the team logo in its place.
+  // The portrait, tried first; a miss, or none, shows the team logo instead.
   portraitUrl: string | null;
   logo: TeamLogoSource | undefined;
   team: string;
-  grade: number;
-  gradeText: string;
+  value: string | null;
+  strength: number | null;
 }
 
-// The best-graded players of one position, ten to an image.
+// A 20 to 80 grade as a leader row's value and the footer of a grade ranking.
+export const gradeValue = (grade: number, text: string) => ({ value: text, strength: gradeStrength(grade) });
+export const gradeFooter = (count: number) => `Top ${count} by grade on a 20 to 80 scale; 50 is average`;
+
+// The leaders of one ranking, ten to an image.
 export async function renderLeadersPoster({
   league,
   title,
   context,
   rows,
+  footer,
 }: {
   league: string;
   title: string;
   context: string;
   rows: LeaderRow[];
+  footer: string;
 }) {
   if (rows.length === 0) return NOT_FOUND();
   const portraits = await Promise.all(rows.map((row) => (row.portraitUrl ? loadPortrait(row.portraitUrl) : null)));
@@ -443,9 +452,7 @@ export async function renderLeadersPoster({
       </div>
     ),
     footer: (
-      <div style={{ display: "flex", fontSize: 20, color: C.gray }}>
-        {`Top ${rows.length} by grade on a 20 to 80 scale; 50 is average`}
-      </div>
+      <div style={{ display: "flex", fontSize: 20, color: C.gray }}>{footer}</div>
     ),
   });
 }
@@ -469,15 +476,14 @@ export function renderGradesPoster({
   const group = POSITION_ORDER.find((key) => key.toLowerCase() === position.toLowerCase());
   if (!group) return NOT_FOUND();
   const logoOf = new Map(teams.map((t) => [t.team, t]));
+  // The index is ranked best grade first.
+  const leaders = grades.index.filter((row) => row.positionGroup === group && row.grade != null).slice(0, GRADE_ROWS);
   return renderLeadersPoster({
     league,
     title: `${league} Player Grades | ${POSITION_LABELS[group] ?? group}`,
     context,
-    // The index is ranked best grade first.
-    rows: grades.index
-      .filter((row) => row.positionGroup === group && row.grade != null)
-      .slice(0, GRADE_ROWS)
-      .map((row) => {
+    footer: gradeFooter(leaders.length),
+    rows: leaders.map((row) => {
         const unit = isUnitRow(row.athleteId);
         return {
           key: row.athleteId,
@@ -486,8 +492,7 @@ export function renderGradesPoster({
           portraitUrl: unit ? null : (row.headshotUrl ?? cfbPlayerHeadshotUrl(row.athleteId, 160)),
           logo: logoOf.get(row.team),
           team: row.team,
-          grade: row.grade!,
-          gradeText: formatGrade(row.grade),
+          ...gradeValue(row.grade!, formatGrade(row.grade)),
         };
       }),
   });
@@ -521,9 +526,11 @@ function LeaderLine({ rank, row, portrait }: { rank: number; row: LeaderRow; por
           {row.sub}
         </div>
       </div>
-      <HeatCell strength={gradeStrength(row.grade)} width={116} fontSize={32}>
-        {row.gradeText}
-      </HeatCell>
+      {row.value != null && (
+        <HeatCell strength={row.strength} width={Math.max(116, textWidth(row.value.length, 32) + 24)} fontSize={32}>
+          {row.value}
+        </HeatCell>
+      )}
     </div>
   );
 }
