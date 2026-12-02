@@ -19,10 +19,24 @@ export function nhlPlayerHeadshotUrl(playerId: string): string {
   return `https://assets.nhle.com/mugs/nhl/latest/${playerId}.png`;
 }
 
+// An MLB player's portrait, by Stats API person id, through the site's
+// /mlb/headshots route: it answers ESPN's portrait when mlb.player_espn_ids maps
+// the player, and MLB's own otherwise. Since the 2026-12-02 lockout MLB's CDN
+// serves one placeholder for every player. A server render resolves the path
+// with resolveMlbHeadshotPath.
+export function mlbPlayerHeadshotUrl(playerId: number): string {
+  return `/mlb/headshots/${playerId}`;
+}
+
+// ESPN's square crop of its transparent portrait, framed like MLB's silo cut.
+export function espnMlbHeadshotUrl(espnId: number): string {
+  return `https://a.espncdn.com/combiner/i?img=/i/headshots/mlb/players/full/${espnId}.png&w=213&h=213&scale=crop&cquality=80`;
+}
+
 // MLB's people CDN serves major and minor leaguers by Stats API person id. The silo
 // cut is a transparent square like ESPN's portraits, so it sits in the round frame whole;
 // the tables' stored headshot_url is the opaque 2:3 photo and goes unread.
-export function mlbPlayerHeadshotUrl(playerId: number): string {
+export function mlbStatsHeadshotUrl(playerId: number): string {
   return `https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:best/v1/people/${playerId}/headshot/silo/current`;
 }
 

@@ -1,7 +1,7 @@
 import { renderShareFrame, SHARE_CARD_CONTENT_TYPE, SHARE_CARD_SIZE, SHARE_COLORS as C } from "@/components/share-card";
 import { fetchCarry } from "@/lib/mlb-carry";
 import { changerEffect, labCarry, signedRate } from "@/lib/mlb-carry-format";
-import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
+import { mlbHeadshotTarget } from "@/lib/mlb-headshots";
 import { armLine, BAT_KNOB, BAT_LENGTH, CONTACT, hoopArc, hoopPoint, projector, sceneLines, STROKE, type Vec } from "@/lib/swing-hoop-geometry";
 import { formatSigned as signed } from "@/lib/utils";
 
@@ -46,6 +46,7 @@ export default async function OpenGraphImage() {
     ops: effect("ops", r.d),
   }));
   const [first, last] = hitter.player_name.split(/ (.*)/);
+  const portrait = await mlbHeadshotTarget(hitter.player_id);
 
   return renderShareFrame({
     eyebrow: "MLB Swing Lab",
@@ -54,7 +55,7 @@ export default async function OpenGraphImage() {
         <div style={{ display: "flex", flexDirection: "column", width: 600 }}>
           <div style={{ fontSize: 50, fontWeight: 600, lineHeight: 1.05 }}>{`What if ${last ?? first} changed his swing?`}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 18 }}>
-            <img src={mlbPlayerHeadshotUrl(hitter.player_id)} width={52} height={52} alt="" style={{ borderRadius: 26, background: C.rule, objectFit: "cover" }} />
+            <img src={portrait} width={52} height={52} alt="" style={{ borderRadius: 26, background: C.rule, objectFit: "cover" }} />
             <div style={{ display: "flex", flexDirection: "column" }}>
               <div style={{ fontSize: 24, fontWeight: 600 }}>{`${hitter.player_name}${hitter.team ? `, ${hitter.team}` : ""}`}</div>
               <div style={{ fontSize: 20, color: C.gray }}>

@@ -4706,6 +4706,24 @@ export type Database = {
         }
         Relationships: []
       }
+      player_espn_ids: {
+        Row: {
+          espn_id: number
+          player_id: number
+          updated_at: string
+        }
+        Insert: {
+          espn_id: number
+          player_id: number
+          updated_at?: string
+        }
+        Update: {
+          espn_id?: number
+          player_id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       player_season_stats: {
         Row: {
           levels: string | null

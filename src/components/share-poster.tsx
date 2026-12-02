@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { renderShareFrame, ShareLogo, SHARE_COLORS as C } from "@/components/share-card";
 import type { TeamLogoSource } from "@/components/team-logo";
+import { resolveMlbHeadshotPath } from "@/lib/mlb-headshots";
 import { cfbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { formatGrade, type GradeTeam, type PositionGrades } from "@/lib/position-grades";
 import { POSITION_LABELS, POSITION_ORDER, isUnitRow } from "@/lib/position-traits";
@@ -387,7 +388,7 @@ const PORTRAIT = 68;
 // team logo instead.
 export async function loadPortrait(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url);
+    const res = await fetch(await resolveMlbHeadshotPath(url));
     const type = res.headers.get("content-type");
     if (!res.ok || !type?.startsWith("image/")) return null;
     return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
