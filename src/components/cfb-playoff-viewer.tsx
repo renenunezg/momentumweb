@@ -20,6 +20,7 @@ import {
 import { CfbPlayoffTeamDialog } from "./cfb-playoff-team-dialog";
 import {
   cfbBracketRounds,
+  cfbSettledStage,
   decodeCfbPlayoffs,
   type CfbBracketGame,
   type CfbPlayoffPayload,
@@ -111,11 +112,64 @@ export function CfbPlayoffViewer({
     group: CfbPlayoffTeam[],
     key: "playoff" | "bye" | "champion" | "conference_champion",
   ) => group.reduce((a, b) => (a[key] > b[key] ? a : b));
-  const firstRound = cfbBracketRounds(payload.path)[0];
-  const lean = (g: CfbBracketGame) => Math.max(g.home_win_probability, 1 - g.home_win_probability);
-  const surest = firstRound.reduce((a, b) => (lean(a) > lean(b) ? a : b));
-  const closest = firstRound.reduce((a, b) => (lean(a) < lean(b) ? a : b));
   const name = (id: number) => forecast.byId.get(id)!.team;
+  const lean = (g: CfbBracketGame) =>
+    Math.max(g.home_win_probability, 1 - g.home_win_probability);
+  // The headline numbers follow the earliest round with games left to play.
+  const rounds = cfbBracketRounds(payload.path);
+  const next = rounds.findIndex((r) => r.some((g) => !g.score));
+  const open = next < 0 ? [] : rounds[next].filter((g) => !g.score);
+  const round = ["first-round", "quarterfinal", "semifinal", "title"][next];
+  const surest = open.reduce((a, b) => (lean(a) > lean(b) ? a : b), open[0]);
+  const closest = open.reduce((a, b) => (lean(a) < lean(b) ? a : b), open[0]);
+  const title = payload.path[payload.path.length - 1];
+  const titleLoser = title.winner === title.home ? title.away : title.home;
+  const seed = (id: number) =>
+    `Seed ${payload.bracket.find((s) => s.team_id === id)!.seed}`;
+  const headline: Parameters<typeof Metric>[0][] =
+    next < 0
+      ? [
+          {
+            label: "National champion",
+            detail: name(title.winner),
+            identity: identities[title.winner],
+            value: seed(title.winner),
+          },
+          {
+            label: "Runner-up",
+            detail: name(titleLoser),
+            identity: identities[titleLoser],
+            value: seed(titleLoser),
+          },
+          {
+            label: "Title game",
+            detail: `${name(title.home)} vs. ${name(title.away)}`,
+            value: `${title.score!.home}-${title.score!.away}`,
+          },
+        ]
+      : [
+          {
+            label: "Title favorite",
+            detail: best(teams, "champion").team,
+            identity: identities[best(teams, "champion").id],
+            value: playoffPercent(best(teams, "champion").champion),
+          },
+          ...(open.length > 1
+            ? [
+                {
+                  label: `Surest ${round} pick`,
+                  detail: name(surest.winner),
+                  identity: identities[surest.winner],
+                  value: playoffPercent(lean(surest)),
+                },
+              ]
+            : []),
+          {
+            label: `${open.length > 1 ? "Closest" : "Next"} ${round} game`,
+            detail: `${name(closest.home)} vs. ${name(closest.away)}`,
+            value: playoffPercent(lean(closest)),
+          },
+        ];
   // After selection these are facts, not simulated chances.
   const fact = (value: number) => (value ? "Yes" : "No");
   const champion = independent ? null : best(members, "conference_champion");
@@ -160,9 +214,10 @@ export function CfbPlayoffViewer({
           <p>
             The selection committee announced the field and seeds. Momentum
             plays every game of the bracket with its weekly model: first-round
-            games at the higher seed, later rounds at neutral sites. The
-            bracket advances the favorite in each game, and the round
-            probabilities come from simulating every outcome.
+            games at the higher seed, later rounds at neutral sites. Finished
+            games keep their real winners. The bracket advances the favorite
+            in each game still to be played, and the round probabilities come
+            from simulating every outcome.
           </p>
         ) : (
           <>
@@ -212,23 +267,9 @@ export function CfbPlayoffViewer({
           <div className="grid grid-cols-3 gap-3 border-y border-rule-strong sm:gap-4">
             {selectedField ? (
               <>
-                <Metric
-                  label="Title favorite"
-                  detail={best(teams, "champion").team}
-                  identity={identities[best(teams, "champion").id]}
-                  value={playoffPercent(best(teams, "champion").champion)}
-                />
-                <Metric
-                  label="Surest first-round pick"
-                  detail={name(surest.winner)}
-                  identity={identities[surest.winner]}
-                  value={playoffPercent(lean(surest))}
-                />
-                <Metric
-                  label="Closest first-round game"
-                  detail={`${name(closest.home)} vs. ${name(closest.away)}`}
-                  value={playoffPercent(lean(closest))}
-                />
+                {headline.map((m) => (
+                  <Metric key={m.label} {...m} />
+                ))}
               </>
             ) : (
               (
@@ -330,9 +371,12 @@ export function CfbPlayoffViewer({
                         key={label}
                         className={`text-right ${i === 0 ? "font-semibold text-primary" : ""}`}
                       >
-                        {key === "quarterfinal" && t.bye
-                          ? "Bye"
-                          : playoffPercent(t[key])}
+                        {(key !== "playoff" &&
+                          key !== "bye" &&
+                          cfbSettledStage(payload.path, t.id, key)) ||
+                          (key === "quarterfinal" && t.bye
+                            ? "Bye"
+                            : playoffPercent(t[key]))}
                       </TableCell>
                     ))}
                   </TableRow>
@@ -474,6 +518,7 @@ export function CfbPlayoffViewer({
         forecast={forecast}
         identities={identities}
         modelDate={payload.model_as_of}
+        path={payload.path}
         selected={selectedField}
         onClose={() => setSelected(null)}
       />

@@ -7,6 +7,8 @@ import {
 } from "@/components/ui/dialog";
 import { TeamLogo } from "@/components/team-logo";
 import {
+  cfbSettledStage,
+  type CfbBracketGame,
   type CfbPlayoffForecast,
   type CfbPlayoffTeam,
 } from "@/lib/cfb-playoffs";
@@ -17,6 +19,7 @@ export function CfbPlayoffTeamDialog({
   forecast,
   identities,
   modelDate,
+  path,
   selected,
   onClose,
 }: {
@@ -24,6 +27,7 @@ export function CfbPlayoffTeamDialog({
   forecast: CfbPlayoffForecast;
   identities: PlayoffIdentities;
   modelDate: string;
+  path: CfbBracketGame[];
   // The committee has announced the field, so only the bracket is uncertain.
   selected: boolean;
   onClose: () => void;
@@ -65,15 +69,21 @@ export function CfbPlayoffTeamDialog({
           {(!selected || team.playoff > 0) && (
             <div className="my-6 grid grid-cols-3 gap-3">
               {(selected
-                ? [
-                    ["Semifinal", team.semifinal],
-                    ["Final", team.final],
-                    ["National title", team.champion],
-                  ]
+                ? (
+                    [
+                      ["Semifinal", "semifinal"],
+                      ["Final", "final"],
+                      ["National title", "champion"],
+                    ] as const
+                  ).map(([label, key]) => [
+                    label,
+                    cfbSettledStage(path, team.id, key) ??
+                      playoffPercent(team[key]),
+                  ])
                 : [
-                    ["Make CFP", team.playoff],
-                    ["First-round bye", team.bye],
-                    ["National title", team.champion],
+                    ["Make CFP", playoffPercent(team.playoff)],
+                    ["First-round bye", playoffPercent(team.bye)],
+                    ["National title", playoffPercent(team.champion)],
                   ]
               ).map(([label, value]) => (
                 <div key={String(label)}>
@@ -81,7 +91,7 @@ export function CfbPlayoffTeamDialog({
                     {label}
                   </p>
                   <p className="mt-1 text-xl font-semibold tabular-nums text-primary">
-                    {playoffPercent(Number(value))}
+                    {value}
                   </p>
                 </div>
               ))}

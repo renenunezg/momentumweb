@@ -27,13 +27,24 @@ export function CfbPlayoffBracket({
   action,
 }: Props) {
   const selected = payload.stage === "selected";
-  function line(id: number, seed: number, probability: number, winner: boolean) {
+  // A completed game shows each team's points; any other game its win chance.
+  function line(
+    id: number,
+    seed: number,
+    probability: number,
+    points: number | null,
+    winner: boolean,
+  ) {
     const team = teams.get(id)!;
+    const label =
+      points === null
+        ? `${playoffPercent(probability)} win chance${winner ? ", favored" : ""}`
+        : `${points} points${winner ? ", won" : ", lost"}`;
     return (
       <button
         type="button"
         onClick={() => onTeam(id)}
-        aria-label={`${team.team}, seed ${seed}, ${playoffPercent(probability)} win chance${winner ? ", favored" : ""}`}
+        aria-label={`${team.team}, seed ${seed}, ${label}`}
         className={`grid min-h-11 w-full grid-cols-[1rem_1rem_minmax(0,1fr)] items-center gap-x-1 px-2 py-2 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring sm:grid-cols-[1.25rem_1.25rem_minmax(0,1fr)] sm:gap-x-2 sm:px-3 ${winner ? "bg-primary/5" : ""}`}
       >
         <span className="type-meta tabular-nums text-muted-foreground">
@@ -47,7 +58,7 @@ export function CfbPlayoffBracket({
           <span
             className={`shrink-0 type-meta tabular-nums ${winner ? "font-semibold text-primary" : "text-muted-foreground"}`}
           >
-            {playoffPercent(probability)}
+            {points === null ? playoffPercent(probability) : points}
           </span>
         </span>
       </button>
@@ -59,8 +70,25 @@ export function CfbPlayoffBracket({
         key={`${g.home}-${g.away}`}
         className="w-full divide-y divide-border overflow-hidden rounded-lg border border-border bg-card"
       >
-        {line(g.home, g.home_seed, g.home_win_probability, g.winner === g.home)}
-        {line(g.away, g.away_seed, 1 - g.home_win_probability, g.winner === g.away)}
+        {line(
+          g.home,
+          g.home_seed,
+          g.home_win_probability,
+          g.score?.home ?? null,
+          g.winner === g.home,
+        )}
+        {line(
+          g.away,
+          g.away_seed,
+          1 - g.home_win_probability,
+          g.score?.away ?? null,
+          g.winner === g.away,
+        )}
+        {g.score && (
+          <p className="type-meta px-2 py-1 text-muted-foreground sm:px-3">
+            Final
+          </p>
+        )}
       </div>
     );
   }
@@ -78,9 +106,11 @@ export function CfbPlayoffBracket({
           {action}
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          {selected
-            ? "The committee's field and seeds, filled out with the model favorite in every game."
-            : "One possible field, filled out with the model favorite in every game."}{" "}
+          {!selected
+            ? "One possible field, filled out with the model favorite in every game."
+            : payload.path.some((g) => g.score)
+              ? "The committee's field and seeds. Finished games show the final score; every other game is filled out with the model favorite."
+              : "The committee's field and seeds, filled out with the model favorite in every game."}{" "}
           Percentages are each team&apos;s chance to win that game; highlighted
           teams advance.
         </p>

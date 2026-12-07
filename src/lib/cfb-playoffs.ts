@@ -29,8 +29,9 @@ export interface CfbPlayoffGame {
   neutral: boolean;
   provisional: boolean;
 }
-// One game of the filled bracket. The better seed is listed first, and the
-// model favorite advances.
+// One game of the filled bracket. The better seed is listed first. A completed
+// game carries its final score and advances its real winner; any other game
+// advances the model favorite.
 export interface CfbBracketGame {
   round: (typeof CFB_ROUNDS)[number];
   home: number;
@@ -39,6 +40,7 @@ export interface CfbBracketGame {
   away_seed: number;
   home_win_probability: number;
   winner: number;
+  score: { home: number; away: number } | null;
 }
 export interface CfbPlayoffSlot {
   seed: number;
@@ -93,6 +95,27 @@ const ROUND_GAMES = [4, 4, 2, 1];
 // first-round game j, and semifinal k takes quarterfinals 2k and 2k + 1.
 export function cfbBracketRounds(path: CfbBracketGame[]): CfbBracketGame[][] {
   return CFB_ROUNDS.map((round) => path.filter((g) => g.round === round));
+}
+// The stage a game's winner reaches, in bracket order.
+const STAGES = ["quarterfinal", "semifinal", "final", "champion"] as const;
+export type CfbStage = (typeof STAGES)[number];
+const ROUND_STAGE = Object.fromEntries(
+  CFB_ROUNDS.map((round, i) => [round, STAGES[i]]),
+) as Record<CfbBracketGame["round"], CfbStage>;
+// Whether completed games already decide a team's stage: "Yes" once it won its
+// way there, "Out" once it lost before it, null while it is still open.
+export function cfbSettledStage(
+  path: CfbBracketGame[],
+  team: number,
+  stage: CfbStage,
+): "Yes" | "Out" | null {
+  for (const g of path) {
+    if (!g.score || (g.home !== team && g.away !== team)) continue;
+    const reached = STAGES.indexOf(ROUND_STAGE[g.round]);
+    if (g.winner === team && reached === STAGES.indexOf(stage)) return "Yes";
+    if (g.winner !== team && reached <= STAGES.indexOf(stage)) return "Out";
+  }
+  return null;
 }
 const TEAM_COLUMNS = [
   "id",
@@ -315,6 +338,16 @@ export function decodeCfbPlayoffs(
   for (const s of payload.bracket)
     if (!byId.has(s.team_id)) throw Error("Unknown bracket team");
   checkPath(payload);
+  // A completed game settles the next stage for both teams.
+  for (const g of payload.path) {
+    if (!g.score) continue;
+    const loser = g.winner === g.home ? g.away : g.home;
+    if (
+      byId.get(g.winner)?.[ROUND_STAGE[g.round]] !== 1 ||
+      byId.get(loser)?.[ROUND_STAGE[g.round]] !== 0
+    )
+      throw Error("Odds disagree with a completed playoff game");
+  }
   if (
     payload.stage === "selected" &&
     teams.some(
@@ -325,7 +358,14 @@ export function decodeCfbPlayoffs(
   return { teams, games, names, byId };
 }
 
-// Replay the filled bracket: pairings follow the seeds and favorites advance.
+function advancing(g: CfbBracketGame): number {
+  if (!g.score) return g.home_win_probability >= 0.5 ? g.home : g.away;
+  if (g.score.home === g.score.away) throw Error("Tied playoff game");
+  return g.score.home > g.score.away ? g.home : g.away;
+}
+
+// Replay the filled bracket: pairings follow the seeds, completed games advance
+// their winners and every other game its favorite.
 function checkPath({ bracket, path }: CfbPlayoffPayload) {
   const team = new Map(bracket.map((s) => [s.seed, s.team_id]));
   const seed = new Map(bracket.map((s) => [s.team_id, s.seed]));
@@ -337,7 +377,7 @@ function checkPath({ bracket, path }: CfbPlayoffPayload) {
       g.home_seed !== seed.get(g.home) ||
       g.away_seed !== seed.get(g.away) ||
       g.home_seed >= g.away_seed ||
-      g.winner !== (g.home_win_probability >= 0.5 ? g.home : g.away)
+      g.winner !== advancing(g)
     )
       throw Error("Invalid bracket game");
   const [first, quarters, semis] = rounds.map((games) => games.map((g) => g.winner));
@@ -416,6 +456,13 @@ export function parseCfbPlayoffPayload(
           away_seed: integer(g.away_seed, 1, 12),
           home_win_probability: probability(g.home_win_probability),
           winner: integer(g.winner, 1),
+          score:
+            g.home_points == null && g.away_points == null
+              ? null
+              : {
+                  home: integer(g.home_points, 0, 200),
+                  away: integer(g.away_points, 0, 200),
+                },
         };
       }),
       limitations: array(p.limitations, 0, 30).map(string),

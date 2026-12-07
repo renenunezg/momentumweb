@@ -9,7 +9,9 @@ type ForecastRow = Tables<"cfb", "playoff_forecasts">;
 // A failed read throws so ISR keeps the last good page; null means nothing is
 // published for the season.
 export async function fetchCfbPlayoffForecast(): Promise<CfbPlayoffPayload | null> {
-  const season = new Date().getFullYear();
+  // The playoff ends in January, which still belongs to the previous season.
+  const now = new Date();
+  const season = now.getUTCFullYear() - (now.getUTCMonth() === 0 ? 1 : 0);
   const url = new URL(
     "/rest/v1/playoff_forecasts",
     process.env.NEXT_PUBLIC_SUPABASE_URL,
