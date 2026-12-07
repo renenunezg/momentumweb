@@ -75,12 +75,12 @@ function centers(rounds: BracketRound[], slot: number): number[][] {
   return out;
 }
 
-// The largest type, from 23 down to 16, at which every name in the column fits
+// The largest type, from 23 down to 14, at which every name in the column fits
 // beside its seed, logo and numbers.
 function nameSize(boxes: BracketBox[], width: number): number {
   const lines = boxes.flatMap((box) => box.lines);
-  // Names run mixed case, narrower than the digits textWidth assumes.
-  const nameWidth = (name: string, size: number) => textWidth(name.length, size * 0.9);
+  // Bold names run as wide as the digits textWidth assumes.
+  const nameWidth = (name: string, size: number) => textWidth(name.length, size);
   const longest = (pick: (line: BracketLine) => string | undefined) => Math.max(0, ...lines.map((line) => pick(line)?.length ?? 0));
   const aside = longest((line) => line.aside);
   const value = longest((line) => line.value);
@@ -91,7 +91,7 @@ function nameSize(boxes: BracketBox[], width: number): number {
       return PAD * 2 + fixed + nameWidth(line.name, size) + numbers <= width;
     });
   let size = 23;
-  while (size > 16 && !fits(size)) size--;
+  while (size > 14 && !fits(size)) size--;
   return size;
 }
 

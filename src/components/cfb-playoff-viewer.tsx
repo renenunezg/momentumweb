@@ -19,7 +19,9 @@ import {
 } from "./cfb-playoff-bracket";
 import { CfbPlayoffTeamDialog } from "./cfb-playoff-team-dialog";
 import {
+  cfbBracketRounds,
   decodeCfbPlayoffs,
+  type CfbBracketGame,
   type CfbPlayoffPayload,
   type CfbPlayoffTeam,
 } from "@/lib/cfb-playoffs";
@@ -56,6 +58,18 @@ const rate = (w: number, l: number) => (w + l ? w / (w + l) : 0);
 // Uppercase eyebrow headers would force the four-number conference table
 // wider than a phone, so they may wrap below sm.
 const numHead = "whitespace-normal text-right sm:whitespace-nowrap";
+// Team table columns before and after the committee announces the field.
+const PROJECT = [
+  ["Make CFP", "playoff"],
+  ["Bye", "bye"],
+  ["Win title", "champion"],
+] as const;
+const ADVANCE = [
+  ["Win title", "champion"],
+  ["Final", "final"],
+  ["Semifinal", "semifinal"],
+  ["Quarterfinal", "quarterfinal"],
+] as const;
 const VIEWS = [
   { key: "bracket", label: "Playoff bracket" },
   { key: "conferences", label: "Conferences" },
@@ -70,7 +84,10 @@ export function CfbPlayoffViewer({
 }) {
   const forecast = useMemo(() => decodeCfbPlayoffs(payload), [payload]);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<PlayoffFilter>("contenders");
+  const selectedField = payload.stage === "selected";
+  const [filter, setFilter] = useState<PlayoffFilter>(
+    selectedField ? "field" : "contenders",
+  );
   const [conference, setConference] = useState("SEC");
   const [selected, setSelected] = useState<number | null>(null);
   const [view, setView] = useState<(typeof VIEWS)[number]["key"]>("bracket");
@@ -94,6 +111,16 @@ export function CfbPlayoffViewer({
     group: CfbPlayoffTeam[],
     key: "playoff" | "bye" | "champion" | "conference_champion",
   ) => group.reduce((a, b) => (a[key] > b[key] ? a : b));
+  const firstRound = cfbBracketRounds(payload.path)[0];
+  const lean = (g: CfbBracketGame) => Math.max(g.home_win_probability, 1 - g.home_win_probability);
+  const surest = firstRound.reduce((a, b) => (lean(a) > lean(b) ? a : b));
+  const closest = firstRound.reduce((a, b) => (lean(a) < lean(b) ? a : b));
+  const name = (id: number) => forecast.byId.get(id)!.team;
+  // After selection these are facts, not simulated chances.
+  const fact = (value: number) => (value ? "Yes" : "No");
+  const champion = independent ? null : best(members, "conference_champion");
+  const chance = selectedField ? "champion" : "playoff";
+  const bestChance = best(members, chance);
   const shown = teams.filter(
     (t) =>
       (filter === "all" ||
@@ -102,6 +129,7 @@ export function CfbPlayoffViewer({
           (t.playoff >= 0.01 || t.ap_rank !== null))) &&
       t.team.toLowerCase().includes(query.trim().toLowerCase()),
   );
+  if (selectedField) shown.sort((a, b) => b.champion - a.champion);
   return (
     <div className="min-w-0 space-y-6">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 type-meta text-muted-foreground">
@@ -117,7 +145,10 @@ export function CfbPlayoffViewer({
         <span>
           Model: {playoffDate(payload.model_as_of)} · AP Week {payload.ap_week}
         </span>
-        <span>{payload.draws.toLocaleString("en-US")} simulated seasons</span>
+        <span>
+          {payload.draws.toLocaleString("en-US")} simulated{" "}
+          {selectedField ? "brackets" : "seasons"}
+        </span>
         {payload.status === "local_preview" && (
           <span className="type-eyebrow rounded border border-border px-2 py-0.5">
             Local preview
@@ -125,27 +156,39 @@ export function CfbPlayoffViewer({
         )}
       </div>
       <HowGraded label="How this works">
-        <p>
-          Momentum simulates the remaining schedule, conference championships,
-          and every playoff round. The fitted schedule-adjusted-record
-          selector chooses the field under the{" "}
-          <a
-            className="text-primary underline"
-            href="https://collegefootballplayoff.com/sports/2024/5/29/12-team-format"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            2026 CFP rules
-          </a>
-          . The displayed bracket is one legal simulated field.
-        </p>
-        <p>
-          On the 2024 and 2025 twelve-team fields the record-based selector and
-          a learned committee model scored about the same (Brier 0.034 against
-          0.035, each ahead in one season). That was a retrospective comparison
-          on the seasons used to choose the selector. Championship odds have no
-          separate historical calibration check.
-        </p>
+        {selectedField ? (
+          <p>
+            The selection committee announced the field and seeds. Momentum
+            plays every game of the bracket with its weekly model: first-round
+            games at the higher seed, later rounds at neutral sites. The
+            bracket advances the favorite in each game, and the round
+            probabilities come from simulating every outcome.
+          </p>
+        ) : (
+          <>
+            <p>
+              Momentum simulates the remaining schedule, conference championships,
+              and every playoff round. The fitted schedule-adjusted-record
+              selector chooses the field under the{" "}
+              <a
+                className="text-primary underline"
+                href="https://collegefootballplayoff.com/sports/2024/5/29/12-team-format"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                2026 CFP rules
+              </a>
+              . The displayed bracket is one legal simulated field.
+            </p>
+            <p>
+              On the 2024 and 2025 twelve-team fields the record-based selector and
+              a learned committee model scored about the same (Brier 0.034 against
+              0.035, each ahead in one season). That was a retrospective comparison
+              on the seasons used to choose the selector. Championship odds have no
+              separate historical calibration check.
+            </p>
+          </>
+        )}
         <ul className="list-disc space-y-1 pl-5">
           {payload.limitations.map((note) => (
             <li key={note}>{note}</li>
@@ -167,27 +210,49 @@ export function CfbPlayoffViewer({
       >
         <ViewTabPanel value="bracket" className="min-w-0 space-y-8">
           <div className="grid grid-cols-3 gap-3 border-y border-rule-strong sm:gap-4">
-            {(
-              [
-                ["Playoff leader", "playoff"],
-                ["Bye favorite", "bye"],
-                ["Title favorite", "champion"],
-              ] as const
-            ).map(([label, key]) => {
-              const t = best(teams, key);
-              return (
+            {selectedField ? (
+              <>
                 <Metric
-                  key={key}
-                  label={label}
-                  detail={t.team}
-                  identity={identities[t.id]}
-                  value={playoffPercent(t[key])}
+                  label="Title favorite"
+                  detail={best(teams, "champion").team}
+                  identity={identities[best(teams, "champion").id]}
+                  value={playoffPercent(best(teams, "champion").champion)}
                 />
-              );
-            })}
+                <Metric
+                  label="Surest first-round pick"
+                  detail={name(surest.winner)}
+                  identity={identities[surest.winner]}
+                  value={playoffPercent(lean(surest))}
+                />
+                <Metric
+                  label="Closest first-round game"
+                  detail={`${name(closest.home)} vs. ${name(closest.away)}`}
+                  value={playoffPercent(lean(closest))}
+                />
+              </>
+            ) : (
+              (
+                [
+                  ["Playoff leader", "playoff"],
+                  ["Bye favorite", "bye"],
+                  ["Title favorite", "champion"],
+                ] as const
+              ).map(([label, key]) => {
+                const t = best(teams, key);
+                return (
+                  <Metric
+                    key={key}
+                    label={label}
+                    detail={t.team}
+                    identity={identities[t.id]}
+                    value={playoffPercent(t[key])}
+                  />
+                );
+              })
+            )}
           </div>
           <CfbPlayoffBracket
-            bracket={payload.bracket}
+            payload={payload}
             teams={forecast.byId}
             identities={identities}
             onTeam={setSelected}
@@ -196,7 +261,7 @@ export function CfbPlayoffViewer({
                 compact
                 className="shrink-0"
                 href="/cfb/playoffs/card"
-                filename={`cfb-projected-bracket-${payload.results_as_of.slice(0, 10)}.png`}
+                filename={`cfb-${selectedField ? "" : "projected-"}bracket-${payload.results_as_of.slice(0, 10)}.png`}
               />
             }
           />
@@ -206,7 +271,7 @@ export function CfbPlayoffViewer({
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="type-section">
-                Playoff probabilities
+                {selectedField ? "Chances to advance" : "Playoff probabilities"}
               </h2>
               <label className="w-full sm:w-56">
                 <span className="sr-only">Find a team</span>
@@ -219,13 +284,15 @@ export function CfbPlayoffViewer({
                 />
               </label>
             </div>
-            <PlayoffTeamFilter value={filter} onChange={setFilter} description={
-              filter === "contenders"
-                ? "Teams with at least a 1% playoff chance, plus every AP-ranked team."
-                : filter === "field"
-                  ? "The 12 teams in the bracket above, one possible simulated field."
-                  : "Every team in the forecast, including those with less than a 1% playoff chance."
-            } />
+            {!selectedField && (
+              <PlayoffTeamFilter value={filter} onChange={setFilter} description={
+                filter === "contenders"
+                  ? "Teams with at least a 1% playoff chance, plus every AP-ranked team."
+                  : filter === "field"
+                    ? "The 12 teams in the bracket above, one possible simulated field."
+                    : "Every team in the forecast, including those with less than a 1% playoff chance."
+              } />
+            )}
             <Table density="compact">
               <TableHeader>
                 <TableRow>
@@ -233,9 +300,9 @@ export function CfbPlayoffViewer({
                   <TableHead className="hidden text-right sm:table-cell">
                     Record
                   </TableHead>
-                  <TableHead className={numHead}>Make CFP</TableHead>
-                  <TableHead className={numHead}>Bye</TableHead>
-                  <TableHead className={numHead}>Win title</TableHead>
+                  {(selectedField ? ADVANCE : PROJECT).map(([label]) => (
+                    <TableHead key={label} className={numHead}>{label}</TableHead>
+                  ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -258,15 +325,16 @@ export function CfbPlayoffViewer({
                     <TableCell className="hidden text-right sm:table-cell">
                       {t.wins}-{t.losses}
                     </TableCell>
-                    <TableCell className="text-right font-semibold text-primary">
-                      {playoffPercent(t.playoff)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {playoffPercent(t.bye)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {playoffPercent(t.champion)}
-                    </TableCell>
+                    {(selectedField ? ADVANCE : PROJECT).map(([label, key], i) => (
+                      <TableCell
+                        key={label}
+                        className={`text-right ${i === 0 ? "font-semibold text-primary" : ""}`}
+                      >
+                        {key === "quarterfinal" && t.bye
+                          ? "Bye"
+                          : playoffPercent(t[key])}
+                      </TableCell>
+                    ))}
                   </TableRow>
                 ))}
               </TableBody>
@@ -283,7 +351,9 @@ export function CfbPlayoffViewer({
             <div>
               <h2 className="type-section">{actualConference}</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                Current standings and the paths to a championship.
+                {selectedField
+                  ? "Final standings, title game and playoff bids."
+                  : "Current standings and the paths to a championship."}
               </p>
             </div>
             <label className="flex w-full items-center gap-3 sm:w-auto">
@@ -305,7 +375,11 @@ export function CfbPlayoffViewer({
           <div className="grid grid-cols-3 gap-3 border-y border-rule-strong sm:gap-4">
             <Metric
               label={
-                independent ? "Teams in the race" : "Conference title favorite"
+                independent
+                  ? "Teams in the race"
+                  : selectedField
+                    ? "Conference champion"
+                    : "Conference title favorite"
               }
               detail={
                 independent
@@ -314,23 +388,25 @@ export function CfbPlayoffViewer({
               }
               identity={independent ? undefined : identities[best(members, "conference_champion").id]}
               value={
-                independent
+                !champion
                   ? String(members.length)
-                  : playoffPercent(
-                      best(members, "conference_champion").conference_champion,
-                    )
+                  : selectedField
+                    ? `${champion.wins}-${champion.losses}`
+                    : playoffPercent(champion.conference_champion)
               }
             />
             <Metric
-              label="Expected playoff bids"
-              detail="Across all simulations"
-              value={members.reduce((sum, t) => sum + t.playoff, 0).toFixed(1)}
+              label={selectedField ? "Playoff bids" : "Expected playoff bids"}
+              detail={selectedField ? "In the announced field" : "Across all simulations"}
+              value={members
+                .reduce((sum, t) => sum + t.playoff, 0)
+                .toFixed(selectedField ? 0 : 1)}
             />
             <Metric
-              label="Best playoff chance"
-              detail={best(members, "playoff").team}
-              identity={identities[best(members, "playoff").id]}
-              value={playoffPercent(best(members, "playoff").playoff)}
+              label={selectedField ? "Best title chance" : "Best playoff chance"}
+              detail={bestChance.team}
+              identity={identities[bestChance.id]}
+              value={playoffPercent(bestChance[chance])}
             />
           </div>
           <Table
@@ -373,15 +449,19 @@ export function CfbPlayoffViewer({
                   <TableCell className="text-right">
                     {independent
                       ? "–"
-                      : playoffPercent(t.conference_title_game)}
+                      : selectedField
+                        ? fact(t.conference_title_game)
+                        : playoffPercent(t.conference_title_game)}
                   </TableCell>
                   <TableCell className="text-right text-primary">
                     {independent
                       ? "–"
-                      : playoffPercent(t.conference_champion)}
+                      : selectedField
+                        ? fact(t.conference_champion)
+                        : playoffPercent(t.conference_champion)}
                   </TableCell>
                   <TableCell className="text-right font-semibold text-primary">
-                    {playoffPercent(t.playoff)}
+                    {selectedField ? fact(t.playoff) : playoffPercent(t.playoff)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -394,6 +474,7 @@ export function CfbPlayoffViewer({
         forecast={forecast}
         identities={identities}
         modelDate={payload.model_as_of}
+        selected={selectedField}
         onClose={() => setSelected(null)}
       />
     </div>

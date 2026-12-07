@@ -16,6 +16,9 @@ export interface CfbPlayoffTeam {
   expected_losses: number;
   selection_sensitivity: number;
   dependence_tiebreak_sensitivity: number;
+  quarterfinal: number;
+  semifinal: number;
+  final: number;
 }
 export interface CfbPlayoffGame {
   id: number;
@@ -26,6 +29,17 @@ export interface CfbPlayoffGame {
   neutral: boolean;
   provisional: boolean;
 }
+// One game of the filled bracket. The better seed is listed first, and the
+// model favorite advances.
+export interface CfbBracketGame {
+  round: (typeof CFB_ROUNDS)[number];
+  home: number;
+  away: number;
+  home_seed: number;
+  away_seed: number;
+  home_win_probability: number;
+  winner: number;
+}
 export interface CfbPlayoffSlot {
   seed: number;
   team_id: number;
@@ -35,6 +49,9 @@ export interface CfbPlayoffPayload {
   schema_version: 2;
   season: number;
   status: string;
+  // "selected" once the committee announces the field; before that the field
+  // is one simulated outcome.
+  stage: "projected" | "selected";
   model: string;
   model_as_of: string;
   results_as_of: string;
@@ -46,6 +63,7 @@ export interface CfbPlayoffPayload {
   games: unknown[][];
   opponent_names: Record<string, string>;
   bracket: CfbPlayoffSlot[];
+  path: CfbBracketGame[];
   limitations: string[];
 }
 export interface CfbPlayoffForecast {
@@ -63,8 +81,19 @@ export const CFB_BRACKET_PATHS = [
   [7, 10, 2],
   [6, 11, 3],
 ] as const;
-export const CFB_SEMIFINALS = [CFB_BRACKET_PATHS.slice(0, 2), CFB_BRACKET_PATHS.slice(2)];
-export const cfbPathLabel = ([home, away, bye]: (typeof CFB_BRACKET_PATHS)[number]) => `${bye} / ${home} / ${away}`;
+export const CFB_ROUNDS = [
+  "First round",
+  "Quarterfinal",
+  "Semifinal",
+  "Championship",
+] as const;
+const ROUND_GAMES = [4, 4, 2, 1];
+
+// The filled bracket by round, in path order: quarterfinal j hosts the winner of
+// first-round game j, and semifinal k takes quarterfinals 2k and 2k + 1.
+export function cfbBracketRounds(path: CfbBracketGame[]): CfbBracketGame[][] {
+  return CFB_ROUNDS.map((round) => path.filter((g) => g.round === round));
+}
 const TEAM_COLUMNS = [
   "id",
   "team",
@@ -83,6 +112,9 @@ const TEAM_COLUMNS = [
   "expected_losses",
   "selection_sensitivity",
   "dependence_tiebreak_sensitivity",
+  "quarterfinal",
+  "semifinal",
+  "final",
 ];
 const GAME_COLUMNS = [
   "id",
@@ -125,6 +157,9 @@ function integer(
   const n = number(value, min, max);
   if (!Number.isSafeInteger(n)) throw Error("Invalid integer");
   return n;
+}
+function fail(what: string): never {
+  throw Error(`Invalid ${what}`);
 }
 function boolean(value: unknown): boolean {
   if (typeof value !== "boolean") throw Error("Invalid flag");
@@ -197,6 +232,9 @@ export function decodeCfbPlayoffs(
     dependence_tiebreak_sensitivity: probability(
       t.dependence_tiebreak_sensitivity,
     ),
+    quarterfinal: probability(t.quarterfinal),
+    semifinal: probability(t.semifinal),
+    final: probability(t.final),
   }));
   unique(teams.map((t) => t.id));
   const byId = new Map(teams.map((t) => [t.id, t]));
@@ -209,8 +247,11 @@ export function decodeCfbPlayoffs(
   for (const t of teams) {
     names.set(t.id, t.team);
     if (
-      t.bye > t.playoff ||
-      t.champion > t.playoff ||
+      t.bye > t.quarterfinal ||
+      t.quarterfinal > t.playoff ||
+      t.semifinal > t.quarterfinal ||
+      t.final > t.semifinal ||
+      t.champion > t.final ||
       t.conference_champion > t.conference_title_game
     )
       throw Error("Inconsistent probabilities");
@@ -223,10 +264,16 @@ export function decodeCfbPlayoffs(
     teams.map((t) => t.bye),
     4,
   );
-  mass(
-    teams.map((t) => t.champion),
-    1,
-  );
+  for (const [key, total] of [
+    ["quarterfinal", 8],
+    ["semifinal", 4],
+    ["final", 2],
+    ["champion", 1],
+  ] as const)
+    mass(
+      teams.map((t) => t[key]),
+      total,
+    );
   for (const conf of new Set(teams.map((t) => t.conference))) {
     const members = teams.filter((t) => t.conference === conf);
     mass(
@@ -267,7 +314,46 @@ export function decodeCfbPlayoffs(
   unique(payload.bracket.map((s) => s.seed));
   for (const s of payload.bracket)
     if (!byId.has(s.team_id)) throw Error("Unknown bracket team");
+  checkPath(payload);
+  if (
+    payload.stage === "selected" &&
+    teams.some(
+      (t) => t.playoff !== (payload.bracket.some((s) => s.team_id === t.id) ? 1 : 0),
+    )
+  )
+    throw Error("A selected field is certain");
   return { teams, games, names, byId };
+}
+
+// Replay the filled bracket: pairings follow the seeds and favorites advance.
+function checkPath({ bracket, path }: CfbPlayoffPayload) {
+  const team = new Map(bracket.map((s) => [s.seed, s.team_id]));
+  const seed = new Map(bracket.map((s) => [s.team_id, s.seed]));
+  const rounds = cfbBracketRounds(path);
+  if (rounds.some((games, r) => games.length !== ROUND_GAMES[r]))
+    throw Error("Incomplete bracket path");
+  for (const g of path)
+    if (
+      g.home_seed !== seed.get(g.home) ||
+      g.away_seed !== seed.get(g.away) ||
+      g.home_seed >= g.away_seed ||
+      g.winner !== (g.home_win_probability >= 0.5 ? g.home : g.away)
+    )
+      throw Error("Invalid bracket game");
+  const [first, quarters, semis] = rounds.map((games) => games.map((g) => g.winner));
+  const expected = [
+    ...CFB_BRACKET_PATHS.map(([h, a]) => [team.get(h)!, team.get(a)!]),
+    ...CFB_BRACKET_PATHS.map(([, , bye], j) => [team.get(bye)!, first[j]]),
+    [quarters[0], quarters[1]],
+    [quarters[2], quarters[3]],
+    semis,
+  ];
+  const same = (a: number[], b: number[]) =>
+    a.length === 2 && b.length === 2 && new Set([...a, ...b]).size === 2;
+  if (
+    rounds.flat().some((g, i) => !same([g.home, g.away], expected[i]))
+  )
+    throw Error("Bracket path does not follow the seeds");
 }
 
 // Keep the compact representation across the server/client boundary. Expanded
@@ -282,6 +368,7 @@ export function parseCfbPlayoffPayload(
       schema_version: 2,
       season: integer(p.season, 2026, 2100),
       status: string(p.status),
+      stage: p.stage === "selected" ? "selected" : p.stage === "projected" ? "projected" : fail("stage"),
       model: string(p.model),
       model_as_of: date(p.model_as_of),
       results_as_of: date(p.results_as_of),
@@ -315,6 +402,20 @@ export function parseCfbPlayoffPayload(
           seed: integer(s.seed, 1, 12),
           team_id: integer(s.team_id, 1),
           conference_champion: boolean(s.conference_champion),
+        };
+      }),
+      path: array(p.path, 11, 11).map((value) => {
+        const g = object(value);
+        const round = CFB_ROUNDS.find((r) => r === g.round);
+        if (!round) throw Error("Invalid round");
+        return {
+          round,
+          home: integer(g.home, 1),
+          away: integer(g.away, 1),
+          home_seed: integer(g.home_seed, 1, 12),
+          away_seed: integer(g.away_seed, 1, 12),
+          home_win_probability: probability(g.home_win_probability),
+          winner: integer(g.winner, 1),
         };
       }),
       limitations: array(p.limitations, 0, 30).map(string),
