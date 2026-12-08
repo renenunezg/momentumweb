@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
       { source: "/mlb/pitch-value", destination: "/mlb/pitching-value", permanent: true },
       // The seven-day NHL schedule was retired for the daily games page (2026-11-17).
       { source: "/nhl/schedule", destination: "/nhl/games", permanent: true },
+      // College football's By team tab is By program (2026-12-08).
+      { source: "/cfb/players/teams", destination: "/cfb/players/programs", permanent: true },
     ];
   },
 };

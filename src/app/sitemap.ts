@@ -18,7 +18,7 @@ const DATA_ROUTES = [
   "/cfb/ratings",
   "/cfb/schedule",
   "/cfb/players",
-  "/cfb/players/teams",
+  "/cfb/players/programs",
   "/cfb/heisman",
   "/cfb/history",
   "/cfb/performance",

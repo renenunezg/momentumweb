@@ -9,7 +9,7 @@ import { TAB_ITEM, TAB_LIST, TAB_OFF, TAB_ON } from "@/lib/tab-styles";
 // each is its own route with its own data and metadata.
 export const CFB_PLAYER_SECTIONS = [
   { href: "/cfb/players", label: "Grades" },
-  { href: "/cfb/players/teams", label: "By program" },
+  { href: "/cfb/players/programs", label: "By program" },
   { href: "/cfb/heisman", label: "Heisman" },
   { href: "/cfb/draft", label: "Draft" },
 ] as const;

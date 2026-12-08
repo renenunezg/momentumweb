@@ -134,7 +134,7 @@ export function TeamRosters({
             )}
             <span aria-hidden="true" />
           </div>
-          <Accordion.Root multiple>
+          <Accordion.Root>
             {visible.map(({ team, rank }) => (
               <Accordion.Item key={team.team} value={team.team} className="border-b border-border">
                 <Accordion.Header>
