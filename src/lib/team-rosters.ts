@@ -167,3 +167,60 @@ export function buildTeamRosters(
   const score = (t: TeamRoster) => (rankBy === "war" ? t.war : t.averageGrade) ?? -Infinity;
   return teams.sort((a, b) => score(b) - score(a) || a.team.localeCompare(b.team));
 }
+
+// One position group of a team against the same group on every other team:
+// by summed WAR where the sport publishes WAR and any player at the position
+// has one, otherwise by average grade (football's OL units have no WAR).
+export interface UnitStanding {
+  position: string;
+  metric: "war" | "grade";
+  value: number;
+  rank: number;
+  of: number;
+}
+
+export function unitStandings(teams: TeamRoster[], rankBy: "war" | "grade"): Map<string, UnitStanding[]> {
+  const units = new Map<string, Map<string, RosterPlayer[]>>();
+  const hasWar = new Set<string>();
+  for (const team of teams) {
+    const groups = new Map<string, RosterPlayer[]>();
+    for (const player of team.players) {
+      groups.set(player.position, [...(groups.get(player.position) ?? []), player]);
+      if (player.war != null) hasWar.add(player.position);
+    }
+    units.set(team.team, groups);
+  }
+  const valueOf = (position: string, players: RosterPlayer[]): { metric: "war" | "grade"; value: number } | null => {
+    if (rankBy === "war" && hasWar.has(position)) {
+      return { metric: "war", value: players.reduce((sum, p) => sum + (p.war ?? 0), 0) };
+    }
+    const grades = players.flatMap((p) => (p.grade == null ? [] : [p.grade]));
+    return grades.length === 0 ? null : { metric: "grade", value: grades.reduce((sum, g) => sum + g, 0) / grades.length };
+  };
+  const scored = new Map<string, { team: string; metric: "war" | "grade"; value: number }[]>();
+  for (const [team, groups] of units) {
+    for (const [position, players] of groups) {
+      const v = valueOf(position, players);
+      if (v) scored.set(position, [...(scored.get(position) ?? []), { team, ...v }]);
+    }
+  }
+  const out = new Map<string, UnitStanding[]>();
+  for (const [position, list] of scored) {
+    for (const entry of list) {
+      const rank = 1 + list.filter((other) => other.value > entry.value).length;
+      const standing = { position, metric: entry.metric, value: entry.value, rank, of: list.length };
+      out.set(entry.team, [...(out.get(entry.team) ?? []), standing]);
+    }
+  }
+  return out;
+}
+
+// The team's score (summed WAR, or average grade) averaged over every team
+// that has one, for the line beside a team's own.
+export function leagueAverageScore(teams: TeamRoster[], rankBy: "war" | "grade"): number | null {
+  const scores = teams.flatMap((t) => {
+    const v = rankBy === "war" ? t.war : t.averageGrade;
+    return v == null ? [] : [v];
+  });
+  return scores.length === 0 ? null : scores.reduce((sum, v) => sum + v, 0) / scores.length;
+}

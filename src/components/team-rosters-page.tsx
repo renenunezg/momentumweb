@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
@@ -9,12 +8,11 @@ import { IntentLink } from "@/components/navigation-link";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { TeamList } from "@/components/team-rosters";
 import { TeamLogo, type TeamLogoSource } from "@/components/team-logo";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatGrade } from "@/lib/position-grades";
 import { POSITION_LABELS, type PositionGroup } from "@/lib/position-traits";
 import { cfbPlayerHeadshotUrl } from "@/lib/player-headshots";
-import { teamSlug, teamSummaries, type RosterPlayer, type TeamRostersData } from "@/lib/team-rosters";
-import { EMPTY, formatNumber, formatSigned } from "@/lib/utils";
+import { leagueAverageScore, teamSlug, teamSummaries, unitStandings, type RosterPlayer, type TeamRostersData, type UnitStanding } from "@/lib/team-rosters";
+import { EMPTY, cn, formatNumber, formatSigned, ordinal } from "@/lib/utils";
 
 // The By team list and team pages of every sport's Player Grades. Each sport's
 // routes pass the data its loader read; the team pages render on first visit
@@ -85,11 +83,12 @@ export function TeamListPage({ data }: { data: TeamRostersData }) {
   );
 }
 
-function Stat({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+function Stat({ label, value, detail, strong = false }: { label: string; value: string; detail: string; strong?: boolean }) {
   return (
-    <div>
+    <div className="min-w-0 px-4 py-3 first:pl-0 sm:px-5">
       <dt className="type-eyebrow text-muted-foreground">{label}</dt>
-      <dd className={strong ? "font-mono text-2xl font-bold tabular-nums text-primary" : "font-mono text-2xl tabular-nums"}>{value}</dd>
+      <dd className={cn("mt-1 truncate font-mono text-2xl tabular-nums", strong && "font-bold text-primary")}>{value}</dd>
+      <dd className="truncate text-xs text-muted-foreground">{detail}</dd>
     </div>
   );
 }
@@ -98,11 +97,11 @@ function PlayerName({ player, logo }: { player: RosterPlayer; logo: TeamLogoSour
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       {player.unit ? (
-        <TeamLogo team={logo} name={player.team} className="h-8 w-8" />
+        <TeamLogo team={logo} name={player.team} className="h-7 w-7" />
       ) : (
-        <PlayerHeadshot name={player.name} src={player.headshotUrl ?? cfbPlayerHeadshotUrl(player.id)} className="h-8 w-8" />
+        <PlayerHeadshot name={player.name} src={player.headshotUrl ?? cfbPlayerHeadshotUrl(player.id)} className="h-7 w-7" />
       )}
-      <span className="truncate font-medium">{player.name}</span>
+      <span className="truncate">{player.name}</span>
     </span>
   );
 }
@@ -118,6 +117,18 @@ function byPosition(players: RosterPlayer[]): { position: string; players: Roste
   return out;
 }
 
+// Kickers and punters are ranked on their cards but never named a team's
+// strongest or weakest unit.
+const SPECIALISTS = new Set(["K", "P"]);
+
+function positionLabel(position: string): string {
+  return POSITION_LABELS[position as PositionGroup] ?? position;
+}
+
+function unitValue(unit: UnitStanding, warLabel: string | null, digits: number): string {
+  return unit.metric === "war" ? `${formatSigned(unit.value, digits)} ${warLabel ?? "WAR"}` : `${formatNumber(unit.value, 1)} avg grade`;
+}
+
 export function TeamPage({ data, slug }: { data: TeamRostersData; slug: string }) {
   const found = findTeam(data, slug);
   if (!found) notFound();
@@ -125,7 +136,19 @@ export function TeamPage({ data, slug }: { data: TeamRostersData; slug: string }
   const { copy } = data;
   const noun = nounOf(data);
   const logo = data.logos[team.team];
-  const columns = copy.warLabel ? 3 : 2;
+  const rankBy = copy.warLabel ? "war" : "grade";
+  const units = unitStandings(data.teams, rankBy).get(team.team) ?? [];
+  const unitOf = new Map(units.map((u) => [u.position, u] as const));
+  const callouts = units
+    .filter((u) => !SPECIALISTS.has(u.position))
+    .sort((a, b) => a.rank / a.of - b.rank / b.of);
+  const strongest = callouts.at(0);
+  const weakest = callouts.length > 1 ? callouts.at(-1) : undefined;
+  const league = leagueAverageScore(data.teams, rankBy);
+  const score = copy.warLabel ? team.war : team.averageGrade;
+  const formatScore = (v: number | null) => (v == null ? EMPTY : copy.warLabel ? formatSigned(v, 1) : formatNumber(v, 1));
+  const unitDetail = (u: UnitStanding | undefined) =>
+    u ? `${ordinal(u.rank)} of ${u.of} · ${unitValue(u, copy.warLabel, 1)}` : EMPTY;
 
   return (
     <PageShell>
@@ -153,46 +176,59 @@ export function TeamPage({ data, slug }: { data: TeamRostersData; slug: string }
       </PageHeader>
       <PlayerSectionTabs sections={data.sections} />
 
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Stat label="Rank" value={`${rank} of ${data.teams.length}`} />
-        {copy.warLabel && <Stat label={copy.warLabel} value={team.war == null ? EMPTY : formatSigned(team.war, 1)} strong />}
-        <Stat label="Avg grade" value={team.averageGrade == null ? EMPTY : formatNumber(team.averageGrade, 1)} strong={!copy.warLabel} />
-        <Stat label="Players" value={String(team.players.length)} />
+      <dl className="grid grid-cols-2 border-y border-rule-strong sm:grid-cols-4 sm:divide-x sm:divide-border [&>div:nth-child(odd)]:max-sm:pl-0">
+        <Stat label="Rank" value={ordinal(rank)} detail={`of ${data.teams.length} ${noun}s`} />
+        <Stat
+          label={copy.warLabel ?? "Avg grade"}
+          value={formatScore(score)}
+          detail={`League avg ${formatScore(league)} · ${team.players.length} players`}
+          strong
+        />
+        <Stat label="Strongest unit" value={strongest ? positionLabel(strongest.position) : EMPTY} detail={unitDetail(strongest)} />
+        <Stat label="Weakest unit" value={weakest ? positionLabel(weakest.position) : EMPTY} detail={unitDetail(weakest)} />
       </dl>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Player</TableHead>
-            <TableHead className="w-20 text-center">Grade</TableHead>
-            {copy.warLabel && <TableHead className="w-24 text-center">{copy.warLabel}</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {byPosition(team.players).map(({ position, players }) => (
-            <Fragment key={position}>
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={columns} className="type-eyebrow pt-5 text-muted-foreground">
-                  {POSITION_LABELS[position as PositionGroup] ?? position}
-                </TableCell>
-              </TableRow>
-              {players.map((player) => (
-                <TableRow key={player.id}>
-                  <TableCell>
-                    <PlayerName player={player} logo={logo} />
-                  </TableCell>
-                  <TableCell className="text-center font-mono tabular-nums">{formatGrade(player.grade)}</TableCell>
-                  {copy.warLabel && (
-                    <TableCell className="text-center font-mono tabular-nums">
-                      {player.war == null ? EMPTY : formatSigned(player.war, copy.warDigits)}
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </Fragment>
-          ))}
-        </TableBody>
-      </Table>
+      <div className="gap-6 md:columns-2 xl:columns-3">
+        {byPosition(team.players).map(({ position, players }) => {
+          const unit = unitOf.get(position);
+          return (
+            <section key={position} className="mb-6 break-inside-avoid rounded-sm border border-border">
+              <header className="flex items-baseline justify-between gap-3 border-b border-border px-3 py-2">
+                <h2 className="type-eyebrow text-foreground">{positionLabel(position)}</h2>
+                {unit && (
+                  <span className="truncate font-mono text-xs text-muted-foreground">
+                    {ordinal(unit.rank)} of {unit.of} · {unitValue(unit, copy.warLabel, copy.warDigits)}
+                  </span>
+                )}
+              </header>
+              <table className="w-full table-fixed text-sm">
+                <thead>
+                  <tr className="type-eyebrow text-muted-foreground">
+                    <th className="px-3 pt-2 pb-1 text-left font-normal">Player</th>
+                    <th className={cn("w-14 pt-2 pb-1 text-right font-normal", !copy.warLabel && "pr-3")}>Grade</th>
+                    {copy.warLabel && <th className="w-22 whitespace-nowrap px-3 pt-2 pb-1 text-right font-normal">{copy.warLabel}</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {players.map((player) => (
+                    <tr key={player.id} className="border-t border-border/60 first:border-t-0">
+                      <td className="px-3 py-1.5">
+                        <PlayerName player={player} logo={logo} />
+                      </td>
+                      <td className={cn("py-1.5 text-right font-mono font-medium tabular-nums", !copy.warLabel && "pr-3")}>{formatGrade(player.grade)}</td>
+                      {copy.warLabel && (
+                        <td className="px-3 py-1.5 text-right font-mono tabular-nums text-muted-foreground">
+                          {player.war == null ? EMPTY : formatSigned(player.war, copy.warDigits)}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          );
+        })}
+      </div>
     </PageShell>
   );
 }
