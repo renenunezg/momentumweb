@@ -1,5 +1,6 @@
 import { PageDescription, PageHeader, PageShell, PageTitle, PageMeta } from "@/components/page-layout";
 import type { Metadata } from "next";
+import { NHL_PLAYER_SECTIONS, PlayerSectionTabs } from "@/components/player-section-tabs";
 import { fetchNhlPositionGrades, fetchTeams, seasonLabel } from "@/lib/nhl";
 import { LastUpdated } from "@/components/last-updated";
 import PositionGrades from "@/components/position-grades";
@@ -26,6 +27,7 @@ export default async function NhlPlayersPage() {
     return (
       <PageShell>
         <PageTitle>Player Grades</PageTitle>
+        <PlayerSectionTabs sections={NHL_PLAYER_SECTIONS} />
         <p className="text-muted-foreground">
           No player grades have been published yet. The grades appear once the
           season is a few games old.
@@ -45,6 +47,7 @@ export default async function NhlPlayersPage() {
           </PageMeta>
         </div>
       </PageHeader>
+      <PlayerSectionTabs sections={NHL_PLAYER_SECTIONS} />
 
       <p className="max-w-4xl text-sm text-muted-foreground leading-relaxed">
         Forwards, defensemen and goalies, each graded against their own position.

@@ -346,13 +346,15 @@ export type CfbPositionGrades = PositionGrades;
 // The CFB table has no headshot column; portraits come from the athlete id.
 const CFB_INDEX_COLUMNS = "athlete_id, athlete_name, team, position_group, games, value, percentile";
 
-async function fetchGradeIndex(season: number): Promise<IndexRow[]> {
+// One row per player of a trait: the grade for the index, or WAR for the By
+// team page's totals.
+async function fetchGradeIndex(season: number, trait: "grade" | "war" = "grade"): Promise<IndexRow[]> {
   const rows = await readAllPages((from, to) =>
     supabaseCfb
       .from("position_traits")
       .select(CFB_INDEX_COLUMNS)
       .eq("season", season)
-      .eq("trait", "grade")
+      .eq("trait", trait)
       .order("athlete_id", { ascending: true })
       .range(from, to)
   );
@@ -447,6 +449,11 @@ export async function fetchGradeTeams(): Promise<GradeTeam[]> {
   const { data, error } = await supabaseCfb.from("teams").select("team, logo_light, logo_dark");
   if (error) throw error;
   return data ?? [];
+}
+
+// Every player's season WAR, for the By team page. Throws on a failed read.
+export function fetchCfbWarRows(season: number): Promise<IndexRow[]> {
+  return fetchGradeIndex(season, "war");
 }
 
 // The grade index and trait rows throw on a failed read so ISR keeps the last

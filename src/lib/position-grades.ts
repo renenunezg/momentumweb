@@ -4,7 +4,8 @@
 // schema they are rendering.
 
 import { footballStatsLine, type FootballStatsLine } from "./football-season-stats.ts";
-import { POSITION_ORDER, type PositionGroup } from "./position-traits.ts";
+import { POSITION_ORDER, isUnitRow, type PositionGroup } from "./position-traits.ts";
+import { buildTeamRosters, type RosterPlayer, type TeamRoster } from "./team-rosters.ts";
 import { EMPTY } from "./utils.ts";
 
 // The columns every position_traits table carries. The CFB table also has a
@@ -305,4 +306,49 @@ export function formatGrade(grade: number | null | undefined): string {
   if (grade >= 80) return "80+";
   if (grade <= 20) return "≤20";
   return grade.toFixed(1);
+}
+
+// The By team rosters of a sport on this page model: every graded player (and
+// football OL unit), plus, where the sport publishes WAR, players with WAR but
+// no grade (kickers, players short of a grade's snap minimum), so a team's WAR
+// counts everyone the model credited. Without WAR, teams rank by average grade.
+export function teamRostersFromGrades(index: PlayerIndexRow[], warRows: IndexRow[] | null): TeamRoster[] {
+  const groupOf = new Map(index.map((row) => [row.team, row.group] as const));
+  return buildTeamRosters(rosterPlayers(index, warRows ?? []), {
+    positionOrder: POSITION_ORDER,
+    rankBy: warRows ? "war" : "grade",
+    groupOf: (team) => groupOf.get(team) ?? null,
+  });
+}
+
+function rosterPlayers(index: PlayerIndexRow[], warRows: IndexRow[]): RosterPlayer[] {
+  const warOf = new Map(warRows.map((row) => [row.athlete_id, row.value] as const));
+  const graded = new Set(index.map((row) => row.athleteId));
+  const fromGrades = index.map((row): RosterPlayer => ({
+    id: row.athleteId,
+    name: isUnitRow(row.athleteId) ? "Offensive line" : row.name,
+    team: row.team,
+    position: row.positionGroup,
+    headshotUrl: row.headshotUrl,
+    grade: row.grade,
+    war: roundWar(warOf.get(row.athleteId)),
+    unit: isUnitRow(row.athleteId) || undefined,
+  }));
+  const warOnly = warRows
+    .filter((row) => !graded.has(row.athlete_id))
+    .map((row): RosterPlayer => ({
+      id: row.athlete_id,
+      name: row.athlete_name ?? row.athlete_id,
+      team: row.team ?? "",
+      position: row.position_group,
+      headshotUrl: row.headshot_url ?? null,
+      grade: null,
+      war: roundWar(row.value),
+    }));
+  return [...fromGrades, ...warOnly];
+}
+
+// The page shows a player's WAR to two decimals; three keep the team sums honest.
+function roundWar(war: number | null | undefined): number | null {
+  return war == null ? null : Math.round(war * 1000) / 1000;
 }

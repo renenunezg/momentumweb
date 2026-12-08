@@ -1,5 +1,6 @@
 import { PageDescription, PageHeader, PageShell, PageTitle, PageMeta } from "@/components/page-layout";
 import type { Metadata } from "next";
+import { LMB_PLAYER_SECTIONS, PlayerSectionTabs } from "@/components/player-section-tabs";
 import { HowGraded } from "@/components/how-graded";
 import { LastUpdated } from "@/components/last-updated";
 import LmbPlayerRatings from "@/components/lmb-player-ratings";
@@ -30,6 +31,7 @@ export default async function LmbPlayersPage() {
     return (
       <PageShell>
         <PageTitle>Player Grades</PageTitle>
+        <PlayerSectionTabs sections={LMB_PLAYER_SECTIONS} />
         <p className="text-muted-foreground">No player grades have been published yet.</p>
       </PageShell>
     );
@@ -50,6 +52,7 @@ export default async function LmbPlayersPage() {
           </PageMeta>
         </div>
       </PageHeader>
+      <PlayerSectionTabs sections={LMB_PLAYER_SECTIONS} />
 
       <HowGraded label="How this works" lead={<>Projected talent and last season&apos;s wins above replacement.</>}>
         <p>

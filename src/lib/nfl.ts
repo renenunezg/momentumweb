@@ -241,13 +241,15 @@ export async function fetchNflLivePerformance(): Promise<FootballLivePerformance
 // shape as the college page (lib/position-grades). The index carries every
 // graded player; the full rows of the top of each position come with it and
 // the rest load on demand through /nfl/api/player-traits.
-async function fetchGradeIndex(season: number): Promise<IndexRow[]> {
+// One row per player of a trait: the grade for the index, or WAR for the By
+// team page's totals.
+async function fetchGradeIndex(season: number, trait: "grade" | "war" = "grade"): Promise<IndexRow[]> {
   const rows = await readAllPages((from, to) =>
     supabaseNfl
       .from("position_traits")
       .select(INDEX_COLUMNS)
       .eq("season", season)
-      .eq("trait", "grade")
+      .eq("trait", trait)
       .order("athlete_id", { ascending: true })
       .range(from, to)
   );
@@ -315,6 +317,11 @@ export async function fetchGradeTeams(): Promise<GradeTeam[]> {
   const { data, error } = await supabaseNfl.from("teams").select("team_abbr, logo_light, logo_dark");
   if (error) throw error;
   return (data ?? []).map((t) => ({ team: t.team_abbr, logo_light: t.logo_light, logo_dark: t.logo_dark }));
+}
+
+// Every player's season WAR, for the By team page. Throws on a failed read.
+export function fetchNflWarRows(season: number): Promise<IndexRow[]> {
+  return fetchGradeIndex(season, "war");
 }
 
 // The grade index and trait rows throw on a failed read so ISR keeps the last

@@ -196,3 +196,22 @@ export async function fetchPlayerDetails(ids: number[], client: typeof supabase 
   }
   return out;
 }
+
+export type RosterValueRow = Pick<PlayerValueRow, "player_id" | "player_name" | "team" | "position_group" | "grade" | "projected_war" | "season" | "updated_at">;
+
+// Every rostered player's grade and projected WAR, for the By team page,
+// through the tagged client so a publish expires it. Free agents have no team.
+export async function fetchRosterValues(): Promise<RosterValueRow[]> {
+  const rows: RosterValueRow[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const res = await supabaseMlbCached
+      .from("player_values")
+      .select("player_id, player_name, team, position_group, grade, projected_war, season, updated_at")
+      .not("team", "is", null)
+      .order("player_id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (res.error) throw new Error(`Roster values read failed: ${res.error.message}`);
+    rows.push(...(res.data ?? []));
+    if ((res.data?.length ?? 0) < PAGE) return rows;
+  }
+}
