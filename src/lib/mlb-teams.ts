@@ -36,6 +36,13 @@ export function mlbTeamCodeByName(name: string | null | undefined): string | und
   return name ? MLB_TEAM_CODE_BY_NAME[name] : undefined;
 }
 
+const MLB_TEAM_NAME = Object.fromEntries(Object.entries(MLB_TEAM_CODE_BY_NAME).map(([name, code]) => [code, name]));
+
+// The club's full name for a canonical code; an unknown code reads as itself.
+export function mlbTeamName(code: string): string {
+  return MLB_TEAM_NAME[code] ?? code;
+}
+
 // MLB serves cap logos as SVG off a public CDN keyed by team id, with separate
 // artwork cut for light and dark backgrounds. Nothing is fetched or stored: the
 // URL is a pure function of the code, so logos cost no request at build time

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTeamRosters, type RosterPlayer } from "./team-rosters.ts";
+import { buildTeamRosters, teamSlug, type RosterPlayer } from "./team-rosters.ts";
 
 const player = (id: string, team: string, position: string, grade: number | null, war: number | null): RosterPlayer => ({
   id, name: id, team, position, headshotUrl: null, grade, war,
@@ -44,4 +44,10 @@ test("within a position, best grade first, then WAR", () => {
     { positionOrder: ORDER, rankBy: "war" },
   );
   assert.deepEqual(team.players.map((p) => p.id), ["high", "low", "none"]);
+});
+
+test("team slugs drop accents and punctuation", () => {
+  assert.equal(teamSlug("San José State"), "san-jose-state");
+  assert.equal(teamSlug("Texas A&M"), "texas-a-m");
+  assert.equal(teamSlug("SF"), "sf");
 });

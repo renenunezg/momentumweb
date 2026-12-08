@@ -1,6 +1,8 @@
 // The By team view of the player grades pages, shared by every sport: each
-// sport's page maps its graded players into roster rows, and this groups them
-// into teams with one team score.
+// sport's loader maps its graded players into roster rows, and this groups them
+// into teams with one team score. The list page links each team to its own page.
+
+import type { TeamLogoSource } from "../components/team-logo.tsx";
 
 export interface RosterPlayer {
   id: string;
@@ -26,6 +28,63 @@ export interface TeamRostersCopy {
   groupLabel?: string;
   // What the page calls a team: "program" in college football.
   noun?: string;
+}
+
+// Everything a sport's By team list and team pages render, from one loader.
+export interface TeamRostersData {
+  // The list page's path; a team page is this plus the team's slug.
+  basePath: string;
+  sections: readonly { href: string; label: string }[];
+  // "NFL", "College Football": the start of each page title.
+  league: string;
+  // The season as the pages print it ("2026", "2026-27").
+  seasonLabel: string;
+  eyebrow: string;
+  asOf: string | null;
+  schedule: string;
+  listDescription: string;
+  teams: TeamRoster[];
+  logos: Record<string, TeamLogoSource>;
+  // Display names where the roster key is a code; a missing key shows the key.
+  names: Record<string, string>;
+  copy: TeamRostersCopy;
+}
+
+// One row of the list page: the team without its players, so the list ships
+// no roster.
+export interface TeamSummary {
+  team: string;
+  name: string;
+  href: string;
+  logo: TeamLogoSource | undefined;
+  group: string | null;
+  size: number;
+  war: number | null;
+  averageGrade: number | null;
+}
+
+// A team's URL segment: accents and punctuation dropped, so "San José State"
+// is san-jose-state and "Texas A&M" is texas-a-m.
+export function teamSlug(team: string): string {
+  return team
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export function teamSummaries(data: TeamRostersData): TeamSummary[] {
+  return data.teams.map((t) => ({
+    team: t.team,
+    name: data.names[t.team] ?? t.team,
+    href: `${data.basePath}/${teamSlug(t.team)}`,
+    logo: data.logos[t.team],
+    group: t.group,
+    size: t.players.length,
+    war: t.war,
+    averageGrade: t.averageGrade,
+  }));
 }
 
 const AVERAGE_GRADE_TIP = "The mean grade of its graded players. Each grade is relative to the player's position.";
