@@ -192,40 +192,43 @@ export function TeamPage({ data, slug }: { data: TeamRostersData; slug: string }
         {byPosition(team.players).map(({ position, players }) => {
           const unit = unitOf.get(position);
           return (
-            <section key={position} className="mb-6 break-inside-avoid rounded-sm border border-border">
-              <header className="flex items-baseline justify-between gap-3 border-b border-border px-3 py-2">
-                <h2 className="type-eyebrow text-foreground">{positionLabel(position)}</h2>
-                {unit && (
-                  <span className="truncate font-mono text-xs text-muted-foreground">
-                    {ordinal(unit.rank)} of {unit.of} · {unitValue(unit, copy.warLabel, copy.warDigits)}
-                  </span>
-                )}
-              </header>
-              <table className="w-full table-fixed text-sm">
-                <thead>
-                  <tr className="type-eyebrow text-muted-foreground">
-                    <th className="px-3 pt-2 pb-1 text-left font-normal">Player</th>
-                    <th className={cn("w-14 pt-2 pb-1 text-right font-normal", !copy.warLabel && "pr-3")}>Grade</th>
-                    {copy.warLabel && <th className="w-22 whitespace-nowrap px-3 pt-2 pb-1 text-right font-normal">{copy.warLabel}</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {players.map((player) => (
-                    <tr key={player.id} className="border-t border-border/60 first:border-t-0">
-                      <td className="px-3 py-1.5">
-                        <PlayerName player={player} logo={logo} />
-                      </td>
-                      <td className={cn("py-1.5 text-right font-mono font-medium tabular-nums", !copy.warLabel && "pr-3")}>{formatGrade(player.grade)}</td>
-                      {copy.warLabel && (
-                        <td className="px-3 py-1.5 text-right font-mono tabular-nums text-muted-foreground">
-                          {player.war == null ? EMPTY : formatSigned(player.war, copy.warDigits)}
-                        </td>
-                      )}
+            // Padding, not margin: browsers carry a card's bottom margin across a column break and push the next column's first card down.
+            <div key={position} className="break-inside-avoid pb-6">
+              <section className="rounded-sm border border-border">
+                <header className="flex items-baseline justify-between gap-3 border-b border-border px-3 py-2">
+                  <h2 className="type-eyebrow text-foreground">{positionLabel(position)}</h2>
+                  {unit && (
+                    <span className="truncate font-mono text-xs text-muted-foreground">
+                      {ordinal(unit.rank)} of {unit.of} · {unitValue(unit, copy.warLabel, copy.warDigits)}
+                    </span>
+                  )}
+                </header>
+                <table className="w-full table-fixed text-sm">
+                  <thead>
+                    <tr className="type-eyebrow text-muted-foreground">
+                      <th className="px-3 pt-2 pb-1 text-left font-normal">Player</th>
+                      <th className={cn("w-14 pt-2 pb-1 text-right font-normal", !copy.warLabel && "pr-3")}>Grade</th>
+                      {copy.warLabel && <th className="w-22 whitespace-nowrap px-3 pt-2 pb-1 text-right font-normal">{copy.warLabel}</th>}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
+                  </thead>
+                  <tbody>
+                    {players.map((player) => (
+                      <tr key={player.id} className="border-t border-border/60 first:border-t-0">
+                        <td className="px-3 py-1.5">
+                          <PlayerName player={player} logo={logo} />
+                        </td>
+                        <td className={cn("py-1.5 text-right font-mono font-medium tabular-nums", !copy.warLabel && "pr-3")}>{formatGrade(player.grade)}</td>
+                        {copy.warLabel && (
+                          <td className="px-3 py-1.5 text-right font-mono tabular-nums text-muted-foreground">
+                            {player.war == null ? EMPTY : formatSigned(player.war, copy.warDigits)}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            </div>
           );
         })}
       </div>
