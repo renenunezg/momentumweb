@@ -584,8 +584,10 @@ function Method({ meta }: { meta: CfbPlayerModelMeta | null }) {
         <p className="text-muted-foreground">
           Predicted vote share is a conditional logit: within a season, a
           softmax over the candidate pool, so shares sum to one like a ballot.
-          Features are per-game passing, rushing, and receiving rates, team
-          win percentage, the latest AP rank, a power-conference flag,
+          Features are per-game passing, rushing, and receiving rates,
+          scrimmage yards per game as a z-score against the same position in
+          that week&apos;s candidate pool, team win percentage, the latest AP
+          rank, a power-conference flag,
           position, and a defender flag (defensive box stats only exist from
           2014, so a defender&apos;s rates cannot be a feature). It is trained
           on the top-ten finishers from
