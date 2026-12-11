@@ -412,11 +412,12 @@ const fmtInt = (v: number | null | undefined) => (v == null ? null : v.toLocaleS
 const fmtInnings = (outs: number) => `${Math.floor(outs / 3)}.${outs % 3}`;
 const statCell = (label: string, value: string | null, tip: string | null): SeasonStat => ({ label, value, tip });
 
-function hitterSlash(s: LmbProspectStatLine): { avg: number | null; obp: number | null; slg: number | null; ops: number | null } {
+// Sacrifice flies count against OBP when the line has them (the player grade card's does, the prospect lines do not).
+function hitterSlash(s: LmbProspectStatLine & { sf?: number }): { avg: number | null; obp: number | null; slg: number | null; ops: number | null } {
   const ab = s.ab ?? 0;
   const d2 = s.d2 ?? 0;
   const d3 = s.d3 ?? 0;
-  const obpDen = ab + s.bb + s.hbp;
+  const obpDen = ab + s.bb + s.hbp + (s.sf ?? 0);
   const avg = ab > 0 ? s.h / ab : null;
   const obp = obpDen > 0 ? (s.h + s.bb + s.hbp) / obpDen : null;
   const slg = ab > 0 ? (s.h + d2 + 2 * d3 + 3 * s.hr) / ab : null;
@@ -527,6 +528,108 @@ export function lmbProspectSeasonStats(
       },
     ],
     note: splitNote,
+  };
+}
+
+// The season stat line on a player grade card, from lmb.player_ratings.season_stats (the Stats API's
+// regular-season LMB line, written by momentumlmb's backend/players/stat_lines.py): pitching on a pitcher's
+// card, hitting on everyone else's. A line missing a count shows nothing rather than a wrong figure.
+const HITTER_COUNTS = ["g", "pa", "ab", "h", "d2", "d3", "hr", "r", "rbi", "sb", "cs", "bb", "hbp", "so", "sf"] as const;
+const PITCHER_COUNTS = ["g", "gs", "w", "l", "sv", "bf", "outs", "h", "er", "hr", "bb", "hbp", "so"] as const;
+
+function counts<K extends string>(value: Json | null, keys: readonly K[]): Record<K, number> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const out = {} as Record<K, number>;
+  for (const key of keys) {
+    const n = finite(value[key]);
+    if (n == null) return null;
+    out[key] = n;
+  }
+  return out;
+}
+
+const STAT_SOURCE = "Regular-season totals from the MLB Stats API.";
+
+export function lmbPlayerSeasonStats(row: Pick<LmbPlayerRatingRow, "season" | "pos" | "season_stats">): SeasonStatsData | null {
+  if (PITCHER_GROUPS.has(row.pos)) {
+    const s = counts(row.season_stats, PITCHER_COUNTS);
+    if (!s || s.bf <= 0) return null;
+    const fip = finite((row.season_stats as { [key: string]: Json | undefined }).fip);
+    const kPct = (100 * s.so) / s.bf;
+    const bbPct = (100 * s.bb) / s.bf;
+    const per9 = (n: number) => (s.outs > 0 ? (27 * n) / s.outs : null);
+    const starter = row.pos === "SP";
+    return {
+      season: row.season,
+      context: `LMB · ${fmtInnings(s.outs)} IP · ${fmtInt(s.bf)} BF`,
+      tiers: [
+        {
+          label: "Production",
+          stats: [
+            statCell("ERA", fmtFixed(per9(s.er), 2), "Earned runs allowed per nine innings."),
+            statCell("FIP", fmtFixed(fip, 2), "Pitching estimate based on strikeouts, walks, hit batters and home runs, on the league's ERA scale. Lower is better."),
+            statCell("WHIP", fmtFixed(s.outs > 0 ? (s.bb + s.h) / (s.outs / 3) : null, 2), "Walks plus hits allowed per inning."),
+            statCell("IP", fmtInnings(s.outs), "Innings pitched. The .2 means two outs, not two tenths of an inning."),
+            statCell("K", fmtInt(s.so), null),
+            statCell("BB", fmtInt(s.bb), "Walks allowed."),
+            statCell("HR", fmtInt(s.hr), "Home runs allowed."),
+            starter ? statCell("W-L", `${s.w}-${s.l}`, "Wins and losses.") : statCell("SV", fmtInt(s.sv), "Saves."),
+          ],
+        },
+        {
+          label: "Rate stats",
+          stats: [
+            statCell("K%", fmtPct(kPct), "Strikeouts divided by batters faced."),
+            statCell("BB%", fmtPct(bbPct), "Walks divided by batters faced."),
+            statCell("K−BB%", fmtPct(kPct - bbPct), "Strikeout rate minus walk rate, in percentage points. Higher means more strikeouts relative to walks."),
+            statCell("K/9", fmtFixed(per9(s.so), 1), "Strikeouts per nine innings."),
+            statCell("BB/9", fmtFixed(per9(s.bb), 1), "Walks per nine innings."),
+            statCell("HR/9", fmtFixed(per9(s.hr), 2), "Home runs allowed per nine innings."),
+            statCell("G", fmtInt(s.g), "Games pitched."),
+            statCell("GS", fmtInt(s.gs), "Games started."),
+          ],
+        },
+      ],
+      note: `${STAT_SOURCE} FIP is set so the league's FIP equals its ERA.`,
+    };
+  }
+
+  const s = counts(row.season_stats, HITTER_COUNTS);
+  if (!s || s.pa <= 0) return null;
+  const { avg, obp, slg, ops } = hitterSlash(s);
+  const babipDen = s.ab - s.so - s.hr + s.sf;
+  return {
+    season: row.season,
+    context: `LMB · ${fmtInt(s.g)} G · ${fmtInt(s.pa)} PA`,
+    tiers: [
+      {
+        label: "Production",
+        stats: [
+          statCell("PA", fmtInt(s.pa), "Plate appearances."),
+          statCell("AVG", fmtRate(avg), "Hits divided by at-bats."),
+          statCell("OBP", fmtRate(obp), "How often he reaches base by hit, walk or hit by pitch."),
+          statCell("SLG", fmtRate(slg), "Total bases per at-bat."),
+          statCell("OPS", fmtRate(ops), "On-base percentage plus slugging percentage."),
+          statCell("HR", fmtInt(s.hr), null),
+          statCell("RBI", fmtInt(s.rbi), "Runs batted in. Opportunity depends on teammates and lineup position."),
+          statCell("SB", fmtInt(s.sb), null),
+        ],
+      },
+      {
+        label: "Rates and counts",
+        stats: [
+          statCell("K%", fmtPct((100 * s.so) / s.pa), "Strikeouts divided by plate appearances."),
+          statCell("BB%", fmtPct((100 * s.bb) / s.pa), "Walks divided by plate appearances."),
+          statCell("ISO", fmtRate(slg != null && avg != null ? slg - avg : null), "Isolated power: slugging minus batting average, the extra bases per at-bat."),
+          statCell("BABIP", fmtRate(babipDen > 0 ? (s.h - s.hr) / babipDen : null), "Batting average on balls in play, home runs left out."),
+          statCell("R", fmtInt(s.r), "Runs scored."),
+          statCell("2B", fmtInt(s.d2), null),
+          statCell("3B", fmtInt(s.d3), null),
+          statCell("CS", fmtInt(s.cs), "Caught stealing."),
+        ],
+      },
+    ],
+    note: STAT_SOURCE,
   };
 }
 

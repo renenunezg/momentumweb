@@ -2554,6 +2554,7 @@ export type Database = {
           proj_war: number | null
           replacement: number
           season: number
+          season_stats: Json | null
           team_id: number | null
           updated_at: string
           war: number
@@ -2579,6 +2580,7 @@ export type Database = {
           proj_war?: number | null
           replacement: number
           season: number
+          season_stats?: Json | null
           team_id?: number | null
           updated_at?: string
           war: number
@@ -2604,6 +2606,7 @@ export type Database = {
           proj_war?: number | null
           replacement?: number
           season?: number
+          season_stats?: Json | null
           team_id?: number | null
           updated_at?: string
           war?: number

@@ -16,7 +16,7 @@ import { SeasonStatsPanel } from "@/components/season-stats-panel";
 import { SortHeader } from "@/components/sort-header";
 import { ToggleGroup } from "@/components/toggle-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { lmbComparisonMetrics, lmbFacts, lmbHeadlines, lmbLedger, lmbTeamCode, lmbTeamLogo, lmbTeamName, type LmbRatingModel } from "@/lib/lmb";
+import { lmbComparisonMetrics, lmbFacts, lmbHeadlines, lmbLedger, lmbPlayerSeasonStats, lmbTeamCode, lmbTeamLogo, lmbTeamName, type LmbRatingModel } from "@/lib/lmb";
 import type { LmbPlayerRatingRow } from "@/lib/lmb-types";
 import { lmbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { MLB_POSITION_ORDER, PITCHER_GROUPS, formHeadline } from "@/lib/player-values";
@@ -24,7 +24,8 @@ import { EMPTY, cn, foldSearch, formatNumber, formatSigned, slug } from "@/lib/u
 
 // The MLB player grades table, read from lmb.player_ratings: the same
 // position leaders, filters, columns and card, with the WAR ledger in place of
-// the trade value and trait grades the LMB model does not produce.
+// the trade value and trait grades the LMB model does not produce, beneath the
+// season stat line.
 
 const PAGE_ROWS = 40;
 const ALL = "all";
@@ -71,6 +72,7 @@ function sortValue(row: LmbPlayerRatingRow, key: SortKey): number | null {
 
 function LmbPlayerCard({ row, model }: { row: LmbPlayerRatingRow; model: LmbRatingModel }) {
   const form = formHeadline(row.form, row.pos);
+  const stats = lmbPlayerSeasonStats(row);
   return (
     <div className="min-w-0 space-y-4 py-3">
       <div className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] text-muted-foreground">
@@ -85,6 +87,7 @@ function LmbPlayerCard({ row, model }: { row: LmbPlayerRatingRow; model: LmbRati
           ))}
           {form && <Headline {...form} />}
         </div>
+        {stats && <SeasonStatsPanel stats={stats} />}
         <div className="min-w-0">
         <SeasonStatsPanel
           title={`${row.season} WAR ledger`}

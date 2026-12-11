@@ -1,5 +1,5 @@
 import { renderProfileCard } from "@/components/share-player-card";
-import { lmbFacts, lmbHeadlines, lmbLedger, lmbTeamCode, lmbTeamLogo, parseRatingModel } from "@/lib/lmb";
+import { lmbFacts, lmbHeadlines, lmbLedger, lmbPlayerSeasonStats, lmbTeamCode, lmbTeamLogo, parseRatingModel } from "@/lib/lmb";
 import { fetchLmbRatingModel, fetchLmbRatings } from "@/lib/lmb-data";
 import { lmbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { formHeadline } from "@/lib/player-values";
@@ -20,6 +20,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pos
   if (!row || !model || row.pos.toLowerCase() !== position.toLowerCase()) return new Response("Not found", { status: 404 });
   const fit = parseRatingModel(model.details, row.season);
   const code = lmbTeamCode(row.team_id ?? undefined);
+  const line = lmbPlayerSeasonStats(row);
   return renderProfileCard({
     league: "LMB",
     context: `Projecting the ${row.grade_season} season | Runs and WAR from ${row.season}`,
@@ -37,10 +38,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pos
     },
     facts: lmbFacts(row),
     headlines: [...lmbHeadlines(row), ...[formHeadline(row.form, row.pos)].filter((h) => h != null)],
+    // The season line, then the WAR ledger as its last tier.
     stats: {
-      title: `${row.season} WAR ledger`,
-      context: fit.runsPerWin == null ? "" : `${formatNumber(fit.runsPerWin, 2)} runs per win`,
-      tiers: [{ label: "Runs", stats: lmbLedger(row, fit) }],
+      title: line ? `${row.season} season stats` : `${row.season} WAR ledger`,
+      context: line?.context ?? (fit.runsPerWin == null ? "" : `${formatNumber(fit.runsPerWin, 2)} runs per win`),
+      tiers: [...(line?.tiers ?? []), { label: line ? "WAR ledger runs" : "Runs", stats: lmbLedger(row, fit) }],
     },
   });
 }
