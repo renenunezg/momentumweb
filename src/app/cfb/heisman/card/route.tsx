@@ -1,6 +1,6 @@
-import { GRADE_ROWS, renderLeadersPoster } from "@/components/share-poster";
+import { GRADE_ROWS, renderForecastPoster } from "@/components/share-poster";
 import { fetchHeismanTracker, fetchTeams } from "@/lib/cfb";
-import { heismanStatLine } from "@/lib/heisman-format";
+import { heismanStatParts } from "@/lib/heisman-format";
 import { cfbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { EMPTY, formatPct } from "@/lib/utils";
 
@@ -14,21 +14,22 @@ export async function GET() {
   const logoOf = new Map([...teams.values()].map((t) => [t.team, t]));
   // The board is ranked by predicted vote share.
   const leaders = board.slice(0, GRADE_ROWS);
-  return renderLeadersPoster({
+  return renderForecastPoster({
     league: "CFB",
     title: "Heisman Trophy Forecast",
     context: `${season ?? ""} · Through week ${boardWeek ?? EMPTY}`,
+    shareLabel: "Predicted vote share",
     footer: `Top ${leaders.length} by predicted share of the Heisman vote`,
     rows: leaders.map((row) => ({
       key: row.athlete_id,
       name: row.athlete_name,
-      // The first two parts of the season line, so a long one stays on one row.
-      sub: [`${row.team} · ${row.position}`, ...heismanStatLine(row).split(" · ").slice(0, 2)].filter((part) => part !== EMPTY).join(" · "),
-      portraitUrl: cfbPlayerHeadshotUrl(row.athlete_id, 160),
+      sub: `${row.team} · ${row.position}`,
+      detail: heismanStatParts(row),
+      portraitUrl: (size) => cfbPlayerHeadshotUrl(row.athlete_id, size),
       logo: logoOf.get(row.team),
       team: row.team,
+      share: row.predicted_share ?? 0,
       value: formatPct(row.predicted_share, 1),
-      strength: null,
     })),
   });
 }

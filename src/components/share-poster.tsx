@@ -458,6 +458,132 @@ export async function renderLeadersPoster({
   });
 }
 
+// One candidate of a vote forecast: who it is, the lines under the name (the
+// favorite shows all of them, the rest the first), and the predicted share as
+// a fraction and as printed.
+export interface ForecastRow {
+  key: string;
+  name: string;
+  sub: string;
+  detail: string[];
+  // The favorite's portrait is drawn large, so it takes its own size.
+  portraitUrl: (size: number) => string | null;
+  logo: TeamLogoSource | undefined;
+  team: string;
+  share: number;
+  value: string;
+}
+
+const HERO_PORTRAIT = 168;
+const FORECAST_PORTRAIT = 52;
+const FORECAST_ROW = 72;
+const SHARE_BAR = 250;
+const SHARE_VALUE = 104;
+
+function Portrait({ src, row, size }: { src: string | null; row: ForecastRow; size: number }) {
+  if (!src) return <ShareLogo team={row.logo} name={row.team} size={size} />;
+  return (
+    <div style={{ display: "flex", width: size, height: size, borderRadius: size / 2, overflow: "hidden", background: C.rule }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws only <img>; next/image cannot render in an ImageResponse */}
+      <img src={src} width={size} height={size} alt="" style={{ objectFit: "contain" }} />
+    </div>
+  );
+}
+
+const shareLabel = { fontSize: 16, letterSpacing: 1.5, textTransform: "uppercase", color: C.gray } as const;
+
+// A vote forecast's leaders: the favorite in a panel of its own, the rest as
+// bars against the favorite's share, so the gap between them reads at a glance.
+export async function renderForecastPoster({
+  league,
+  title,
+  context,
+  shareLabel: label,
+  rows,
+  footer,
+}: {
+  league: string;
+  title: string;
+  context: string;
+  // What the share measures, over the favorite's number and the bars.
+  shareLabel: string;
+  rows: ForecastRow[];
+  footer: string;
+}) {
+  if (rows.length === 0) return NOT_FOUND();
+  const [favorite, ...rest] = rows;
+  const portraits = await Promise.all(
+    rows.map((row, i) => {
+      const url = row.portraitUrl(i === 0 ? HERO_PORTRAIT * 2 : FORECAST_PORTRAIT * 2);
+      return url ? loadPortrait(url) : null;
+    }),
+  );
+  const scale = favorite.share > 0 ? SHARE_BAR / favorite.share : 0;
+  return renderShareFrame({
+    eyebrow: league,
+    size: POSTER_SIZE,
+    headers: POSTER_HEADERS,
+    body: (
+      <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+        <PosterTitle title={title} context={context} />
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 30,
+            padding: "26px 30px",
+            borderRadius: 16,
+            background: blend(C.carbon, C.green, 0.1),
+            border: `1.5px solid ${blend(C.carbon, C.green, 0.4)}`,
+          }}
+        >
+          <Portrait src={portraits[0]} row={favorite} size={HERO_PORTRAIT} />
+          <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 6, minWidth: 0 }}>
+            <div style={{ ...shareLabel, color: C.green, fontWeight: 600 }}>Favorite</div>
+            <div style={{ fontWeight: 600, ...tightLine(50) }}>{favorite.name}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 24, color: C.white }}>
+              <ShareLogo team={favorite.logo} name={favorite.team} size={30} />
+              {favorite.sub}
+            </div>
+            {favorite.detail.slice(0, 2).map((line) => (
+              <div key={line} style={{ fontSize: 21, color: C.gray, ...ELLIPSIS }}>
+                {line}
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+            <div style={{ fontSize: 80, fontWeight: 600, lineHeight: 1, color: C.green }}>{favorite.value}</div>
+            <div style={shareLabel}>{label}</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", paddingBottom: 8 }}>
+            <div style={{ display: "flex", width: SHARE_BAR + 18 + SHARE_VALUE, ...shareLabel }}>{label}</div>
+          </div>
+          {rest.map((row, i) => (
+            <div key={row.key} style={{ display: "flex", alignItems: "center", gap: 18, height: FORECAST_ROW, borderTop: `1.5px solid ${C.rule}` }}>
+              <div style={{ display: "flex", width: 30, fontSize: 24, color: C.gray, justifyContent: "flex-end" }}>{i + 2}</div>
+              <Portrait src={portraits[i + 1]} row={row} size={FORECAST_PORTRAIT} />
+              <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 28, fontWeight: 600, ...ELLIPSIS }}>{row.name}</div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 19, color: C.gray, ...ELLIPSIS }}>
+                  <ShareLogo team={row.logo} name={row.team} size={20} />
+                  {[row.sub, ...row.detail.slice(0, 1)].join(" · ")}
+                </div>
+              </div>
+              <div style={{ display: "flex", width: SHARE_BAR, height: 14, borderRadius: 7, background: C.grid }}>
+                <div style={{ width: Math.max(4, Math.round(row.share * scale)), height: "100%", borderRadius: 7, background: C.green }} />
+              </div>
+              <div style={{ display: "flex", width: SHARE_VALUE, justifyContent: "flex-end", fontSize: 28, fontWeight: 600 }}>{row.value}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+    footer: <div style={{ display: "flex", fontSize: 20, color: C.gray }}>{footer}</div>,
+  });
+}
+
 // The leaders of one position as the football and hockey player grades pages
 // list them. The position comes from the URL, so one the sport does not grade
 // is a 404.
