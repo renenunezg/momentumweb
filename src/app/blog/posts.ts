@@ -4,10 +4,112 @@ export type Post = {
   title: string;
   summary: string;
   body: string;       // GitHub-flavored markdown, rendered with react-markdown + remark-gfm
+  methodNotes?: string; // Optional markdown rendered in a collapsed details block below the post
 };
 
 // Newest first: the home page shows the top two and /blog lists them all.
 export const posts: Post[] = [
+  {
+    slug: "pricing-nfl-timeouts",
+    date: "2026-12-14",
+    title: "Pricing NFL Timeouts",
+    summary:
+      "Grading NFL coaches by play-calling after timeouts produces mostly noise. Pricing timeouts instead as expiring clock options shows that hoarding accounts for 30% of lost win probability, a team's first two timeouts cost far less than a Delay of Game penalty, and the real gap between the best and worst coaches is under a tenth of a win per season.",
+    body: `One common way to grade timeout management is to measure how well teams execute on the play or drive immediately after a stoppage. In the NFL, that approach runs straight into sample noise. Across 11 completed seasons (2015 to 2025, roughly 379,000 scrimmage plays and 21,700 non-challenge coach timeouts), mid-game timeouts called with more than five minutes left in a half add no statistically reliable lift on the next play once down is controlled for: offenses gain +0.03 EPA/play after offensive timeouts (SE 0.03, n = 3,376) and +0.04 EPA/play after defensive timeouts (SE 0.05, n = 1,242). On that same mid-game offensive set (>5:00 remaining), odd-week and even-week down-adjusted EPA across the 30 coaches with at least 40 plays (averaging 80 each) correlate at r = +0.08 (SE ~0.19). Broadening to all roughly 6,600 non-clock offensive after-timeout plays across 47 long-tenured coaches (averaging 140 each) gives r = -0.15 (SE ~0.15; year-to-year r = -0.16), showing no detectable coach-level repeatability. Coaches call only about 17 non-clock offensive timeouts a season, and single-play EPA is too noisy to separate skill on that sample.
+
+What does repeat from season to season is timeout timing and volume. Non-clock offensive timeout rates repeat year to year at r = 0.58, defensive rates at r = 0.43, and unused timeouts left at halftime at r = 0.37.
+
+Setting aside play-calling noise, a timeout physically does one thing: it stops a running clock from burning roughly 20 to 33 seconds between snaps (or up to the Two-Minute Warning). Every unused timeout expires worthless at 0:00 of the second and fourth quarters. Public win-probability models do not fit this task: ESPN and Next Gen Stats are proprietary and unavailable across 12 seasons, while nflverse's tree-based \`vegas_wp\` already encodes timeout counts in its splits and produces jagged jumps when shifting the clock by 25 seconds. This analysis fits its own smooth win-probability model on 2015 to 2021 play-by-play and solves for timeout values by backward induction. Tested out of sample on unseen 2022 to 2025 games, the Half-2 curve matches \`vegas_wp\` (0.3776 vs. 0.3780 LogLoss across 82,414 snaps), the Half-1 points model edges nflverse \`ep\` inside the final five minutes (3.63 vs. 3.76 points RMSE), and realized call-vs-hold outcome checks (detailed in Method notes) point in the same direction.
+
+## Where timeout value is lost
+
+Across 2015 to 2025, timeout mistakes cost the average NFL team 1.33% win probability per game, or about 0.23 wins over a 17-game season. That loss splits across three buckets: operational burns (calling a timeout when the clock is already stopped, bailing out a stalling play clock, or icing a kicker) account for 39% (-0.51% WP/game), bad clock-stop calls (stopping a running clock too early or right before the Two-Minute Warning) account for 31% (-0.42%), and hoarding (letting the clock bleed inside the final five minutes when calling timeout was worth more than holding it) accounts for 30% (-0.40%).
+
+![Timeout regret splits across operational burns, bad clock-stops, and hoarding](/blog/figures/timeout-cost-breakdown)
+
+Broadcasts spend most of their airtime on early operational burns, which are easy to spot live. Leaving value on the table by hoarding timeouts inside five minutes is nearly as costly and rarely gets called out. Hoarding cost here is measured as model regret from skipping positive-value clock stops inside the final five minutes. An unused timeout left at halftime costs nothing on its own if no positive-value spot came up. Even so, unused halftime counts show how conservative baseline habits are: 67% of NFL first halves end with 1 to 3 timeouts left over (36% with 2 or 3 untouched), and coaches do not get more aggressive before halftime even when scheduled to receive the second-half kickoff (1.17 unused timeouts vs. 1.13 when kicking off to start Q3).
+
+Todd Bowles is the clearest example of how hoarding hides behind a clean early-game record. From 2022 to 2025, Bowles had the 3rd-lowest operational burn rate in the league at 0.88 offensive and defensive burns per game (-0.36% WP/game including kicker icing), yet finished 26th of 36 coaches overall because he led the NFL in hoarding cost (-0.92% WP/game total, including -0.64% in the second half vs. the -0.24% league average) as well as unused halftime timeouts (1.67 per game). In Week 12 of 2022 at Cleveland, tied 17-17 with 32 seconds left and all three timeouts, Tom Brady threw a 1-yard checkdown inbounds on 1st down and Tampa Bay let 17 seconds run down to 0:15 before snapping again. After a 26-yard gain to the Cleveland 48, Bowles called his first timeout at 0:08, Tampa Bay threw two rushed incompletions, and the Bucs went to overtime with two timeouts left and lost. In the 2024 Wild Card loss to Washington, tied 20-20 with 1:41 left and two timeouts on defense, Bowles let 42 seconds burn off after Washington ran on 1st down to the Bucs 19 before stopping the clock after 2nd down. Washington ran the clock down to 0:03 for the game-winning field goal.
+
+## Taking a Delay of Game is usually worse than burning timeout #1 or #2
+
+A common rule of thumb is to eat a 5-yard Delay of Game penalty and save an early timeout. In the first half, that rule treats all three timeouts as equal, when their value is heavily concentrated in the last one.
+
+Because two-thirds of first halves end with at least one timeout left over, a team's first timeout is mostly surplus, while its last timeout is the one that preserves a two-minute drill or a half-ending field goal. To compare both options on identical game states, the model evaluates each timeout's clock value on the exact same 656 snaps where offenses took a Downs 1 to 3 Delay of Game penalty with more than five minutes remaining (excluding intentional 4th-down punt delays). In Half 1 (n = 302 snaps), eating the 5-yard penalty costs -1.40% WP on average, whereas burning timeout #1 on those same snaps costs -0.35% WP and burning timeout #2 costs -0.49% WP. Only burning the last timeout (-1.70% WP, median -1.92%) costs more than taking 5 yards.
+
+In Half 2 (n = 354 snaps), the penalty averages -1.18% WP (rising to -2.00% WP on 3rd-and-1-to-3 across all clocks, n = 66), compared with -0.36% WP for timeout #1, -0.41% for timeout #2, and -0.63% for the last timeout. Even the last timeout in Q3 or early Q4 costs less than a Delay of Game penalty (-1.02% vs. -1.96% when trailing by 1 to 8 points). The last first-half timeout is worth more on average than the last second-half timeout at >5:00 remaining because second quarters almost always end with both teams playing a live drive for points where one timeout saves a field-goal attempt, whereas the Half-2 sample includes teams already leading (41%) or in two-score games (29%), and trailing fourth-quarter teams spread value more evenly across all three timeouts.
+
+![A team's first two timeouts are far cheaper than eating a 5-yard Delay of Game](/blog/figures/timeout-delay-of-game-curve)
+
+One fair objection is that a clock-only pricing model ignores operational insurance: the risk that burning an early timeout leaves a team with zero timeouts when another play-clock crisis or 12-men substitution hits later in the half. Across all 6,046 team-halves from 2015 to 2025, however, offenses took a Downs 1 to 3 Delay of Game with zero timeouts left in just 0.43% of Q2 halves (26 times in 11 seasons) and 0.55% of Q4 halves (33 times), while zero-timeout 12-men penalties happened 6 times total. At roughly 0.5% odds times a ~2% WP hit, operational insurance adds about 0.01% WP.
+
+Once the play clock is about to hit zero on 1st through 3rd down, burning the first or second timeout is 25% to 35% of the cost of eating 5 yards. Across all 875 Downs 1 to 3 offensive Delay of Game penalties from 2015 to 2025 (at any point in the game), offenses still had all three timeouts on 65% of them (566 of 875). Across 67 coaches with 32+ games, early offensive timeout burns and Downs 1 to 3 Delay of Game penalties correlate positively (r = +0.24), consistent with shared pre-snap operational friction.
+
+## The 2:01 to 2:15 defensive dead zone
+
+Defenses call about 82 clock-stopping timeouts a season league-wide between 2:01 and 2:40 left in a half (n = 899 from 2015 to 2025). Overall, 80% lose win probability, and calls right above the Two-Minute Warning are almost always net-negative:
+
+![92% of defensive timeouts between 2:01 and 2:15 lose value](/blog/figures/timeout-dead-zone)
+
+Because the Two-Minute Warning stops the clock for free the first time it crosses 2:00, calling a defensive timeout at 2:07 buys seven seconds and still lets the next play run straight into 2:00 (or end incomplete). Calling timeout around 2:35 with three timeouts can occasionally pay off if the defense forces a punt before 2:00 and keeps the Two-Minute Warning for its own offense. Thirty percent of calls in 2:31 to 2:40 come out positive. Inside 2:01 to 2:15, a punt starting at 2:03 crosses 2:00 during the kick and consumes the Two-Minute Warning anyway. In that 15-second window, 92% of calls from 2015 to 2025 lost value (+0.34% WP gained vs. -0.95% WP spent, netting -0.62% WP). Through Week 13 of 2026, coaches are 0 for 13 in 2:01 to 2:15.
+
+Week 16 of 2024 (Eagles at Commanders) is a clean example: trailing 30-28 with 2:12 left after a 2nd-down completion, Dan Quinn called timeout at 2:07, seven seconds before the Two-Minute Warning. Philadelphia threw incomplete on 3rd down and kicked a field goal at 2:02 to lead 33-28, so Washington traded a timeout worth 2.17% WP for 7 seconds (+0.46% WP), netting -1.70% WP. Washington still drove for a touchdown and two-point conversion to win 36-33 (having to spike the ball at 0:11 with zero timeouts remaining). Timeout value is priced before the outcome. Three weeks earlier on Black Friday against Kansas City, Antonio Pierce called Timeout #2 at 2:13 and Timeout #3 at 2:09 on consecutive runs, spending both remaining timeouts before the Two-Minute Warning arrived. The Chiefs punted at 2:03, the fair catch at 1:56 burned the Two-Minute Warning on a dead ball, and Las Vegas took over at its own 8 with zero timeouts left.
+
+## Who ends up where, and why the real gap is small
+
+Separating coaching habits from season-to-season noise shows that operational burns are the most repeatable part of timeout management: offensive burn rates carry over from 2015-21 to 2022-25 at r = +0.63 and defensive burn rates at r = +0.59, whereas late-game clock mistakes and hoarding take well over 100 games to stabilize and icing the kicker shows no repeatable coach skill.
+
+Weighting each component by how reliably it repeats produces a combined ranking that predicts unseen 2022 to 2025 coach performance at r = +0.40 (beating raw totals). Plotting model-priced operational burn cost against hoarding cost separates low-burn operators on the left from high-cost burners on the right. Several top-10 coaches sit above the 0.42% hoarding average (including Shane Steichen at -0.66%), while Todd Bowles stands out at the top of the hoarding axis (-0.92% WP/game):
+
+![Coach timeout archetypes (2022 to 2025, 36 coaches with 32+ games)](/blog/figures/timeout-coach-archetypes)
+
+### Top 10 (2022 to 2025 holdout, 32+ games)
+
+| Rk | Coach | G | WP/g | Op Burn | Hoard | Op TO/g |
+|---:|:---|---:|---:|---:|---:|---:|
+| 1 | DeMeco Ryans | 57 | +0.2% | -0.32% | -0.32% | 1.30 |
+| 2 | Jonathan Gannon | 51 | +0.2% | -0.18% | -0.46% | 0.71 |
+| 3 | Dan Campbell | 72 | +0.2% | -0.32% | -0.45% | 1.15 |
+| 4 | Mike Vrabel | 55 | +0.2% | -0.37% | -0.27% | 1.45 |
+| 5 | Mike McCarthy | 54 | +0.2% | -0.28% | -0.32% | 1.43 |
+| 6 | Brian Daboll | 70 | +0.2% | -0.29% | -0.35% | 1.21 |
+| 7 | Shane Steichen | 51 | +0.2% | -0.17% | -0.66% | 0.80 |
+| 8 | John Harbaugh | 73 | +0.2% | -0.29% | -0.50% | 1.37 |
+| 9 | Dave Canales | 35 | +0.1% | -0.34% | -0.21% | 1.31 |
+| 10 | Doug Pederson | 53 | +0.1% | -0.35% | -0.36% | 1.19 |
+
+### Bottom 10 (2022 to 2025 holdout, 32+ games)
+
+| Rk | Coach | G | WP/g | Op Burn | Hoard | Op TO/g |
+|---:|:---|---:|---:|---:|---:|---:|
+| 27 | Sean McVay | 74 | -0.1% | -0.65% | -0.35% | 2.26 |
+| 28 | Ron Rivera | 34 | -0.1% | -0.43% | -0.61% | 1.12 |
+| 29 | Dennis Allen | 51 | -0.1% | -0.62% | -0.65% | 1.51 |
+| 30 | Pete Carroll | 52 | -0.1% | -0.66% | -0.21% | 1.60 |
+| 31 | Zac Taylor | 70 | -0.2% | -0.57% | -0.35% | 1.99 |
+| 32 | Andy Reid | 78 | -0.2% | -0.56% | -0.38% | 1.32 |
+| 33 | Mike Tomlin | 71 | -0.2% | -0.77% | -0.43% | 1.92 |
+| 34 | Matt LaFleur | 72 | -0.2% | -0.70% | -0.44% | 2.24 |
+| 35 | Mike McDaniel | 70 | -0.2% | -0.82% | -0.27% | 1.86 |
+| 36 | Sean Payton | 54 | -0.3% | -0.75% | -0.40% | 2.11 |
+
+*\`WP/g\` is the reliability-weighted, Empirical Bayes shrunk estimate relative to an average coach (posterior standard errors 0.10% to 0.12%, rounded to one decimal), so it does not equal the raw sum of \`Op Burn\` and \`Hoard\`. Because offensive operational burns stabilize quickly (16-game half-life) while hoarding takes 126 games to stabilize, \`WP/g\` weights operational burns far more heavily than raw hoarding totals, so high-burn coaches such as Mike McDaniel (-0.82% burn) and Sean Payton (-0.75%) rank below coaches with heavier raw hoarding (such as Dennis Allen or Todd Bowles). Adjacent ranks sit inside noise. The gap between the top and bottom tiers is what holds up. \`Op Burn\` is total operational burn cost (offense, defense, and kicker icing) per game. \`Op TO/g\` counts offensive plus defensive non-clock operational timeouts per game (excluding icing), and \`Hoard\` is combined Half-1 and Half-2 omission cost inside 5:00.*
+
+Five of the bottom six are prominent offensive play-callers (Zac Taylor, Andy Reid, Matt LaFleur, Mike McDaniel, and Sean Payton), alongside Mike Tomlin, with Sean McVay right above them at #27 (and across 2015 to 2025, Kyle Shanahan sits in the same operational-burn tier). Reid averages fewer offensive and defensive operational timeouts per game than the league mean (1.32 vs. 1.48), yet ranks 32nd because his burns land in higher-leverage spots, costing 0.41% WP per timeout vs. 0.28% league-wide (-0.56% WP/game total including icing). The 2022 Wild Card game in Buffalo (34-31) shows how operational burns compound late: McDaniel burned five offensive operational timeouts, spending his last second-half timeout at 4:13 of the fourth quarter after an incomplete pass. Two minutes later, on 4th-and-1 at the Miami 48 down 3, Miami had no timeouts left, took a Delay of Game to back up to 4th-and-5, and threw incomplete to end its season.
+
+The total coaching gap is still small. Across the 36-coach sample, the repeatable spread between top-decile and bottom-decile timeout coaches is about 0.40% to 0.45% win probability per game, or roughly 0.07 to 0.08 wins over a 17-game season (about one win every 12 to 15 years). Payton, McDaniel, and LaFleur give back only about three to five hundredths of a win per year relative to an average coach on timeouts alone (separate from fourth-down decisions, tempo, or end-of-game kneels).
+
+That small drag makes it plausible, though not directly tested in this dataset, that offensive play-callers willingly live with extra operational timeouts if late pre-snap checks or complex personnel groupings add even +0.005 EPA/snap (roughly five points, or ~0.15 wins, over 1,000 offensive snaps).
+
+### 2026 prospective check (Weeks 1 to 13)
+
+Scoring the first 13 weeks of 2026 (193 games) with the frozen 2015 to 2021 model shows the same league-wide total regret (-1.33% WP/game), though the mix shifted: operational burns dropped to -0.41% WP/game while bad clock-stop calls rose to -0.53%, with hoarding steady at -0.39% (30%). Sixty percent of first halves ended with unused timeouts, and all 13 defensive timeouts called between 2:01 and 2:15 came out net-negative. Twelve games sits below the 16-game reliability half-life for offensive burns, so individual 2026 coach rankings are omitted here.`,
+    methodNotes: `- **Data hygiene:** All nflverse play-by-play files (2015 to 2026) were sorted by \`order_sequence\` rather than \`play_id\`. Starting in 2022, roughly 1,950 timeout rows per season carry higher \`play_id\` values than the snap they immediately precede; sorting by \`play_id\` puts them after the play and breaks sequence-based checks. Failed replay challenges are excluded from coach timeout decisions while still decrementing remaining timeouts.
+- **Value models and option pricing:** Half 1 models remaining first-half net points via ridge regression on primitive field, down, distance, clock, and spread state (six field-position spline knots, field-goal range curve, punt-likelihood interactions, excluding nflverse \`ep\` to avoid clock leakage; 2022 to 2025 last-5-min RMSE 3.63 vs. \`ep\` 3.76 pts), converted to WP via a fitted halftime logistic slope (4.16% WP/pt in a tie game). Half 2 fits a smooth time-pure logistic WP model (2022 to 2025 LogLoss 0.3776 across 82,414 snaps vs. \`vegas_wp\` 0.3780). Continuation values for 1, 2, or 3 timeouts were solved via Bellman / Longstaff-Schwartz backward induction on 2015 to 2021 trajectories only, respecting the 120-second Two-Minute Warning boundary.
+- **Holdout policy checks (2022 to 2025):** On unseen 2022 to 2025 games, in Half-1 running-clock spots where the policy favored calling timeout by more than 0.2% WP, coaches who called outperformed coaches who held by +0.29 realized first-half points above baseline (SE 0.13, p < 0.03; n = 1,379 calls vs. 617 holds). In Half-2 running-clock spots where the policy favored calling timeout by more than 0.5% WP, coaches who called outperformed coaches who held by +4.2% realized win probability above baseline (SE 2.4%; n = 620 calls vs. 387 holds; predicted average advantage across those snaps was +4.1%). Both checks are observational rather than randomized, and coaches who called faced higher average predicted advantages than coaches who held.
+- **Football sanity exclusions:** Scoring excludes clock-stop omission penalties with >5:00 remaining in a half (where no-huddle hurry-up is free), offenses hurrying up inside field-goal range in the final 45 seconds to preserve their final timeout or milking clock for a walk-off kick, and late Half-2 defensive timeouts on tied-game own-territory punts or when leading against an offense already in field-goal range.
+- **Coach rankings:** Component variances were estimated via one-way random-effects ANOVA on 2015 to 2021 only (50% reliability half-lives: 16 games for offensive burns, 73 for defensive burns, 126 for Half-2 hoarding, 157 for clock-stop commission, infinite for icing) and combined with Empirical Bayes shrinkage.`,
+  },
   {
     slug: "totals-problem",
     date: "2026-05-27",
