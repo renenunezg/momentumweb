@@ -9,6 +9,7 @@ import {
 } from "@/lib/nfl";
 import { keepLastGood } from "@/lib/keep-last-good";
 import { fetchComparisonProjections } from "@/lib/football-comparison.server";
+import { fetchQuarterbacks } from "@/lib/football-quarterbacks.server";
 import { LastUpdated } from "@/components/last-updated";
 import NflRatings from "@/components/nfl-ratings";
 import { HowGraded } from "@/components/how-graded";
@@ -32,14 +33,15 @@ export default async function RatingsPage() {
     fetchLatestRatings(),
     fetchTeams(),
   ]);
-  const [units, projections, prior] =
+  const [units, projections, prior, quarterbacks] =
     season != null && week != null
       ? await Promise.all([
           fetchUnitRatings(season, week),
           fetchComparisonProjections("nfl", season, week),
           fetchPriorWeekRatings(season, week),
+          fetchQuarterbacks("nfl", season, week),
         ])
-      : [[], { games: [], unavailable: false }, { week: null, ratings: {} }];
+      : [[], { games: [], unavailable: false }, { week: null, ratings: {} }, null];
   keepLastGood("NFL ratings projections", projections.unavailable);
 
   if (ratings.length === 0) {
@@ -110,7 +112,7 @@ export default async function RatingsPage() {
 
       <NflRatings
         ratings={ratings}
-        units={units}
+        units={units.map(unit => ({ ...unit, qb: quarterbacks?.get(unit.team_abbr) }))}
         projections={projections}
         teams={[...teams.values()]}
         prior={prior}

@@ -269,6 +269,11 @@ export function toIndexRow(row: IndexRow, group: string | null): PlayerIndexRow 
   };
 }
 
+// Position ranks use the precision shipped to the Player Grades page.
+export function indexGrade(value: number | null) {
+  return value == null ? null : Math.round(value * 100) / 100;
+}
+
 // The position the page opens on: the first in display order that has a graded
 // player. The server sends full rows for this position only, so the page must
 // open on the same one.
@@ -293,7 +298,7 @@ export function rankIndex(index: PlayerIndexRow[]): { index: PlayerIndexRow[]; t
   // 80 from rounding onto the cap.
   const shipped = sorted.map((row) => ({
     ...row,
-    grade: row.grade == null ? null : Math.round(row.grade * 100) / 100,
+    grade: indexGrade(row.grade),
     percentile: row.percentile == null ? null : Math.round(row.percentile),
   }));
   return { index: shipped, topIds };

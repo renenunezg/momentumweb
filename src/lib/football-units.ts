@@ -1,3 +1,10 @@
+export type Quarterback = {
+  name: string | null;
+  spreadValue: number;
+  rank: number | null;
+  week: number;
+};
+
 // The unit ratings both football sports publish, in table order. Kept out of
 // the "use client" components so the card routes can read the names too.
 export const FOOTBALL_UNIT_COLUMNS = [

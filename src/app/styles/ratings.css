@@ -1,4 +1,7 @@
+.rating-grid, .unit-ratings { --panel-header: var(--card); }
 .rating-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; align-items: start; }
+/* Sticky team cells need an opaque row color even when stats scroll underneath. */
+.rating-grid tbody tr { background-color: var(--card); }
 .rating-grid tr[data-selected="true"] button[aria-pressed] { color: var(--primary); }
 .rating-grid tr[data-selected="true"] { background: color-mix(in srgb,var(--primary) 4%,var(--card)); }
 .rating-grid td button { cursor: pointer; }
@@ -6,12 +9,13 @@
 .hockey-grid[data-full=false] :is(th,td):last-child { display: none; }
 .hockey-grid[data-full=false] td:nth-child(n+3) { text-align: center; }
 .hockey-grid table { --table-cell-x: .19rem; }
-.hockey-grid[data-full=true] :is(th,td):nth-child(2) {
+.hockey-grid[data-full=true] .hockey-team {
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--card);
 }
+.hockey-grid[data-full=true] th.hockey-team { background: var(--card); }
+.hockey-grid[data-full=true] td.hockey-team { background-color: inherit; }
 .hockey-grid[data-full=false] th { white-space: normal; }
 @media (min-width: 69rem) {
   .hockey-grid th { white-space: normal; }
@@ -78,9 +82,9 @@
   .rating-profile h3 { animation: arrive 200ms ease-out; }
 }
 
-.rating-extra {
+.rating-extra { min-width: 4.5rem; }
+tr:not(:hover) > td.rating-extra {
   background-color: color-mix(in srgb, var(--muted) 32%, transparent);
-  min-width: 4.5rem;
 }
 .rating-grid :not(.rating-extra) + .rating-extra { border-left: 1px solid var(--border); }
 .rating-grid[data-full=true]:not(.hockey-grid) th { white-space: normal; line-height: 1.2; }

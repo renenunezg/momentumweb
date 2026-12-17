@@ -8,6 +8,7 @@ import {
 } from "@/lib/cfb";
 import { keepLastGood } from "@/lib/keep-last-good";
 import { fetchComparisonProjections } from "@/lib/football-comparison.server";
+import { fetchQuarterbacks } from "@/lib/football-quarterbacks.server";
 import { fetchCfbPlayoffForecast } from "@/lib/cfb-playoffs.server";
 import { cfbStandings } from "@/lib/cfb-playoffs";
 import { LastUpdated } from "@/components/last-updated";
@@ -35,14 +36,15 @@ export default async function RatingsPage() {
     fetchCfbPlayoffForecast(),
   ]);
   const forecast = playoffs?.season === season ? playoffs : null;
-  const [units, projections, prior] =
+  const [units, projections, prior, quarterbacks] =
     season != null && week != null
       ? await Promise.all([
           fetchUnitRatings(season, week),
           fetchComparisonProjections("cfb", season, week),
           fetchPriorWeekRatings(season, week),
+          fetchQuarterbacks("cfb", season, week),
         ])
-      : [[], { games: [], unavailable: false }, { week: null, ratings: {} }];
+      : [[], { games: [], unavailable: false }, { week: null, ratings: {} }, null];
   keepLastGood("CFB ratings projections", projections.unavailable);
 
   if (ratings.length === 0) {
@@ -114,7 +116,7 @@ export default async function RatingsPage() {
 
       <CfbRatings
         ratings={ratings}
-        units={units}
+        units={units.map(unit => ({ ...unit, qb: quarterbacks?.get(unit.team_id) }))}
         projections={projections}
         teams={[...teams.values()]}
         prior={prior}

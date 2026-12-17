@@ -16,7 +16,7 @@ import {
 } from "@/components/power-ratings-table";
 import { ToggleGroup } from "@/components/toggle-group";
 import { FootballTeamComparison } from "@/components/football-team-comparison";
-import { FOOTBALL_UNIT_COLUMNS as UNIT_COLUMNS } from "@/lib/football-units";
+import { FOOTBALL_UNIT_COLUMNS as UNIT_COLUMNS, type Quarterback } from "@/lib/football-units";
 import { UnitProfile, UnitRatingsTable } from "@/components/unit-ratings-table";
 import { ViewTabPanel, ViewTabs } from "@/components/view-tabs";
 import { DownloadCardLink } from "@/components/download-card-link";
@@ -71,7 +71,7 @@ export default function CfbRatings({
   standings,
 }: {
   ratings: CfbTeamRating[];
-  units: CfbTeamUnitRating[];
+  units: (CfbTeamUnitRating & { qb?: Quarterback })[];
   projections: ComparisonProjections;
   teams: CfbTeamIdentity[];
   prior: { week: number | null; ratings: Record<number, number> };

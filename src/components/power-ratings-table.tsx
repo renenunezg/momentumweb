@@ -293,7 +293,7 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
                 }
                 revealTeam(event.currentTarget);
               }} className="group/row cursor-pointer border-t border-border first:border-t-0">
-                <TableCell className="sticky left-0 z-10 bg-card py-2 pl-2 whitespace-normal sm:pl-3">
+                <TableCell className="sticky left-0 z-10 bg-inherit py-2 pl-2 whitespace-normal sm:pl-3">
                   <span className="rating-team flex items-center gap-1.5 sm:min-w-[9.5rem] sm:gap-3">
                     <span className="w-6 shrink-0 text-right type-meta tabular-nums text-muted-foreground max-sm:w-5">{rank}</span>
                     <TeamLogo team={logo(row)} name={row.team} className="h-5 w-5 sm:h-6 sm:w-6" />
