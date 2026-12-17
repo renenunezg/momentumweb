@@ -21,6 +21,7 @@ import {
 } from "@/components/schedule-matchup-cell";
 import {
   ScheduleCards,
+  scheduleGameAttributes,
   type ScheduleCardGame,
 } from "@/components/schedule-cards";
 import {
@@ -368,11 +369,7 @@ export default async function SchedulePage() {
                   <TableRow
                     key={g.game_id}
                     hidden={card.hidden}
-                    data-live={card.liveKey}
-                    data-game={g.game_id}
-                    data-away={g.away_team}
-                    data-home={g.home_team}
-                    {...card.data}
+                    {...scheduleGameAttributes(card)}
                   >
                     <KickoffCell start={g.start_date} />
                     <ScheduleMatchupCell away={card.away} home={card.home} />

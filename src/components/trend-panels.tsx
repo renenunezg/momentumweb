@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import {
   LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -13,6 +12,7 @@ import {
 } from "recharts";
 import { chartAxisProps, chartTooltipStyle, useChartTheme } from "@/lib/chart-theme";
 import { ToggleGroup } from "@/components/toggle-group";
+import { TrendLine } from "./trend-line";
 
 // A row per day or month holding sums and counts. Panels name their columns
 // rather than pass accessors, so a server component can render the chart.
@@ -206,17 +206,13 @@ export function TrendPanels({
                       />
                     )}
                     {panel.series.map((series, s) => (
-                      <Line
+                      <TrendLine
                         key={series.name}
-                        type="monotone"
+                        theme={theme}
                         name={series.name}
                         dataKey={`${panel.key}:${s}`}
-                        stroke={theme[series.comparison ? "chart-comparison" : "chart-primary"]}
-                        strokeWidth={series.comparison ? 1.5 : 2}
+                        comparison={series.comparison}
                         dot={period === "month" && !series.comparison ? { r: 2 } : false}
-                        activeDot={{ r: 4 }}
-                        connectNulls={false}
-                        isAnimationActive={false}
                       />
                     ))}
                   </LineChart>

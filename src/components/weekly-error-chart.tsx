@@ -4,10 +4,10 @@ import { useState } from "react";
 import { WeekTarget } from "./week-target";
 import { ReportTools } from "./report-tools";
 import { ToggleGroup } from "./toggle-group";
+import { TrendLine } from "./trend-line";
 import {
   ReferenceLine,
   CartesianGrid,
-  Line,
   LineChart,
   ResponsiveContainer,
   Tooltip,
@@ -160,10 +160,10 @@ export function WeeklyErrorChart({ data, season }: { data: WeeklyErrorPoint[]; s
             {selected && <ReferenceLine x={selected.label} stroke={theme.primary} strokeDasharray="3 3" />}
             {gap && <ReferenceLine y={0} stroke={theme["rule-strong"]} strokeDasharray="4 3" />}
             {!gap && (
-              <Line
-                type="monotoneX"
+              <TrendLine
+                theme={theme}
                 dataKey="market"
-                stroke={theme["chart-comparison"]}
+                comparison
                 strokeWidth={2}
                 strokeDasharray="6 4"
                 dot={({ cx, cy, index }: { cx?: number; cy?: number; index?: number }) => (
@@ -178,19 +178,14 @@ export function WeeklyErrorChart({ data, season }: { data: WeeklyErrorPoint[]; s
                     strokeWidth={1.5}
                   />
                 )}
-                activeDot={{ r: 4 }}
-                isAnimationActive={false}
               />
             )}
-            <Line
-              type="monotoneX"
+            <TrendLine
+              theme={theme}
               dataKey={gap ? "gap" : "model"}
-              stroke={theme["chart-primary"]}
               strokeWidth={3}
               strokeLinecap="round"
               dot={{ r: 3.5, fill: theme.primary, stroke: theme.popover, strokeWidth: 1.5 }}
-              activeDot={{ r: 4 }}
-              isAnimationActive={false}
             />
             <WeekTarget onSelect={(label) => setWeek((current) => (current === label ? "" : String(label)))} />
           </LineChart>

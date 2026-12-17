@@ -3,7 +3,6 @@
 import type { ModelEvaluation } from "@/lib/types";
 import {
   LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -17,6 +16,7 @@ import {
   chartTooltipStyle,
   useChartTheme,
 } from "@/lib/chart-theme";
+import { TrendLine } from "./trend-line";
 
 interface MetricLineChartProps {
   data: ModelEvaluation[];
@@ -65,16 +65,7 @@ export function MetricLineChart({
         {baseline != null && (
           <ReferenceLine y={baseline} stroke={theme["chart-comparison"]} strokeDasharray="6 4" strokeWidth={1} />
         )}
-        <Line
-          type="monotone"
-          dataKey={dataKey as string}
-          name={name}
-          stroke={theme["chart-primary"]}
-          strokeWidth={2}
-          dot={false}
-          activeDot={{ r: 4 }}
-          isAnimationActive={false}
-        />
+        <TrendLine theme={theme} dataKey={dataKey} name={name} />
       </LineChart>
     </ResponsiveContainer>
     </div>

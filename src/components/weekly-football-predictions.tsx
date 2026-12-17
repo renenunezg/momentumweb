@@ -35,7 +35,7 @@ import {
 } from "@/lib/football-live";
 import { useFootballLiveScores } from "@/components/use-football-live-scores";
 import { FootballPickDetails, pickThreshold } from "@/components/football-pick-details";
-import { FootballLiveProbabilityDialog } from "@/components/football-live-probability-dialog";
+import { LiveProbabilityDialog } from "@/components/live-probability-dialog";
 
 const MARKETS = [
   { key: "all", label: "All" },
@@ -327,7 +327,9 @@ function GamePredictions({
           ))}
         </h3>
         {started && (
-          <FootballLiveProbabilityDialog
+          <LiveProbabilityDialog
+            awayLogo={game.away ?? undefined}
+            homeLogo={game.home ?? undefined}
             league={league}
             gameId={String(game.game_id)}
             away={game.away_team}

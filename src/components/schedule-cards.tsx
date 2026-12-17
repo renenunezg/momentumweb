@@ -70,14 +70,25 @@ const ROW =
 const LABEL =
   "fixture-column type-eyebrow text-muted-foreground";
 
+// The live dialog reads the same matchup from either schedule layout.
+export function scheduleGameAttributes(game: ScheduleCardGame) {
+  return {
+    "data-live": game.liveKey,
+    "data-game": game.gameId,
+    "data-away": game.away.name,
+    "data-home": game.home.name,
+    "data-away-logo": game.away.team?.logo_light,
+    "data-away-dark": game.away.team?.logo_dark,
+    "data-home-logo": game.home.team?.logo_light,
+    "data-home-dark": game.home.team?.logo_dark,
+    ...game.data,
+  };
+}
+
 function ScheduleCard({ game }: { game: ScheduleCardGame }) {
   return (
     <article
-      data-live={game.liveKey}
-      data-game={game.gameId}
-      data-away={game.away.name}
-      data-home={game.home.name}
-      {...game.data}
+      {...scheduleGameAttributes(game)}
       hidden={game.hidden}
       className="forward-panel group flex flex-col overflow-hidden text-sm"
     >

@@ -5,7 +5,7 @@ import { Fragment } from "react";
 import { TeamLogo } from "@/components/team-logo";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { GamesTableLayout, GameMatchupHeader } from "@/components/games-table-layout";
-import { NhlLiveProbabilityDialog } from "@/components/nhl-live-probability-dialog";
+import { LiveProbabilityDialog } from "@/components/live-probability-dialog";
 import { cn, formatNumber, formatOdds, formatPct, formatSigned, impliedProbability } from "@/lib/utils";
 import { PROVIDER_NAMES } from "@/lib/nhl-format";
 import type { NhlDecision } from "@/lib/nhl-picks";
@@ -220,7 +220,10 @@ export function NhlGamesTable({ matchups }: { matchups: NhlMatchup[] }) {
                   )}>
                     {live.detail}
                   </span>
-                  <NhlLiveProbabilityDialog
+                  <LiveProbabilityDialog
+                    league="nhl"
+                    awayLogo={matchup.away}
+                    homeLogo={matchup.home}
                     gameId={projection.game_id}
                     away={projection.away_team}
                     home={projection.home_team}

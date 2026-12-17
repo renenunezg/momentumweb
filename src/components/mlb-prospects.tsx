@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useEffectEvent, useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import type { FarmSystemRow, ProspectLeader, ProspectPage, ProspectRow } from "@/lib/mlb-prospects";
 import MlbFarmSystems from "@/components/mlb-farm-systems";
 import {
@@ -332,7 +333,7 @@ function ProspectComparison({ suggestions }: { suggestions: ProspectRow[] }) {
   const status = search == null || found[search] ? null : failedSearch === search ? "failed" : "searching";
 
   return (
-    <>
+    <div className={cn("min-w-0 space-y-3 md:space-y-section", (open || picked.length === 2) && "col-span-full")}>
       <PlayerComparisonPicker
         players={players}
         selected={picked.map((row) => String(row.player_id))}
@@ -350,7 +351,7 @@ function ProspectComparison({ suggestions }: { suggestions: ProspectRow[] }) {
         }}
       />
       {picked.length === 2 && <ProspectHeadToHead rows={[picked[0], picked[1]]} />}
-    </>
+    </div>
   );
 }
 
@@ -474,6 +475,7 @@ export default function MlbProspects({
   top: ProspectRow[];
 }) {
   const [view, setView] = useState<ProspectView>("players");
+  const [showLeaders, setShowLeaders] = useState(false);
   const [filters, setFilters] = useState<ProspectFilters>(DEFAULT_PROSPECT_FILTERS);
   // Every filter set already fetched, so going back to one costs no request.
   const [results, setResults] = useState<Record<string, { rows: ProspectRow[]; total: number }>>(() =>
@@ -595,7 +597,7 @@ export default function MlbProspects({
   };
 
   return (
-    <ViewTabs label="Prospect view" options={PROSPECT_VIEWS} value={view} onValueChange={setView}
+    <ViewTabs className="max-md:space-y-3" label="Prospect view" options={PROSPECT_VIEWS} value={view} onValueChange={setView}
       aside={view === "top" ? (
         <DownloadCardLink href="/mlb/prospects/card/top" filename="mlb-prospects-top-10.png" label="Top 10 PNG" />
       ) : view === "farms" && farms.length > 0 && (
@@ -611,15 +613,23 @@ export default function MlbProspects({
       <ViewTabPanel value="farms" className="min-w-0 space-y-section">
         <MlbFarmSystems rows={farms} onSelectOrg={chooseOrg} />
       </ViewTabPanel>
-      <ViewTabPanel value="players" className="min-w-0 space-y-section">
-        <div className="space-y-2">
-          <p className="type-eyebrow inline-flex items-center gap-1 text-muted-foreground">
-            Most valuable by position <InfoTip text={PROSPECT_TRADE_VALUE_TIP} label="What is trade value?" />
-          </p>
-          <PositionLeaderTabs label="Position" options={leaderOptions} value={filters.search ? null : filters.position} onChange={choosePosition} />
+      <ViewTabPanel value="players" className="min-w-0 space-y-3 md:space-y-section">
+        <div className="grid grid-cols-[auto_1fr] gap-2 md:block md:space-y-section">
+          <button type="button" aria-label="Position leaders" aria-expanded={showLeaders} aria-controls="prospect-leaders"
+            onClick={() => setShowLeaders(!showLeaders)}
+            className="flex min-h-11 items-center justify-between gap-2 rounded-[16px_8px] border bg-card px-3 text-sm font-semibold md:hidden">
+            <span className="first-letter:uppercase"><span className="max-[380px]:hidden">Position </span>leaders</span>
+            <ChevronDown aria-hidden className={cn("size-4 transition-transform", showLeaders && "rotate-180")} />
+          </button>
+          <div id="prospect-leaders" className={cn("col-span-full min-w-0 space-y-2 max-md:order-last", !showLeaders && "max-md:hidden")}>
+            <p className="type-eyebrow inline-flex items-center gap-1 text-muted-foreground">
+              Most valuable by position <InfoTip text={PROSPECT_TRADE_VALUE_TIP} label="What is trade value?" />
+            </p>
+            <PositionLeaderTabs label="Position" options={leaderOptions} value={filters.search ? null : filters.position} onChange={choosePosition} />
+          </div>
+          <ProspectComparison suggestions={rows} />
         </div>
-        <ProspectComparison suggestions={rows} />
-        <ViewTabs label="Prospect role" options={PROSPECT_ROLES} value={role} onValueChange={(next) => update({ role: next, position: null })}
+        <ViewTabs className="max-md:space-y-3" label="Prospect role" options={PROSPECT_ROLES} value={role} onValueChange={(next) => update({ role: next, position: null })}
           aside={
             <DownloadCardLink
               href={`/mlb/prospects/card/${filters.position ? filters.position.toLowerCase() : "top"}`}
@@ -628,7 +638,7 @@ export default function MlbProspects({
             />
           }
         >
-          <ViewTabPanel value={role} className="space-y-section">
+          <ViewTabPanel value={role} className="space-y-2 md:space-y-section">
             <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
               <select aria-label="Organization" value={filters.org ?? ""} onChange={(e) => update({ org: e.target.value || null })} className={SELECT}>
                 <option value="">All organizations</option>
@@ -659,9 +669,9 @@ export default function MlbProspects({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search player"
                 aria-label="Search player"
-                className={cn(SELECT, "col-span-2 w-full sm:w-56")}
+                className={cn(SELECT, "sm:w-56")}
               />
-              <label className="col-span-2 inline-flex min-h-10 items-center gap-2 text-sm md:min-h-8 md:text-xs">
+              <label className="inline-flex min-h-10 items-center gap-2 text-sm max-sm:pl-2 md:min-h-8 md:text-xs">
                 <input type="checkbox" checked={filters.gradedOnly} onChange={(e) => update({ gradedOnly: e.target.checked })} className="size-4" />
                 Graded only
               </label>

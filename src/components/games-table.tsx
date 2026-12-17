@@ -1,7 +1,7 @@
 import { GameForecasts } from "./matchup";
 import { Fragment } from "react";
 import { MlbBaseOutState } from "@/components/mlb-base-out-state";
-import { MlbLiveProbabilityDialog } from "@/components/mlb-live-probability-dialog";
+import { LiveProbabilityDialog } from "@/components/live-probability-dialog";
 import { cn, formatNumber, formatOdds, formatPct } from "@/lib/utils";
 import type { GameMatchup, ModelOutput } from "@/lib/types";
 import { gameStatus } from "@/lib/game-status";
@@ -142,7 +142,7 @@ export function GamesTable({ matchups }: { matchups: GameMatchup[] }) {
                     </span>
                   )}
                   {(status.isLive || status.isFinal) && (
-                    <MlbLiveProbabilityDialog gamePk={matchup.game_pk} away={matchup.away_team} home={matchup.home_team} />
+                    <LiveProbabilityDialog league="mlb" gameId={matchup.game_pk} away={matchup.away_team} home={matchup.home_team} />
                   )}
                   {status.lineupsPending && (
                     <span className="type-eyebrow text-muted-foreground">Lineups pending</span>

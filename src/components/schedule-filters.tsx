@@ -3,9 +3,9 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import {
-  FootballLiveProbabilityPanel,
-  type LiveProbabilityGame,
-} from "@/components/football-live-probability-dialog";
+  LiveProbabilityPanel,
+  type ProbabilityMatchup,
+} from "@/components/live-probability-dialog";
 import { ToggleGroup } from "@/components/toggle-group";
 import { useVisitorKickoffs } from "@/components/use-visitor-timezone";
 import { useLiveScoreRows } from "@/components/use-football-live-scores";
@@ -55,16 +55,20 @@ export function ScheduleFilters<K extends string>({
   const clock = useVisitorKickoffs(container, children);
   useLiveScoreRows(container, league, children);
   // The game outlives `open` so the dialog keeps its title while it closes.
-  const [probability, setProbability] = useState<LiveProbabilityGame | null>(null);
+  const [probability, setProbability] = useState<(ProbabilityMatchup & { gameId: string }) | null>(null);
   const [open, setOpen] = useState(false);
 
   function openProbability(event: MouseEvent<HTMLDivElement>) {
     const row = (event.target as HTMLElement)
       .closest("[data-live-block], [data-live-probability]")
       ?.closest<HTMLElement>("[data-game]");
-    const { game, away, home } = row?.dataset ?? {};
+    const { game, away, home, awayLogo, awayDark, homeLogo, homeDark } = row?.dataset ?? {};
     if (!game || !away || !home) return;
-    setProbability({ gameId: game, away, home });
+    setProbability({
+      gameId: game, away, home,
+      awayLogo: { logo_light: awayLogo ?? null, logo_dark: awayDark ?? null },
+      homeLogo: { logo_light: homeLogo ?? null, logo_dark: homeDark ?? null },
+    });
     setOpen(true);
   }
 
@@ -136,7 +140,7 @@ export function ScheduleFilters<K extends string>({
 
       <Dialog open={open} onOpenChange={setOpen}>
         {open && probability && (
-          <FootballLiveProbabilityPanel league={league} {...probability} />
+          <LiveProbabilityPanel league={league} {...probability} />
         )}
       </Dialog>
 

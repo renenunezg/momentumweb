@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { formatPct } from "@/lib/utils";
 import {
   LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -14,6 +13,7 @@ import {
 } from "recharts";
 import { chartAxisProps, chartTooltipStyle, useChartTheme } from "@/lib/chart-theme";
 import { ToggleGroup } from "@/components/toggle-group";
+import { TrendLine } from "./trend-line";
 
 // A row per day with count columns. Series name their columns rather than
 // pass accessors, so a server component can render the chart.
@@ -169,16 +169,7 @@ export function AccuracyChart<Row extends DailyRow>({
                     {cutover && showCutover && (
                       <ReferenceLine x={cutover.date} stroke={theme.border} strokeWidth={1} />
                     )}
-                    <Line
-                      type="monotone"
-                      dataKey={one.key}
-                      stroke={theme["chart-primary"]}
-                      strokeWidth={2}
-                      dot={false}
-                      activeDot={{ r: 4 }}
-                      connectNulls={false}
-                      isAnimationActive={false}
-                    />
+                    <TrendLine theme={theme} dataKey={one.key} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
