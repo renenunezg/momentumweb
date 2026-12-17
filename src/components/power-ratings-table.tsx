@@ -86,6 +86,7 @@ export function LimitedDataBadge({ note, className }: { note: string; className?
 // power rating, so the index is the rank within the slice shown.
 export function PowerRatingsTable<T extends PowerRatingRow>({
   rows,
+  cardPageSize = Math.max(1, rows.length),
   heatmapRows,
   rowKey,
   logo,
@@ -105,6 +106,7 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
   standing,
 }: {
   rows: T[];
+  cardPageSize?: number;
   heatmapRows: T[];
   rowKey: (row: T) => string | number;
   logo: (row: T) => TeamLogoSource | undefined;
@@ -193,11 +195,10 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
       return key === "power_rating" || key === "offense_points" || key === "defense_points" ? row[key] : null;
     }, sort.direction));
   }, [matches, sort.key, sort.direction, change, market, gapColumn, extraColumns]);
-  const pageSize = 10;
-  const pages = Math.ceil(ordered.length / pageSize);
+  const pages = Math.ceil(ordered.length / cardPageSize);
   const current = Math.max(0, Math.min(page, pages - 1));
   const table = useRatingMotion(ordered, current, full);
-  const visible = full ? ordered : ordered.slice(current * pageSize, (current + 1) * pageSize);
+  const visible = full || pages <= 1 ? ordered : ordered.slice(current * cardPageSize, (current + 1) * cardPageSize);
   const focus = full ? undefined : visible.find(({ row }) => rowKey(row) === selected) ?? visible[0];
   const movement = focus && change?.value(focus.row);
   const scales = useMemo(() => {
@@ -292,7 +293,7 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
               <TableRow key={rowKey(row)} data-team={rowKey(row)} data-selected={focus?.row === row} onClick={event => {
                 select(rowKey(row));
                 if (full) {
-                  setPage(Math.floor(index / pageSize));
+                  setPage(Math.floor(index / cardPageSize));
                   setFull(false);
                 }
                 revealTeam(event.currentTarget);

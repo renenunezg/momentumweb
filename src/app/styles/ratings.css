@@ -4,6 +4,7 @@
 .rating-grid td button { cursor: pointer; }
 .rating-grid td button:hover { text-decoration: underline; }
 .hockey-grid[data-full=false] :is(th,td):last-child { display: none; }
+.hockey-grid[data-full=false] td:nth-child(n+3) { text-align: center; }
 .hockey-grid table { --table-cell-x: .19rem; }
 .hockey-grid[data-full=true] :is(th,td):nth-child(2) {
   position: sticky;
@@ -11,12 +12,41 @@
   z-index: 1;
   background: var(--card);
 }
-@media (max-width: 69rem) {
-  .hockey-grid[data-full=false] [data-stat$="_xgf"], .hockey-grid[data-full=false] [data-stat$="_xga"] { display: none; }
-}
+.hockey-grid[data-full=false] th { white-space: normal; }
 @media (min-width: 69rem) {
   .hockey-grid th { white-space: normal; }
   .hockey-grid td { font-size: .8rem; }
+}
+@container standings (width < 43rem) {
+  /* Reserve rank and team, then divide the remaining space evenly across stats. */
+  .hockey-grid[data-full=false] table { table-layout: fixed; --table-cell-x: .09375rem; }
+  .hockey-grid[data-full=false] .hockey-name,
+  .hockey-grid[data-full=false] .header-full { display: none; }
+  .hockey-grid[data-full=false] .header-short,
+  .hockey-grid[data-full=false] .hockey-abbr { display: inline; }
+  .hockey-grid[data-full=false] th { width: auto; vertical-align: bottom; }
+  .hockey-grid[data-full=false] th:first-child {
+    width: 1.75rem;
+    padding-inline-start: .375rem;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .hockey-grid[data-full=false] th.hockey-team { width: 3.75rem; text-align: center; vertical-align: middle; }
+  .hockey-grid[data-full=false] td.hockey-team { white-space: normal; }
+  .hockey-grid[data-full=false] td.hockey-team > .flex { justify-content: center; }
+  .hockey-grid[data-full=false] .rating-value { width: 100%; min-width: 0; padding-inline: 0; }
+}
+@container standings (width < 30rem) {
+  .hockey-grid[data-full=false] td:nth-last-child(2) svg { display: none; }
+}
+@container standings (width < 24rem) {
+  .hockey-grid[data-full=false] td:nth-child(n+3) { font-size: .6875rem; }
+  .hockey-grid[data-full=false] th { font-size: .625rem; letter-spacing: normal; }
+}
+@container standings (width < 21rem) {
+  .hockey-grid[data-full=false] .hockey-logo { display: none; }
+  .hockey-grid[data-full=false] th.hockey-team { width: 2.25rem; }
+  .hockey-grid[data-full=false] table { --table-cell-x: .0625rem; }
 }
 @media (max-width: 23rem) {
   .rating-grid[data-full=false]:not(.hockey-grid) :is(th,td):last-child { display: none; }

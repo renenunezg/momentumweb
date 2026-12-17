@@ -53,6 +53,7 @@ export function NhlRatingsTable({
   const showChange = previous.asOf != null;
   const columns = NHL_RATING_COLUMNS.map((column) => ({
     ...column,
+    digits: full ? column.digits : 2,
     heatmap: ratingHeatmap(ratings.map((row) => row[column.key]), { lowerIsBetter: column.lowerIsBetter }),
   }));
   return (
@@ -73,7 +74,7 @@ export function NhlRatingsTable({
         <TableHeader>
           <TableRow>
             <TableHead className="w-10 text-right max-sm:w-auto">Rk</TableHead>
-            <TableHead>Team</TableHead>
+            <TableHead className="hockey-team">Team</TableHead>
             {columns.map((column) => (
               <RatingSortHead key={column.key} stat={column.key} className={cn("text-right max-sm:whitespace-normal max-sm:align-bottom", EVEN_COLUMN_HEAD)}
                 label={column.label} short={column.short} tip={column.tip}
@@ -94,13 +95,13 @@ export function NhlRatingsTable({
           {ordered.map(({ row: r, rank }) => (
             <TableRow key={r.team_abbr} data-selected={focus?.row === r} className="cursor-pointer" onClick={event => { select(r.team_abbr); setFull(false); revealTeam(event.currentTarget); }}>
               <TableCell className={`${num} text-muted-foreground`}>{rank}</TableCell>
-              <TableCell className="whitespace-nowrap">
+              <TableCell className="hockey-team whitespace-nowrap">
                 <span className="flex items-center gap-1.5 sm:gap-2">
-                  <TeamLogo team={teams.get(r.team_abbr)} name={r.team} />
+                  <TeamLogo team={teams.get(r.team_abbr)} name={r.team} className="hockey-logo" />
                   <span className="font-medium">
                     <button type="button" aria-pressed={full ? undefined : focus?.row === r}>
-                    <span className="sm:hidden">{r.team_abbr}</span>
-                    <span className="max-sm:hidden">{r.team}</span>
+                    <span className="hockey-abbr sm:hidden">{r.team_abbr}</span>
+                    <span className="hockey-name max-sm:hidden">{r.team}</span>
                     </button>
                     {r.insufficient_window && (
                       <LimitedDataBadge
@@ -140,7 +141,7 @@ export function NhlRatingsTable({
       {focus && <RatingFocus key={focus.row.team_abbr} team={focus.row.team} rank={focus.rank}
         logo={teams.get(focus.row.team_abbr)}
         extras={[{ label: "Home / road games", text: `${focus.row.window_games_home} / ${focus.row.window_games_away}` }]}
-        metrics={[{ label:"Rating", value:focus.row.rating, digits:3 },
+        metrics={[{ label:"Rating", value:focus.row.rating, digits:2 },
           ...(showChange ? [{label:"Change", value:change(focus.row), digits:2, movement:true}] : []),
           ...columns.filter(col=>col.key!=="rating").map(col => ({ label: col.label, digits: col.digits, value: focus.row[col.key],
             percentile: standingPercent(ratings, r => r[col.key], focus.row, col.lowerIsBetter) }))]}

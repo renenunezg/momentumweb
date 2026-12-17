@@ -22,6 +22,8 @@ import { ViewTabPanel, ViewTabs } from "@/components/view-tabs";
 import { DownloadCardLink } from "@/components/download-card-link";
 import { slug } from "@/lib/utils";
 
+const TOP_25 = 25;
+
 const VIEWS = [
   { key: "top25", label: "Top 25" },
   { key: "fbs", label: "FBS" },
@@ -114,7 +116,7 @@ export default function CfbRatings({
       return ratings.filter((r) => r.classification === view);
     // Top 25 ranks across all of D1; today that is every FBS team, but an FCS
     // team good enough to crack it should show up rather than be filtered out.
-    return ratings.slice(0, 25);
+    return ratings.slice(0, TOP_25);
   }, [ratings, view]);
 
   function select(next: View) {
@@ -188,6 +190,7 @@ export default function CfbRatings({
           <PowerRatingsTable
             compareParam="class"
             rows={visible}
+            cardPageSize={TOP_25}
             heatmapRows={ratings}
             searchRows={view === "top25" ? ratings : undefined}
             searchScope={view === "top25" ? "Search includes all D1 teams" : undefined}
