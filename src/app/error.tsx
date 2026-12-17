@@ -12,8 +12,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
         Something went wrong
       </PageTitle>
       <p className="text-sm text-muted-foreground leading-relaxed">
-        The page could not load its data. The models are still running, and the
-        site could not read their output.
+        The page could not load its data. Please try again in a moment.
       </p>
       <button
         type="button"
@@ -22,7 +21,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
           router.refresh();
           reset();
         })}
-        className="type-eyebrow self-start rounded-md border border-border px-3 py-1.5 transition-colors hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="type-eyebrow self-start rounded-full border border-border px-3 py-1.5 transition-colors hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         Try again
       </button>

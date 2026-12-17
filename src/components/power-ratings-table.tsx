@@ -1,16 +1,19 @@
 "use client";
 
+import { RatingFocus, RatingView, revealTeam, useRatingMotion } from "./rating-focus";
+import { ToggleGroup } from "./toggle-group";
+import { Pager } from "./pager";
 import { formatSiteTimestamp } from "@/lib/site-time";
 
 import { useMemo, useState, type ReactNode } from "react";
 import { ratingHeatmap, sharedExtent } from "@/lib/rating-heatmap";
 import { RatingsHeatmapLegend } from "@/components/ratings-heatmap-legend";
 import { EVEN_COLUMN_HEAD, HeatValue, evenColumns } from "@/components/heat-value";
-import { HeaderTip } from "@/components/info-tip";
-import { SignedBar } from "@/components/signed-bar";
+import { byRating, RatingSortHead, useRatingSort } from "./rating-sort";
+import { RatingMovement } from "./rating-movement";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { RatingsSearch, useRatingsSearch } from "@/components/ratings-search";
-import { cn, formatNumber } from "@/lib/utils";
+import { cn, formatNumber, formatSigned } from "@/lib/utils";
 import { TeamLogo, type TeamLogoSource } from "@/components/team-logo";
 import {
   Table,
@@ -22,9 +25,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+const pointMetrics = [
+  { key: "offense_points", label: "Offense" },
+  { key: "defense_points", label: "Defense" },
+] as const;
+
 export interface PowerRatingRow {
   team: string;
   power_rating: number;
+  market_rating?: number | null;
+  market_rating_games?: number | null;
   offense_points: number | null;
   defense_points: number | null;
   power_rating_sd: number | null;
@@ -38,7 +48,7 @@ export interface RatingChange<T> {
   value: (row: T) => number | null | undefined;
 }
 
-// A signed points gap against the market, in the table's last column.
+// A signed points gap against the market.
 export interface RatingGap<T> {
   label: string;
   title: string;
@@ -79,6 +89,7 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
   heatmapRows,
   rowKey,
   logo,
+  compareParam,
   shortName,
   ratingTip,
   caption,
@@ -97,6 +108,7 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
   heatmapRows: T[];
   rowKey: (row: T) => string | number;
   logo: (row: T) => TeamLogoSource | undefined;
+  compareParam: "class" | "view";
   shortName?: (row: T) => string;
   // What the rating column means in this sport, shown when its header is tapped.
   ratingTip: string;
@@ -115,6 +127,18 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
 }) {
   const [detail, setDetail] = useState<T | null>(null);
   const { query, setQuery, matches, total } = useRatingsSearch(rows, searchRows);
+  type SortKey = "previous" | "power_rating_sd" | "marketSD" | "lines" | "power_rating" | "offense_points" | "defense_points" | "market" | "change" | "gap";
+  const sort = useRatingSort<SortKey>("power_rating");
+  function sortBy(key: SortKey) {
+    sort.select(key);
+    setPage(0);
+  }
+  function sortProps(key: SortKey) {
+    return { direction: sort.key === key ? sort.direction : undefined, onSort: () => sortBy(key) };
+  }
+  const [page, setPage] = useState(0);
+  const [full, setFull] = useState(false);
+  const [selected, select] = useState<string | number>();
   const gapColumn = useMemo<RatingGap<T> | undefined>(
     () => gap ?? (market && {
       label: "Model − market",
@@ -126,6 +150,56 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
     }),
     [gap, market],
   );
+  const extraColumns = useMemo(() => {
+    const columns: { key: SortKey; label: string; short: string; tip: string;
+      value: (row: T) => number | null | undefined; digits?: number }[] = [];
+    if (change) columns.push({
+      key: "previous", label: "Previous", short: "Prev", tip: "Published rating before the change shown in this row.",
+      value: row => {
+        const delta = change.value(row);
+        return delta == null ? null : row.power_rating - delta;
+      },
+    });
+    if (!market) columns.push({
+      key: "market", label: "Market", short: "Mkt", tip: "Team strength implied by earlier closing spreads, in points.",
+      value: row => row.market_rating,
+    });
+    columns.push({
+      key: "power_rating_sd", label: "Model SD", short: "Mdl SD",
+      tip: "One standard deviation of estimated team strength in points. Lower values mean less uncertainty.",
+      value: row => row.power_rating_sd,
+    });
+    if (market) columns.push({
+      key: "marketSD", label: "Market SD", short: "Mkt SD",
+      tip: "Uncertainty in market strength in points, conditional on the fitted model and its prior.",
+      value: row => market(row).sd,
+    });
+    columns.push({
+      key: "lines", label: "Closing lines", short: "Lines", digits: 0,
+      tip: "Earlier games with a closing line used in the market rating.",
+      value: row => market ? market(row).games : row.market_rating_games,
+    });
+    return columns.filter(column => heatmapRows.some(row => column.value(row) != null));
+  }, [change, market, heatmapRows]);
+  const ordered = useMemo(() => {
+    const key = sort.key;
+    if (key === "power_rating" && sort.direction === "descending") return matches;
+    const extra = extraColumns.find(column => column.key === key);
+    if (extra) return [...matches].sort(byRating(({ row }) => extra.value(row), sort.direction));
+    return [...matches].sort(byRating(({ row }) => {
+      if (key === "market") return market?.(row).rating;
+      if (key === "change") return change?.value(row);
+      if (key === "gap") return gapColumn?.value(row);
+      return key === "power_rating" || key === "offense_points" || key === "defense_points" ? row[key] : null;
+    }, sort.direction));
+  }, [matches, sort.key, sort.direction, change, market, gapColumn, extraColumns]);
+  const pageSize = 10;
+  const pages = Math.ceil(ordered.length / pageSize);
+  const current = Math.max(0, Math.min(page, pages - 1));
+  const table = useRatingMotion(ordered, current, full);
+  const visible = full ? ordered : ordered.slice(current * pageSize, (current + 1) * pageSize);
+  const focus = full ? undefined : visible.find(({ row }) => rowKey(row) === selected) ?? visible[0];
+  const movement = focus && change?.value(focus.row);
   const scales = useMemo(() => {
     const model = heatmapRows.map((r) => r.power_rating);
     const marketValues = heatmapRows.map((r) => market?.(r).rating);
@@ -134,32 +208,27 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
     const extent = sharedExtent([model, marketValues], 0.85);
     const heat = (values: (number | null | undefined)[]) => ratingHeatmap(values, { center: 0, extent });
     return {
+      points: Math.max(10, 5 * Math.ceil(Math.max(...heatmapRows.flatMap(r => pointMetrics.map(m => Math.abs(r[m.key] ?? 0)))) / 5)),
       model: heat(model),
       market: heat(marketValues),
       offense: heat(heatmapRows.map((r) => r.offense_points)),
       defense: heat(heatmapRows.map((r) => r.defense_points)),
-      change: change ? sharedExtent([heatmapRows.map(change.value)], 0.95) : 0,
-      gap: gapColumn ? sharedExtent([heatmapRows.map(gapColumn.value)], 0.95) : 0,
     };
-  }, [heatmapRows, market, gapColumn, change]);
+  }, [heatmapRows, market]);
   // A badge on every row singles out nobody: whole tiers (all of FCS today)
   // run on reduced inputs, so say it once above the table instead.
   const allLimited = rows.length > 0 && rows.every(limited.isLimited);
-  // Abbreviated team names leave a phone room for the weekly change bar, which
-  // then takes the spare width while the rating fills keep one fixed size.
-  // Full school names leave none, so there the data columns split it evenly.
-  const changeBar = change != null && shortName != null;
-  const even = changeBar ? undefined : EVEN_COLUMN_HEAD;
-  const fill = changeBar ? "max-sm:w-10" : undefined;
-  const value = cn("text-center", even);
-  const dataColumns = 3 + (market ? 1 : 0) + (change ? 1 : 0) + (gapColumn ? 1 : 0);
+  const value = cn("text-center", EVEN_COLUMN_HEAD);
+  const details = full ? extraColumns : [];
+  const hiddenSort = !full && extraColumns.find(column => column.key === sort.key);
+  const dataColumns = details.length + 3 + (market ? 1 : 0) + (change ? 1 : 0) + (gapColumn ? 1 : 0);
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <RatingsSearch
           query={query}
-          onChange={setQuery}
+          onChange={value => { setQuery(value); setPage(0); }}
           shown={matches.length}
           total={total}
           scope={searchScope}
@@ -167,14 +236,27 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
         <RatingsHeatmapLegend centered />
       </div>
       {allLimited && <p className="type-meta text-accent-amber">{limited.allNote}</p>}
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        {/* Phones without the change bar: the data columns split 62% of the width
-            evenly, leaving full school names enough to stay on one line on a
-            large phone. */}
-        <Table
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ToggleGroup label="Sort ratings" variant="pill" value={sort.key} onChange={sortBy}
+          options={[{ key: "power_rating", label: "Overall" }, { key: "offense_points", label: "Offense" }, { key: "defense_points", label: "Defense" }]} />
+        <RatingView full={full} onChange={setFull} />
+        {!full && <Pager page={current} totalPages={pages} onPage={setPage} />}
+      </div>
+      {hiddenSort && (
+        <p className="type-meta text-muted-foreground">Sorted by {hiddenSort.label}, {sort.direction}.</p>
+      )}
+      {full && details.length > 0 && (
+        <p className="type-meta text-muted-foreground">
+          {details.some(column => column.key === "power_rating_sd") && "SD measures uncertainty in team strength, in points. "}
+          <span className="md:hidden">Swipe across for more stats.</span>
+        </p>
+      )}
+      <div className="rating-grid" data-full={full}>
+      <div className="forward-panel overflow-hidden">
+        <Table ref={table}
           density="compact"
           className="type-label max-sm:[--table-cell-x:0.125rem] max-sm:[&_td]:text-xs"
-          style={changeBar ? undefined : evenColumns(dataColumns, 62)}
+          style={evenColumns(dataColumns, shortName ? 70 : 62)}
         >
           <TableCaption className="sr-only">
             {query.trim() && searchRows ? "Team search power ratings" : caption}
@@ -186,51 +268,49 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
                 <span className="ml-1.5 sm:ml-3">Team</span>
               </TableHead>
               {overallRank && (
-                <TableHead className="hidden text-right sm:table-cell">
+                <TableHead className={cn("text-right", !full && "hidden sm:table-cell")}>
                   {overallRank.label}
                 </TableHead>
               )}
-              <TableHead className={value}>
-                {market ? (
-                  <HeaderTip full="Model" short="Mdl" tip={`${ratingTip} Tap a rating for its uncertainty and source.`} />
-                ) : (
-                  <HeaderTip full="Rating" short="Rtg" tip={ratingTip} />
-                )}
-              </TableHead>
-              {market && (
-                <TableHead className={value}>
-                  <HeaderTip full="Market" short="Mkt" tip={MARKET_TIP} />
-                </TableHead>
-              )}
-              <TableHead className={value}><HeaderTip full="Offense" short="Off" tip={OFFENSE_TIP} /></TableHead>
-              <TableHead className={value}><HeaderTip full="Defense" short="Def" tip={DEFENSE_TIP} /></TableHead>
-              {change && (
-                <TableHead className={cn("text-right", changeBar && "max-sm:w-[30%] max-sm:text-center", even)}>
-                  <HeaderTip full={change.short} short="Chg" tip={`${change.label}.`} />
-                </TableHead>
-              )}
-              {gapColumn && (
-                <TableHead className={cn("pr-2 text-right sm:pr-3", even)}>
-                  <HeaderTip full={gapColumn.label} short="Gap" tip={gapColumn.title} />
-                </TableHead>
-              )}
+              <RatingSortHead {...sortProps("power_rating")} className={value}
+                label={market ? "Model" : "Rating"} short={market ? "Mdl" : "Rtg"}
+                tip={market ? `${ratingTip} Tap a rating for its uncertainty and source.` : ratingTip} />
+              {market && <RatingSortHead {...sortProps("market")} className={value} label="Market" short="Mkt" tip={MARKET_TIP} />}
+              <RatingSortHead {...sortProps("offense_points")} className={value} label="Offense" short="Off" tip={OFFENSE_TIP} />
+              <RatingSortHead {...sortProps("defense_points")} className={value} label="Defense" short="Def" tip={DEFENSE_TIP} />
+              {change && <RatingSortHead {...sortProps("change")} className={value} label={change.short} short="Chg" tip={change.label} />}
+              {gapColumn && <RatingSortHead {...sortProps("gap")} className={cn("pr-2 text-center sm:pr-3", EVEN_COLUMN_HEAD)}
+                label={gapColumn.label} short="Gap" tip={gapColumn.title} />}
+              {details.map(column => (
+                <RatingSortHead key={column.key} {...sortProps(column.key)} className="rating-extra text-center"
+                  label={column.label} short={column.short} tip={column.tip} />
+              ))}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {matches.map(({ row, rank }) => (
-              <TableRow key={rowKey(row)} className="group/row border-t border-border first:border-t-0">
+            {visible.map(({ row, rank }, index) => (
+              <TableRow key={rowKey(row)} data-team={rowKey(row)} data-selected={focus?.row === row} onClick={event => {
+                select(rowKey(row));
+                if (full) {
+                  setPage(Math.floor(index / pageSize));
+                  setFull(false);
+                }
+                revealTeam(event.currentTarget);
+              }} className="group/row cursor-pointer border-t border-border first:border-t-0">
                 <TableCell className="sticky left-0 z-10 bg-card py-2 pl-2 whitespace-normal sm:pl-3">
-                  <span className="flex items-center gap-1.5 sm:min-w-[9.5rem] sm:gap-3">
+                  <span className="rating-team flex items-center gap-1.5 sm:min-w-[9.5rem] sm:gap-3">
                     <span className="w-6 shrink-0 text-right type-meta tabular-nums text-muted-foreground max-sm:w-5">{rank}</span>
                     <TeamLogo team={logo(row)} name={row.team} className="h-5 w-5 sm:h-6 sm:w-6" />
                     <span className="min-w-0">
                       <span className="block font-semibold leading-tight max-sm:hyphens-auto">
+                        <button type="button" aria-pressed={full ? undefined : focus?.row === row} className="text-left">
                         {shortName ? (
                           <>
                             <span className="sm:hidden">{shortName(row)}</span>
                             <span className="max-sm:hidden">{row.team}</span>
                           </>
                         ) : row.team}
+                        </button>
                         {tag?.(row)}
                         {!allLimited && limited.isLimited(row) && (
                           <LimitedDataBadge
@@ -247,12 +327,12 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
                   </span>
                 </TableCell>
                 {overallRank && (
-                  <TableCell className="hidden text-right tabular-nums text-muted-foreground sm:table-cell">
+                  <TableCell className={cn("text-right tabular-nums text-muted-foreground", !full && "hidden sm:table-cell")}>
                     {overallRank.value(row)}
                   </TableCell>
                 )}
                 <TableCell className={value}>
-                  <HeatValue compact style={scales.model(row.power_rating)} className={cn("font-semibold", fill)}>
+                  <HeatValue compact style={scales.model(row.power_rating)} className="font-semibold">
                     {market ? (
                       <RatingButton team={row.team} label="Model" value={row.power_rating} onClick={() => setDetail(row)} />
                     ) : formatNumber(row.power_rating)}
@@ -260,31 +340,55 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
                 </TableCell>
                 {market && (
                   <TableCell className={value}>
-                    <HeatValue compact style={scales.market(market(row).rating)} className={fill}>
+                    <HeatValue compact style={scales.market(market(row).rating)}>
                       <RatingButton team={row.team} label="Market" value={market(row).rating} onClick={() => setDetail(row)} />
                     </HeatValue>
                   </TableCell>
                 )}
                 <TableCell className={value}>
-                  <HeatValue compact style={scales.offense(row.offense_points)} className={fill}>{formatNumber(row.offense_points)}</HeatValue>
+                  <HeatValue compact style={scales.offense(row.offense_points)}>{formatNumber(row.offense_points)}</HeatValue>
                 </TableCell>
                 <TableCell className={value}>
-                  <HeatValue compact style={scales.defense(row.defense_points)} className={fill}>{formatNumber(row.defense_points)}</HeatValue>
+                  <HeatValue compact style={scales.defense(row.defense_points)}>{formatNumber(row.defense_points)}</HeatValue>
                 </TableCell>
                 {change && (
-                  <TableCell className={cn("text-right", changeBar && "max-sm:pl-2.5")}>
-                    <SignedBar value={change.value(row)} extent={scales.change} tone="semantic" compact={changeBar ? "fill" : "text"} />
+                  <TableCell className="text-center">
+                    <RatingMovement value={change.value(row)} />
                   </TableCell>
                 )}
                 {gapColumn && (
-                  <TableCell className="pr-2 text-right sm:pr-3">
-                    <SignedBar value={gapColumn.value(row)} extent={scales.gap} tone="neutral" compact="text" />
+                  <TableCell className="pr-2 text-center tabular-nums sm:pr-3">
+                    {formatSigned(gapColumn.value(row))}
                   </TableCell>
                 )}
+                {details.map(column => (
+                  <TableCell key={column.key} className="rating-extra text-center">
+                    {formatNumber(column.value(row), column.digits ?? 1)}
+                  </TableCell>
+                ))}
               </TableRow>
             ))}
           </TableBody>
         </Table>
+      </div>
+      {focus && <RatingFocus key={rowKey(focus.row)} team={focus.row.team} rank={focus.rank} logo={logo(focus.row)}
+        context={[group?.value(focus.row),standing?.(focus.row)].filter(Boolean).join(" · ")}
+        metrics={[
+          { label: "Rating", value: focus.row.power_rating },
+          ...(market || focus.row.market_rating != null ? [{ label: "Market", value: market ? market(focus.row).rating : focus.row.market_rating }] : []),
+          ...(change ? [{ label: change.short, value: movement, movement: true }] : []),
+        ]}
+        breakdown={pointMetrics.map(({ key, label }) => {
+          const value = focus.row[key];
+          return { label, value, extent: scales.points, rank: 1 + heatmapRows.filter(r => (r[key] ?? -Infinity) > (value ?? 0)).length };
+        })}
+        extras={[
+          ...(change ? [{ label: "Previous rating", text: formatNumber(movement == null ? null : focus.row.power_rating - movement) }] : []),
+          ...(gapColumn ? [{ label: gapColumn.label, text: formatSigned(gapColumn.value(focus.row)) }] : []),
+          ...(focus.row.power_rating_sd == null ? [] : [{ label: "Uncertainty · 1 SD", text: "±"+formatNumber(focus.row.power_rating_sd) }]),
+        ]}
+        compare={`?${compareParam}=compare&team=${encodeURIComponent(rowKey(focus.row))}`}
+        note={`Offense and defense ranks cover ${heatmapRows.length} teams.`} />}
       </div>
       {market && (
         <Dialog open={detail !== null} onOpenChange={(open) => { if (!open) setDetail(null); }}>
@@ -328,7 +432,7 @@ function RatingButton({ team, label, value, onClick }: {
       type="button"
       aria-label={`${team}: ${label} ${formatNumber(value)}. Rating details`}
       aria-haspopup="dialog"
-      onClick={onClick}
+      onClick={event => { event.stopPropagation(); onClick(); }}
       className="cursor-pointer rounded-sm underline decoration-dotted decoration-current/40 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring"
     >
       {formatNumber(value)}

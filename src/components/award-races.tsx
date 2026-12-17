@@ -72,17 +72,17 @@ function Candidate({ row, portraits }: { row: AwardCandidate; portraits: AwardPo
 // names the favorite's team where MLB names his league.
 export function AwardFavorites({ races, portraits = MLB_PORTRAITS, className }: { races: { id: string; title: string; rows: AwardCandidate[] }[]; portraits?: AwardPortraits; className?: string }) {
   return (
-    <div className={cn("grid gap-x-6 gap-y-6 border-y border-rule-strong py-5 sm:grid-cols-2 lg:grid-cols-4", className)}>
+    <div className={cn("forward-panel grid gap-px overflow-hidden bg-border sm:grid-cols-2 lg:grid-cols-4", className)}>
       {races.map(({ id, title, rows }) => (
-        <a key={id} href={`#${id}`} className="group min-w-0 space-y-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <a key={id} href={`#${id}`} className="group min-w-0 space-y-2 bg-card p-3 hover:bg-muted focus-visible:-outline-offset-2">
           <p className="type-eyebrow text-muted-foreground group-hover:text-foreground">{title}</p>
           {rows.map((row) => (
             <div key={row.player_id} className="flex items-center gap-3">
-              <Headshot row={row} portraits={portraits} className="h-16 w-16" />
-              <div className="min-w-0">
+              <Headshot row={row} portraits={portraits} className="size-12 sm:size-16" />
+              <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-x-2 sm:block">
                 <div className="type-meta text-muted-foreground">{row.league ?? row.team}</div>
                 <div className="font-medium leading-tight">{row.player_name}</div>
-                <div className="type-subsection tabular-nums">{chance(row.win_probability)}</div>
+                <div className="type-subsection col-start-2 row-span-2 row-start-1 text-primary tabular-nums">{chance(row.win_probability)}</div>
               </div>
             </div>
           ))}
@@ -111,8 +111,8 @@ export function AwardTrackRecord({ rows, comparison = "Single-stat leader" }: { 
           <li key={label} className="grid grid-cols-[7.5rem_1fr_6rem] items-center gap-x-3 sm:grid-cols-[11rem_1fr_11rem]">
             <span className="type-label">{label}</span>
             <span aria-hidden="true" className="space-y-1">
-              <span className="block h-2.5 rounded-sm bg-chart-primary" style={{ width: `${(fit.hits / fit.races) * 100}%` }} />
-              <span className="block h-2.5 rounded-sm bg-chart-comparison" style={{ width: `${(fit.baseline_hits / fit.races) * 100}%` }} />
+              <span className="measure-fill block h-2.5 rounded-full bg-chart-primary" style={{ width: `${(fit.hits / fit.races) * 100}%` }} />
+              <span className="measure-fill block h-2.5 rounded-full bg-chart-comparison" style={{ width: `${(fit.baseline_hits / fit.races) * 100}%` }} />
             </span>
             <span className="type-meta tabular-nums text-muted-foreground">
               <span className="block text-foreground">{fit.hits} of {fit.races}</span>
@@ -131,7 +131,7 @@ function VoteStrip({ rows, label, value }: { rows: AwardCandidate[]; label: stri
   return (
     <div className="space-y-1">
       <div className="type-meta text-muted-foreground">{label}</div>
-      <div aria-hidden="true" className="flex h-3 gap-px overflow-hidden rounded-sm bg-muted">
+      <div aria-hidden="true" className="measure-fill flex h-3 gap-px overflow-hidden rounded-full bg-muted">
         {named.map((row, index) => (
           <span key={row.player_id} className={SERIES[index]} style={{ width: `${(value(row) / Math.max(total, 1)) * 100}%` }} />
         ))}
@@ -145,13 +145,17 @@ function RaceRows({ rows, offset, withVote, withChance, keyed, portraits }: { ro
     <TableRow key={row.player_id}>
       <TableCell className="w-8 align-middle font-mono tabular-nums text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          {keyed && SERIES[index + offset] && <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", SERIES[index + offset])} />}
+          {keyed && SERIES[index + offset] && <span data-measure={withVote ? "vote" : "win"} aria-hidden="true" className={cn("h-2 w-2 rounded-full", SERIES[index + offset])} />}
           {row.rank ?? "–"}
         </span>
       </TableCell>
       <TableCell className="whitespace-normal"><Candidate row={row} portraits={portraits} /></TableCell>
-      {withVote && <TableCell className="hidden text-right align-middle font-mono tabular-nums sm:table-cell text-muted-foreground">{row.vote_share == null ? "–" : `${Math.round(row.vote_share * 100)}%`}</TableCell>}
-      {withChance && <TableCell className="text-right align-middle"><ProbabilityBar value={row.win_probability} label={chance(row.win_probability)} /></TableCell>}
+      {withVote && (
+        <TableCell data-measure="vote" className="text-right align-middle">
+          {withChance ? <ProbabilityBar value={row.vote_share} /> : row.vote_share == null ? "–" : `${Math.round(row.vote_share * 100)}%`}
+        </TableCell>
+      )}
+      {withChance && <TableCell data-measure="win" className="text-right align-middle"><ProbabilityBar value={row.win_probability} label={chance(row.win_probability)} /></TableCell>}
     </TableRow>
   ));
 }
@@ -167,14 +171,14 @@ export function AwardRace({ title, rows, strip = false, portraits = MLB_PORTRAIT
     <TableHeader><TableRow>
       <TableHead className="w-8">#</TableHead>
       <TableHead>{title}</TableHead>
-      {withVote && <TableHead className="hidden text-right sm:table-cell">Vote</TableHead>}
-      {withChance && <TableHead className="text-right">Win</TableHead>}
+      {withVote && <TableHead data-measure="vote" className="text-right">Vote</TableHead>}
+      {withChance && <TableHead data-measure="win" className="text-right">Win</TableHead>}
     </TableRow></TableHeader>
   );
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="forward-panel space-y-3 p-3 sm:p-5">
       {strip && (withVote
-        ? <VoteStrip rows={ranked} label="Forecast share of ballot points" value={(row) => row.vote_share ?? 0} />
+        ? <div data-measure="vote"><VoteStrip rows={ranked} label="Forecast share of ballot points" value={(row) => row.vote_share ?? 0} /></div>
         : withChance && <VoteStrip rows={ranked} label="Chance of winning" value={(row) => row.win_probability ?? 0} />)}
       <Table>{head}<TableBody><RaceRows rows={first} offset={0} withVote={withVote} withChance={withChance} keyed={strip && (withVote || withChance)} portraits={portraits} /></TableBody></Table>
       {rest.length > 0 && (

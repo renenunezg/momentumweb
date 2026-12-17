@@ -199,14 +199,14 @@ export function RatingBars({
               </span>
             )}
             <div
-              className="relative h-5 min-w-0 flex-1 rounded-sm bg-muted/70"
+              className="relative h-5 min-w-0 flex-1 rounded-full bg-muted/70"
               aria-hidden="true"
             >
               <span className="absolute inset-y-0 left-1/4 border-l border-border/60" />
               <span className="absolute inset-y-0 left-3/4 border-l border-border/60" />
               {entry.value != null && entry.value !== 0 && (
                 <span
-                  className="absolute inset-y-1 rounded-sm border border-foreground/15"
+                  className={cn("measure-fill absolute inset-y-1 rounded-full", entry.value < 0 && "reverse-fill")}
                   style={{
                     backgroundColor: `color-mix(in srgb, ${entry.color} 85%, var(--foreground))`,
                     left: `${50 + Math.max(-1, Math.min(0, entry.value / extent)) * 50}%`,

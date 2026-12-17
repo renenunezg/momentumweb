@@ -141,8 +141,8 @@ export default function NflRatings({
       aside={
         hasCard && (
           <DownloadCardLink
-            compact
             href={`/nfl/ratings/card/${view}`}
+            landscapeHref={`/nfl/ratings/card/wide-${view}`}
             filename={`nfl-ratings-${view}-${season}-week-${week}.png`}
           />
         )
@@ -162,6 +162,7 @@ export default function NflRatings({
           />
         ) : view === "division" ? (
           <GroupRatings
+            compareParam="view"
             ratings={ratings}
             rowKey={rowKey}
             logo={logo}
@@ -198,11 +199,13 @@ export default function NflRatings({
                 <>
                   <DownloadCardLink
                     href={`/nfl/ratings/card/${key}`}
+                    landscapeHref={`/nfl/ratings/card/wide-${key}`}
                     filename={`nfl-ratings-${key}-${season}-week-${week}.png`}
                     label={`${UNIT_COLUMNS.find((column) => column.key === key)?.label} ranking`}
                   />
                   <DownloadCardLink
                     href="/nfl/ratings/card/units"
+                    landscapeHref="/nfl/ratings/card/wide-units"
                     filename={`nfl-ratings-units-${season}-week-${week}.png`}
                     label="Top 5 by unit"
                   />
@@ -213,6 +216,7 @@ export default function NflRatings({
           )
         ) : (
           <PowerRatingsTable
+            compareParam="view"
             rows={visible}
             heatmapRows={ratings}
             rowKey={rowKey}

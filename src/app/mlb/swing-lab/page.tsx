@@ -23,7 +23,7 @@ export default async function MlbSwingLabPage() {
   if (!study) {
     return (
       <PageShell>
-        <PageTitle>Swing lab</PageTitle>
+        <PageTitle>Swing Lab</PageTitle>
         <p className="text-muted-foreground">The carry study has not been published yet.</p>
       </PageShell>
     );
@@ -36,7 +36,7 @@ export default async function MlbSwingLabPage() {
     <PageShell>
       <PageHeader>
         <div>
-          <PageTitle>Swing lab</PageTitle>
+          <PageTitle>Swing Lab</PageTitle>
           <PageMeta>
             <PageDescription className="type-eyebrow">Through the {season} season</PageDescription>
             <LastUpdated timestamp={updatedAt} schedule="Updates each offseason" />
@@ -46,8 +46,7 @@ export default async function MlbSwingLabPage() {
       <PlayerSectionTabs sections={MLB_SWING_SECTIONS} label="Swing lab pages" />
 
       <p className="max-w-3xl text-sm text-muted-foreground">
-        Pick a hitter and drag the sliders to flatten or steepen his swing. See how far his fly balls would carry and how his
-        batting line tends to move, powered by the{" "}
+        Adjust tilt and attack angle to estimate changes in carry and batting stats from the{" "}
         <Link href="/mlb/carry" className="underline underline-offset-2 hover:text-foreground">
           carry study
         </Link>

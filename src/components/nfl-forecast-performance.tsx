@@ -5,15 +5,7 @@ import type { SliceMetrics } from "@/lib/backtest-metrics";
 import { FootballForecastPerformance } from "@/components/football-forecast-performance";
 import { KpiCard } from "@/components/kpi-card";
 import { HowGraded } from "@/components/how-graded";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ErrorGap, PerformanceTable } from "./performance-table";
 import { formatNumber, formatSigned } from "@/lib/utils";
 
 const COPY = {
@@ -90,20 +82,6 @@ function pool(label: string, rows: BacktestSlice[]): BacktestSlice | null {
   };
 }
 
-function PureRow({ m, strong }: { m: BacktestSlice; strong?: boolean }) {
-  const cell = `text-right font-mono tabular-nums${strong ? " font-semibold" : ""}`;
-  return (
-    <TableRow className={strong ? "border-t-2" : undefined}>
-      <TableCell className={strong ? "font-semibold" : "font-medium"}>{m.label}</TableCell>
-      <TableCell className={cell}>{m.games}</TableCell>
-      <TableCell className={cell}>{formatNumber(m.pureMae, 2)}</TableCell>
-      <TableCell className={cell}>{formatNumber(m.marketMae, 2)}</TableCell>
-      <TableCell className={cell}>{formatSigned(m.pureMae - m.marketMae, 2)}</TableCell>
-      <TableCell className={`${cell} text-muted-foreground`}>{formatNumber(m.closingBlendMae, 2)}</TableCell>
-    </TableRow>
-  );
-}
-
 async function HistoricalBacktest() {
   let accuracy: Awaited<ReturnType<typeof fetchForecastAccuracy>> | null = null;
   try {
@@ -116,6 +94,8 @@ async function HistoricalBacktest() {
   const seasons = bySeason.map((m) => m.label);
   const selection = pool("2016 to 2021, parameter selection", bySeason.filter((m) => SELECTION_SEASONS.has(m.label)));
   const evaluation = pool("2022 to 2025, retrospective evaluation", bySeason.filter((m) => !SELECTION_SEASONS.has(m.label)));
+  const rows = [...bySeason, ...(selection ? [selection] : []), ...(evaluation ? [evaluation] : [])];
+  const extent = Math.max(...rows.map(m => Math.abs(m.pureMae - m.marketMae)));
   const overall = accuracy?.overall ?? null;
   const stamp = accuracy?.modelVersion
     ? `${accuracy.modelVersion}${accuracy.generatedAt ? `, generated ${accuracy.generatedAt.slice(0, 10)}` : ""}`
@@ -123,12 +103,12 @@ async function HistoricalBacktest() {
 
   return (
     <section className="space-y-section">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:gap-4">
         <h2 className="type-section">
           Historical walk-forward backtest (pure model)
         </h2>
         {seasons.length > 0 && (
-          <div className="text-xs text-muted-foreground">
+          <div className="min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere]">
             {seasons[0]}&ndash;{seasons[seasons.length - 1]}, {stamp}
           </div>
         )}
@@ -168,7 +148,7 @@ async function HistoricalBacktest() {
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 border-y border-rule-strong py-4 sm:grid-cols-4">
+          <div className="record-metrics grid grid-cols-2 sm:grid-cols-4">
             <KpiCard
               label="Games graded"
               value={String(evaluation.games)}
@@ -194,28 +174,20 @@ async function HistoricalBacktest() {
               tooltip="Pure model error minus market error on the same games. Positive means the closing line was more accurate. No interval is published yet."
             />
           </div>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableCaption className="sr-only">NFL backtest accuracy by season</TableCaption>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Season</TableHead>
-                  <TableHead className="text-right">Games</TableHead>
-                  <TableHead className="text-right">Pure model MAE</TableHead>
-                  <TableHead className="text-right">Market MAE</TableHead>
-                  <TableHead className="text-right">Gap</TableHead>
-                  <TableHead className="text-right">Half-close blend MAE</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {bySeason.map((m) => (
-                  <PureRow key={m.label} m={m} />
-                ))}
-                {selection && <PureRow m={selection} strong />}
-                <PureRow m={evaluation} strong />
-              </TableBody>
-            </Table>
-          </div>
+          <PerformanceTable
+            caption="NFL backtest accuracy by season"
+            rows={rows}
+            rowKey={m => m.label}
+            summary={m => m === selection || m === evaluation}
+            columns={[
+              { label: "Season", cell: m => m.label },
+              { label: "Games", cell: m => m.games },
+              { label: "Pure model MAE", cell: m => formatNumber(m.pureMae, 2) },
+              { label: "Market MAE", cell: m => formatNumber(m.marketMae, 2) },
+              { label: "Gap", cell: m => <ErrorGap value={m.pureMae - m.marketMae} extent={extent} /> },
+              { label: "Half-close blend MAE", cell: m => formatNumber(m.closingBlendMae, 2) },
+            ]}
+          />
         </>
       )}
 

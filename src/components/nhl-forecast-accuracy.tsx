@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NavigationLink as Link } from "@/components/navigation-link";
+import { RouteTabs } from "./route-tabs";
 import { CalibrationChart } from "@/components/calibration-chart";
 import { ResidualsChart } from "@/components/residuals-chart";
 import { TrendPanels, type TrendPanel } from "@/components/trend-panels";
@@ -93,23 +93,14 @@ function seasonLabel(season: number | undefined) {
 
 function SourceToggle({ source }: { source: "live" | "backtest" }) {
   return (
-    <nav aria-label="Forecast source" className="type-eyebrow flex gap-1">
-      {(["live", "backtest"] as const).map((key) => (
-        <Link
-          key={key}
-          href={`/nhl/performance?source=${key}`}
-          aria-current={source === key ? "page" : undefined}
-          className={cn(
-            "border-b-2 px-3 py-2",
-            source === key
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {key === "live" ? "Live season" : "Backtest"}
-        </Link>
-      ))}
-    </nav>
+    <RouteTabs
+      label="Forecast source"
+      current={`/nhl/performance?source=${source}`}
+      sections={[
+        { href: "/nhl/performance?source=live", label: "Live season" },
+        { href: "/nhl/performance?source=backtest", label: "Backtest" },
+      ]}
+    />
   );
 }
 
@@ -138,7 +129,7 @@ function MarketBySeason({ accuracy, overall }: { accuracy: NhlAccuracy; overall:
   return (
     <section className="space-y-4">
       <h2 className="type-section">Against the closing line by season</h2>
-      <Table>
+      <Table className="results-table">
         <TableCaption className="sr-only">Model against the closing line by season</TableCaption>
         <TableHeader>
           <TableRow>
@@ -287,7 +278,7 @@ function Favorites({ rows }: { rows: NhlFavoriteBin[] }) {
         one standard error for that many games, so a gap inside it is what
         luck alone produces.
       </p>
-      <Table>
+      <Table className="results-table">
         <TableCaption className="sr-only">Favorite win rate by favorite strength</TableCaption>
         <TableHeader>
           <TableRow>
@@ -446,7 +437,7 @@ export async function NhlForecastAccuracy({ source }: { source: "live" | "backte
         </Notice>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-rule-strong py-5 lg:grid-cols-3">
+          <div className="record-metrics grid grid-cols-2 lg:grid-cols-3">
             <PairCard
               label="Games"
               tooltip="Each card compares the model and the closing line on the games that have a recorded close."
@@ -505,7 +496,7 @@ export async function NhlForecastAccuracy({ source }: { source: "live" | "backte
             </section>
           )}
           {accuracy.by_season.length > 1 && (
-            <Table>
+            <Table className="results-table">
               <TableCaption className="sr-only">Accuracy by season</TableCaption>
               <TableHeader>
                 <TableRow>

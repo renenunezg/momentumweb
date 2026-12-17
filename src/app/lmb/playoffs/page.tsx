@@ -1,4 +1,5 @@
 import { PageDescription, PageHeader, PageShell, PageTitle } from "@/components/page-layout";
+import { MeasureBar } from "@/components/measure-bar";
 import type { Metadata } from "next";
 import { Trophy } from "lucide-react";
 import { TeamLogo } from "@/components/team-logo";
@@ -67,6 +68,7 @@ function ZoneTable({ rows }: { rows: LmbPlayoffOddsRow[] }) {
                 className={`text-right ${wide ? "hidden sm:table-cell" : ""} ${key === "p_playoffs" ? "font-semibold text-primary" : ""}`}
               >
                 {playoffPercent(Number(row[key]) / 10000)}
+                <MeasureBar percent={Number(row[key]) / 100} className="mt-1 h-1" />
               </TableCell>
             ))}
           </TableRow>

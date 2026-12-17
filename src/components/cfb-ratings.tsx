@@ -139,6 +139,7 @@ export default function CfbRatings({
   const { season, week } = ratings[0];
   const card = (name: string) => ({
     href: `/cfb/ratings/card/${name}`,
+    landscapeHref: `/cfb/ratings/card/wide-${name}`,
     filename: `cfb-ratings-${name}-${season}-week-${week}.png`,
   });
 
@@ -148,7 +149,7 @@ export default function CfbRatings({
       options={VIEWS}
       value={view}
       onValueChange={select}
-      aside={hasCard && <DownloadCardLink compact {...card(view)} />}
+      aside={hasCard && <DownloadCardLink {...card(view)} />}
     >
       <ViewTabPanel value={view}>
         {view === "compare" ? (
@@ -164,6 +165,7 @@ export default function CfbRatings({
           />
         ) : view === "conference" ? (
           <GroupRatings
+            compareParam="class"
             ratings={ratings}
             rowKey={rowKey}
             logo={logo}
@@ -185,6 +187,7 @@ export default function CfbRatings({
           <CfbUnitRatings units={units} ratings={ratings} logo={logo} card={card} />
         ) : (
           <PowerRatingsTable
+            compareParam="class"
             rows={visible}
             heatmapRows={ratings}
             searchRows={view === "top25" ? ratings : undefined}
@@ -221,7 +224,7 @@ function CfbUnitRatings({
   units: CfbTeamUnitRating[];
   ratings: CfbTeamRating[];
   logo: (r: { team_id: number }) => CfbTeamIdentity | undefined;
-  card: (name: string) => { href: string; filename: string };
+  card: (name: string) => { href: string; landscapeHref: string; filename: string };
 }) {
   const [classification, setClassification] = useState<ClassKey>("fbs");
   const powerRank = useMemo(

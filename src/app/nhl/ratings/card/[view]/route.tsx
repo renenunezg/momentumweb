@@ -1,4 +1,4 @@
-import { NHL_RATING_COLUMNS } from "@/components/nhl-ratings";
+import { NHL_RATING_COLUMNS } from "@/lib/nhl-rating-columns";
 import { renderRatingsPoster, type PosterColumn } from "@/components/share-poster";
 import { fetchLatestRatings, fetchRatingsWeekBefore, fetchTeams } from "@/lib/nhl";
 import { ratingScale } from "@/lib/rating-heatmap";
@@ -12,7 +12,9 @@ export const revalidate = 604800;
 export const generateStaticParams = () => [];
 
 export async function GET(_request: Request, { params }: { params: Promise<{ view: string }> }) {
-  const [{ view }, { ratings, asOf }, teams] = await Promise.all([params, fetchLatestRatings(), fetchTeams()]);
+  const [{ view: key }, { ratings, asOf }, teams] = await Promise.all([params, fetchLatestRatings(), fetchTeams()]);
+  const landscape = key.startsWith("wide-");
+  const view = landscape ? key.slice(5) : key;
   if (view !== "all" || !asOf) return new Response("Not found", { status: 404 });
   const previous = await fetchRatingsWeekBefore(asOf);
   const scales = NHL_RATING_COLUMNS.map((column) =>
@@ -29,6 +31,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ vie
     { label: "Window", kind: "plain" },
   ];
   return renderRatingsPoster({
+    landscape,
     league: "NHL",
     title: "NHL Model Ratings",
     context: `As of ${formatDate(asOf)}`,

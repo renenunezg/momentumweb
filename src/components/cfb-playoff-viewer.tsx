@@ -264,6 +264,21 @@ export function CfbPlayoffViewer({
         className="min-w-0"
       >
         <ViewTabPanel value="bracket" className="min-w-0 space-y-8">
+          <CfbPlayoffBracket
+            payload={payload}
+            teams={forecast.byId}
+            identities={identities}
+            onTeam={setSelected}
+            action={
+              <DownloadCardLink
+                compact
+                className="shrink-0"
+                href="/cfb/playoffs/card"
+                landscapeHref="/cfb/playoffs/card/landscape"
+                filename={`cfb-${selectedField ? "" : "projected-"}bracket-${payload.results_as_of.slice(0, 10)}.png`}
+              />
+            }
+          />
           <div className="grid grid-cols-3 gap-3 border-y border-rule-strong sm:gap-4">
             {selectedField ? (
               <>
@@ -292,20 +307,6 @@ export function CfbPlayoffViewer({
               })
             )}
           </div>
-          <CfbPlayoffBracket
-            payload={payload}
-            teams={forecast.byId}
-            identities={identities}
-            onTeam={setSelected}
-            action={
-              <DownloadCardLink
-                compact
-                className="shrink-0"
-                href="/cfb/playoffs/card"
-                filename={`cfb-${selectedField ? "" : "projected-"}bracket-${payload.results_as_of.slice(0, 10)}.png`}
-              />
-            }
-          />
           <section
             className="space-y-4"
             aria-label="Team playoff probabilities"

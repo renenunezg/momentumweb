@@ -2,7 +2,6 @@ import { Suspense, type ReactNode } from "react";
 import { PageShell } from "@/components/page-layout";
 import { IntentLink as Link } from "@/components/navigation-link";
 import { SiteHeader } from "@/components/site-header";
-import { ContactLine } from "@/components/site-footer";
 import { JsonLd } from "@/components/json-ld";
 import { HomeComparisons } from "@/components/home-comparisons";
 import { CarryFigure, PositionGapFigure, SystemComparisonFigure } from "@/components/home-figures";
@@ -20,7 +19,7 @@ import {
   fetchPositionGaps,
 } from "@/lib/home-research.server";
 import { posts } from "./blog/posts";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL_LINKS } from "@/lib/site";
+import { CONTACT_EMAIL, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL_LINKS } from "@/lib/site";
 
 // Publishes refresh the page through the webhook and the rollover job turns
 // the day over at midnight; the daily timer is only a backstop.
@@ -46,7 +45,7 @@ function MoreLink({ href, children }: { href: string; children: ReactNode }) {
 }
 
 function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="type-eyebrow text-muted-foreground">{children}</p>;
+  return <p className="study-label type-eyebrow text-muted-foreground">{children}</p>;
 }
 
 const listJoin = (items: string[]) =>
@@ -71,10 +70,10 @@ async function LeadStudy() {
   const first = Math.min(...lead.seasons);
   const last = Math.max(...lead.seasons);
   return (
-    <section className="grid gap-6 border-b border-rule-strong py-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12 lg:py-10">
+    <section className="grid items-center gap-6 py-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:py-10">
       <div>
-        <Eyebrow>Player grades | MLB</Eyebrow>
-        <h2 className="mt-2 type-title">
+        <Eyebrow>MLB player grades · {first}–{last}</Eyebrow>
+        <h2 className="mt-2 type-title text-balance tracking-tight">
           How the MLB grade compares with {listJoin(lead.rows.map((r) => r.system))}
         </h2>
         <p className="mt-4 type-body text-muted-foreground">
@@ -88,8 +87,9 @@ async function LeadStudy() {
       </div>
       <SystemComparisonFigure
         n={1}
+        context={`MLB · ${first}–${last} · About ${lead.hitters} hitters per preseason`}
         rows={lead.rows}
-        caption={`Spearman rank correlation with rest-of-season value, about ${lead.hitters} hitters per preseason. Each line runs from the system's WAR rate to the grade; the difference carries its 95% interval. Higher is better.`}
+        caption={`Spearman rank correlation with rest-of-season value, about ${lead.hitters} hitters per preseason. Each line connects the system’s WAR rate to the grade. The range below each difference is its 95% interval. Higher is better.`}
       />
     </section>
   );
@@ -208,20 +208,20 @@ export default function Home() {
       />
       <SiteHeader />
       <PageShell width="wide" className="gap-0 pt-2 sm:pt-4">
-        <header className="space-y-1 border-y border-rule-strong border-t-foreground py-3 [border-top-width:2px]">
-          <div className="type-label">
-            <h1 className="inline font-normal">
-              Sports research by <span className="font-semibold">Ren&eacute; N&uacute;&ntilde;ez</span>.
-            </h1>{" "}
-            <p className="inline">
+        <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-4 sm:py-6">
+          <div>
+            <h1 className="study-label type-eyebrow text-muted-foreground">
+              Sports research by <span className="text-foreground">Ren&eacute; N&uacute;&ntilde;ez</span>
+            </h1>
+            <p className="mt-1.5 max-w-3xl type-label">
               Player grades, team ratings and game forecasts, each compared with the public systems and markets that
               measure the same thing.
             </p>
           </div>
-          <ContactLine className="type-meta text-muted-foreground" />
+          <a href={`mailto:${CONTACT_EMAIL}`} className="type-meta text-muted-foreground hover:text-primary hover:underline">{CONTACT_EMAIL}</a>
         </header>
 
-        <div className="border-b border-rule-strong py-2">
+        <div className="forward-panel px-3 py-1 sm:px-5 sm:py-1.5">
           <Suspense fallback={<Loading />}>
             <TodayPredictions />
           </Suspense>
@@ -231,7 +231,7 @@ export default function Home() {
           <LeadStudy />
         </Suspense>
 
-        <section className="border-b border-rule-strong py-8">
+        <section className="border-t border-rule-strong pt-7">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="type-section">Model comparisons</h2>
           </div>
@@ -239,26 +239,28 @@ export default function Home() {
             A difference counts only when its 95% interval clears zero. Game forecasts have no interval yet, so they
             report the sign only. The football lines blend in the market they are compared with.
           </p>
-          <Suspense fallback={<Loading />}>
-            <Comparisons />
-          </Suspense>
+          <div className="forward-panel overflow-hidden px-3 py-2 sm:px-5">
+            <Suspense fallback={<Loading />}>
+              <Comparisons />
+            </Suspense>
+          </div>
         </section>
 
-        <div className="grid gap-10 border-b border-rule-strong py-8 lg:grid-cols-3">
-          <article className="min-w-0">
+        <div className="grid gap-4 border-b border-rule-strong py-8 lg:grid-cols-3">
+          <article className="forward-panel p-3 sm:p-5">
             <Eyebrow>Carry | MLB</Eyebrow>
             <Suspense fallback={<Loading />}>
               <CarryEntry />
             </Suspense>
           </article>
-          <article className="min-w-0">
+          <article className="forward-panel p-3 sm:p-5">
             <Eyebrow>Player grades | NFL and CFB</Eyebrow>
             <h2 className="mt-1.5 mb-3 type-subsection">How grades compare with EPA at predicting next season</h2>
             <Suspense fallback={<Loading />}>
               <PositionGrades />
             </Suspense>
           </article>
-          <article className="min-w-0">
+          <article className="forward-panel p-3 sm:p-5">
             <Eyebrow>Power ratings</Eyebrow>
             <h2 className="mt-1.5 mb-3 type-subsection">The strongest teams in each league</h2>
             <Suspense fallback={<Loading />}>

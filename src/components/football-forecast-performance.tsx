@@ -4,6 +4,7 @@ import { Notice } from "@/components/notice";
 import {
   describeClosingSources,
   gapInterval,
+  matchedErrors,
   type FootballLivePerformance,
   type FootballPerformanceCopy,
   type FootballPerformanceMetric,
@@ -15,15 +16,7 @@ import { KpiCard } from "@/components/kpi-card";
 import { HowGraded } from "@/components/how-graded";
 import { CoverageTargets } from "@/components/coverage-targets";
 import { WeeklyErrorChart } from "@/components/weekly-error-chart";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ErrorGap, PerformanceRate, PerformanceTable, WeekLabel } from "./performance-table";
 
 function fmtDate(value: string | null): string {
   if (!value) return "unknown";
@@ -38,8 +31,23 @@ const SOURCE_LABELS: Record<CfbPredictionSource, string> = {
   closing_market: "Closing line",
 };
 
-const numCell = "text-right font-mono tabular-nums";
-const mutedNumCell = `${numCell} text-muted-foreground`;
+function WeeklyMae({ row, side }: { row: FootballPerformanceMetric; side: "model" | "market" }) {
+  const paired = matchedErrors(row);
+  const partial = paired && paired.games !== row.games;
+  const model = partial ? paired.model : row.margin_mae;
+  const difference = paired ? Number(paired.gap.toFixed(2)) : 0;
+  const lower = side === "model" ? difference < 0 : difference > 0;
+  return (
+    <>
+      <span className="weekly-value" data-lower={lower ? side : undefined}>
+        {formatNumber(side === "model" ? model : row.market_mae, 2)}
+      </span>
+      {partial && side === "model" && (
+        <span className="block text-muted-foreground">All games {formatNumber(row.margin_mae, 2)}</span>
+      )}
+    </>
+  );
+}
 
 function SegmentTable({
   title,
@@ -49,55 +57,51 @@ function SegmentTable({
   rows: FootballPerformanceMetric[];
 }) {
   if (rows.length === 0) return null;
+  const extent = Math.max(...rows.map(row => Math.abs(row.model_minus_market_mae ?? 0)));
+  const weekly = rows[0].segment_kind === "week";
+  const ordered = weekly ? [...rows].reverse() : rows;
+  const latest = weekly ? ordered.find(m => (m.games ?? 0) > 0) : undefined;
+  const games = {
+    label: "Games",
+    cell: (m: FootballPerformanceMetric) => <>
+      {m.games ?? "–"}
+      {weekly && m.games_with_market != null && m.games_with_market !== m.games && (
+        <span className="block text-muted-foreground">{m.games_with_market} matched</span>
+      )}
+    </>,
+  };
   return (
-    <div className="space-y-2">
-      <h3 className="type-subsection">{title}</h3>
-      <div className="overflow-x-auto">
-        <Table>
-          <TableCaption className="sr-only">{title}</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Segment</TableHead>
-              <TableHead className="text-right">Games</TableHead>
-              <TableHead className="text-right">Model MAE</TableHead>
-              <TableHead className="text-right">Market MAE</TableHead>
-              <TableHead className="text-right">Gap</TableHead>
-              <TableHead className="text-right">Model closer</TableHead>
-              <TableHead className="text-right">Bias</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((m) => (
-              <TableRow key={`${m.segment_kind}-${m.segment}`}>
-                <TableCell className="font-medium">
-                  {m.segment_kind === "week" ? `Week ${m.segment}` : m.segment}
-                  {m.thin_sample && (
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      thin
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell className={numCell}>{m.games ?? "–"}</TableCell>
-                <TableCell className={numCell}>
-                  {formatNumber(m.margin_mae, 2)}
-                </TableCell>
-                <TableCell className={numCell}>
-                  {formatNumber(m.market_mae, 2)}
-                </TableCell>
-                <TableCell className={numCell}>
-                  {formatSigned(m.model_minus_market_mae, 2)}
-                </TableCell>
-                <TableCell className={numCell}>
-                  {formatPct(m.closer_than_market_share)}
-                </TableCell>
-                <TableCell className={mutedNumCell}>
-                  {formatSigned(m.margin_bias, 2)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="type-subsection study-label">{title}</h3>
+        <span className="type-meta text-muted-foreground">
+          {weekly && rows.some(m => m.thin_sample) && "† Under 30 games. "}
+          {weekly ? "Lower MAE highlighted. Gap = model − market." : "Negative gaps favor the model."}
+        </span>
       </div>
+      <PerformanceTable
+        caption={title}
+        rows={ordered}
+        weekly={weekly}
+        featured={latest}
+        rowKey={m => `${m.segment_kind}-${m.segment}`}
+        columns={[
+          { label: weekly ? "Week" : "Segment", cell: m => weekly
+            ? <WeekLabel label={`Week ${m.segment}`} latest={m === latest} thin={!!m.thin_sample} />
+            : <>{m.segment}{m.thin_sample && <span className="sample-tag">Small sample</span>}</> },
+          games,
+          { label: "Model MAE", cell: m => weekly ? <WeeklyMae row={m} side="model" /> : formatNumber(m.margin_mae, 2) },
+          { label: "Market MAE", cell: m => weekly ? <WeeklyMae row={m} side="market" /> : formatNumber(m.market_mae, 2) },
+          { label: "Gap", cell: m => weekly && formatSigned(m.model_minus_market_mae, 2) === "0.00"
+            ? <span className="error-gap inline-flex items-center gap-2">
+                <span className="text-xs font-medium text-muted-foreground">Even</span>
+                <span>0.00</span>
+              </span>
+            : <ErrorGap value={m.model_minus_market_mae} extent={extent} /> },
+          { label: "Model closer", cell: m => <PerformanceRate value={m.closer_than_market_share} /> },
+          { label: "Bias", cell: m => formatSigned(m.margin_bias, 2) },
+        ]}
+      />
     </div>
   );
 }
@@ -229,7 +233,7 @@ export function FootballForecastPerformance({
               </Notice>
             )}
 
-            <div className="grid grid-cols-2 gap-4 border-y border-rule-strong py-4 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="record-metrics grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
               <KpiCard
                 label="Games graded"
                 value={String(livePure.games ?? 0)}
@@ -268,23 +272,23 @@ export function FootballForecastPerformance({
             </div>
 
             {(weekly.length > 1 || livePublished?.coverage_80 != null) && (
-              <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 {weekly.length > 1 && (
                   <div className="min-w-0 space-y-2">
-                    <h3 className="type-subsection">Week by week against the closing line</h3>
-                    <WeeklyErrorChart data={weekly} />
+                    <WeeklyErrorChart data={weekly} season={live.season} />
                   </div>
                 )}
                 {livePublished?.coverage_80 != null && (
-                  <div className="min-w-0 space-y-2">
-                    <h3 className="type-subsection">Do the ranges hold?</h3>
+                  <div className="forward-panel flex flex-col gap-4 p-4 sm:p-5">
+                    <h3 className="type-subsection">Prediction interval coverage</h3>
+                    <p className="text-sm text-muted-foreground">How often did the final margin fall inside each predicted range?</p>
                     <CoverageTargets
                       rows={[
                         { nominal: 0.5, observed: livePublished.coverage_50 },
                         { nominal: 0.8, observed: livePublished.coverage_80 },
                         { nominal: 0.9, observed: livePublished.coverage_90 },
                       ]}
-                      note={`Dot: share of final margins that landed inside the published range. Dashed tick: the range's nominal level. ${livePublished.games} games.`}
+                      note={`The dot shows observed coverage across ${livePublished.games} games. The dashed mark shows the target.`}
                     />
                   </div>
                 )}
@@ -292,68 +296,32 @@ export function FootballForecastPerformance({
             )}
 
             <div className="space-y-2">
-              <h3 className="type-subsection">By prediction source</h3>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableCaption className="sr-only">
-                    Live season accuracy by prediction source
-                  </TableCaption>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Source</TableHead>
-                      <TableHead className="text-right">Games</TableHead>
-                      <TableHead className="text-right">MAE</TableHead>
-                      <TableHead className="text-right">RMSE</TableHead>
-                      <TableHead className="text-right">Bias</TableHead>
-                      <TableHead className="text-right">Total MAE</TableHead>
-                      <TableHead className="text-right">50 / 80 / 90</TableHead>
-                      <TableHead className="text-right">Brier / log loss</TableHead>
-                      <TableHead className="text-right">Gap</TableHead>
-                      <TableHead className="text-right">Closer</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {liveSources.map((m) => (
-                      <TableRow key={m.prediction_source}>
-                        <TableCell className="font-medium">
-                          {SOURCE_LABELS[m.prediction_source]}
-                        </TableCell>
-                        <TableCell className={numCell}>{m.games}</TableCell>
-                        <TableCell className={numCell}>
-                          {formatNumber(m.margin_mae, 2)}
-                        </TableCell>
-                        <TableCell className={numCell}>
-                          {formatNumber(m.margin_rmse, 2)}
-                        </TableCell>
-                        <TableCell className={mutedNumCell}>
-                          {formatSigned(m.margin_bias, 2)}
-                        </TableCell>
-                        <TableCell className={numCell}>
-                          {m.total_games ? formatNumber(m.total_mae, 2) : "–"}
-                        </TableCell>
-                        <TableCell className={mutedNumCell}>
-                          {m.coverage_80 == null
-                            ? "–"
-                            : `${formatPct(m.coverage_50, 0)} / ${formatPct(m.coverage_80, 0)} / ${formatPct(m.coverage_90, 0)}`}
-                        </TableCell>
-                        <TableCell className={mutedNumCell}>
-                          {m.brier_score == null
-                            ? "–"
-                            : `${formatNumber(m.brier_score, 3)} / ${formatNumber(m.log_loss, 3)}`}
-                        </TableCell>
-                        <TableCell className={numCell}>
-                          {m.model_minus_market_mae == null
-                            ? "–"
-                            : describeGap(m.model_minus_market_mae, gapInterval(m)?.[0] ?? null, gapInterval(m)?.[1] ?? null).text}
-                        </TableCell>
-                        <TableCell className={numCell}>
-                          {formatPct(m.closer_than_market_share)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <h3 className="type-subsection study-label">By prediction source</h3>
+              <PerformanceTable
+                caption="Live season accuracy by prediction source"
+                rows={liveSources}
+                rowKey={m => m.prediction_source}
+                columns={[
+                  { label: "Source", cell: m => SOURCE_LABELS[m.prediction_source] },
+                  { label: "Games", cell: m => m.games },
+                  { label: "MAE", cell: m => formatNumber(m.margin_mae, 2) },
+                  { label: "RMSE", cell: m => formatNumber(m.margin_rmse, 2) },
+                  { label: "Bias", cell: m => formatSigned(m.margin_bias, 2) },
+                  { label: "Total MAE", cell: m => m.total_games ? formatNumber(m.total_mae, 2) : "–" },
+                  { label: "Coverage 50 / 80 / 90", cell: m => m.coverage_80 == null
+                    ? "–"
+                    : [m.coverage_50, m.coverage_80, m.coverage_90].map(value => formatPct(value, 0)).join(" / ") },
+                  { label: "Brier / log loss", cell: m => m.brier_score == null
+                    ? "–"
+                    : `${formatNumber(m.brier_score, 3)} / ${formatNumber(m.log_loss, 3)}` },
+                  { label: "Gap", cell: m => {
+                    const interval = gapInterval(m);
+                    return m.model_minus_market_mae == null ? "–" :
+                      describeGap(m.model_minus_market_mae, interval?.[0] ?? null, interval?.[1] ?? null).text;
+                  } },
+                  { label: "Closer", cell: m => formatPct(m.closer_than_market_share) },
+                ]}
+              />
               <HowGraded label="What the sources mean">
                 <p>
                   Published is the market-informed line, total and scores the
@@ -392,7 +360,7 @@ export function FootballForecastPerformance({
                 rows={segmentRows(segment.kind)}
               />
             ))}
-            <details className="space-y-4 rounded-sm border border-border p-4">
+            <details className="forward-panel space-y-4 p-4">
               <summary className="cursor-pointer text-sm font-medium">
                 Data and model diagnostics
               </summary>

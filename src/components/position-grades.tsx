@@ -2,8 +2,10 @@
 
 import { Accordion } from "@base-ui/react/accordion";
 import { ChevronDown } from "lucide-react";
-import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { GRADE_ROWS, defaultPosition, formatGrade, type GradedPlayer, type GradedPlayerTrait, type GradeTeam, type PlayerIndexRow } from "@/lib/position-grades";
+import { PositionPoster, GradeBrowser, GradeMetrics, GradeSummary } from "./grade-browser";
+import { DetailStatus, usePlayerDetails } from "./player-details";
+import { Fragment, useDeferredValue, useMemo, useState } from "react";
+import { GRADE_ROWS, MAX_TRAIT_IDS, defaultPosition, formatGrade, type GradedPlayer, type GradedPlayerTrait, type GradeTeam, type PlayerIndexRow } from "@/lib/position-grades";
 import {
   TRAIT_SECTION_LABELS,
   POSITION_LABELS,
@@ -21,7 +23,7 @@ import {
 } from "@/lib/position-traits";
 import { EMPTY, cn, formatNumber, formatSigned, slug } from "@/lib/utils";
 import { InfoTip } from "@/components/info-tip";
-import { PlayerRowDisclosure, PlayerRowHeader } from "@/components/player-row-disclosure";
+import { PlayerRowDisclosure } from "@/components/player-row-disclosure";
 import { PlayerCell } from "@/components/player-cell";
 import {
   barLook,
@@ -35,12 +37,10 @@ import {
   surplusTone,
   traitLines,
   traitSections,
-  type CardHeadline,
   type PositionRank,
   type TraitLine,
 } from "@/lib/player-card";
 import { DownloadCardLink } from "@/components/download-card-link";
-import { Headline } from "@/components/card-headline";
 import { SeasonStatsPanel } from "@/components/season-stats-panel";
 import { footballSeasonStats } from "@/lib/football-season-stats";
 import { hockeySeasonStats } from "@/lib/hockey-season-stats";
@@ -51,8 +51,6 @@ import { cfbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const ALL = "all";
-// The headlines the desktop row has no column for.
-const EXTRA_HEADLINES = new Set<CardHeadline["key"]>(["rank", "scouts", "efficiency", "form"]);
 // More trait rows than this fold a phone card's sections.
 const FOLD_ROWS = 12;
 
@@ -141,10 +139,10 @@ function TraitRow({
           )}
         </span>
       </span>
-      <span className="h-1.5 overflow-hidden rounded-[1px] bg-grid">
+      <span className="h-1.5 overflow-hidden rounded-full bg-grid">
         <span
           className={cn(
-            "block h-full",
+            "measure-fill block h-full rounded-full",
             inferred ? "bg-accent-blue" : style ? "bg-muted-foreground" : "bg-primary",
             dimmed && "opacity-40"
           )}
@@ -174,37 +172,14 @@ function Identity({ row, logo }: { row: PlayerIndexRow; logo: TeamLogoSource | u
       headshotUrl={row.headshotUrl}
       name={row.name}
       team={row.team}
-      position={`${formatNumber(row.games, 0)} games`}
+      position={`${row.positionGroup} · ${formatNumber(row.games, 0)} games`}
       logo={logo}
     />
   );
 }
 
-// One grid for every headline on the card, so the columns line up however
-// many there are: rows of three on a phone (two for exactly four), and one
-// row from the small breakpoint until there are more than five.
-const PHONE_GRID: Record<number, string> = {
-  1: "grid-cols-1",
-  2: "grid-cols-2",
-  3: "grid-cols-3",
-  4: "grid-cols-2",
-  5: "grid-cols-3",
-  6: "grid-cols-3",
-  7: "grid-cols-3",
-  8: "grid-cols-3",
-};
-const WIDE_GRID: Record<number, string> = {
-  1: "sm:grid-cols-1",
-  2: "sm:grid-cols-2",
-  3: "sm:grid-cols-3",
-  4: "sm:grid-cols-4",
-  5: "sm:grid-cols-5",
-  6: "sm:grid-cols-3",
-  7: "sm:grid-cols-4",
-  8: "sm:grid-cols-4",
-};
-
 function GradeCard({
+  preview = false,
   desktop = false,
   showUncertainty = true,
   showForecast = false,
@@ -215,6 +190,7 @@ function GradeCard({
   desktopTraits = [],
   forecastInHeader = false,
   failed = false,
+  onRetry,
   sport,
   rank,
   positionRank,
@@ -223,6 +199,7 @@ function GradeCard({
   lines,
   logo,
 }: {
+  preview?: boolean;
   desktop?: boolean;
   showUncertainty?: boolean;
   showForecast?: boolean;
@@ -233,6 +210,7 @@ function GradeCard({
   desktopTraits?: string[];
   forecastInHeader?: boolean;
   failed?: boolean;
+  onRetry: () => void;
   sport: GradeSport;
   rank: number;
   positionRank: PositionRank | undefined;
@@ -241,70 +219,55 @@ function GradeCard({
   lines: TraitLine[];
   logo: TeamLogoSource | undefined;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(preview);
   const panelId = `${sport}-player-card-${row.athleteId}${desktop ? "-desktop" : ""}`;
   const copy = SPORT_COPY[sport];
   const grade = player?.grade ?? row.grade;
   const rating = RATING_LABELS[row.positionGroup];
   const rated = rating != null && player?.rating != null;
-  const cfb = sport === "cfb";
-  const nilPriced = cfb && player?.nilPrice != null;
-  const all = cardHeadlines({ sport, row, player, positionRank, failed });
-  const has = (key: CardHeadline["key"]) => all.some((h) => h.key === key);
-  // Position rank, scouts, efficiency and form: headlines on the phone card and the
-  // desktop panel alike, since the desktop row has columns for grade and WAR but not for these.
-  const extraHeadlines = all.filter((h) => EXTRA_HEADLINES.has(h.key));
-  const extras = extraHeadlines.length;
-  // A CFB phone card keeps grade and WAR and adds scouts and form; efficiency
-  // stands in only for a player with neither. Other sports have no efficiency.
-  const phoneEfficiency = has("efficiency") && !has("scouts") && !has("form");
-  const phoneHeadlines = all.length - Number(has("efficiency") && !phoneEfficiency);
-  const headlineGrid = cn(PHONE_GRID[phoneHeadlines], WIDE_GRID[all.length]);
-  const headline = (h: CardHeadline) => (
-    <Headline
-      key={h.key}
-      label={h.label}
-      tip={h.tip}
-      tipLabel={h.tipLabel}
-      value={h.value}
-      sub={h.sub}
-      tone={h.tone}
-      className={h.key === "efficiency" && !desktop && !phoneEfficiency ? "hidden sm:flex" : undefined}
-    />
+  const { rows } = cardHeadlines({ sport, row, player, positionRank, failed });
+  const metrics = (
+    <div className="divide-y">
+      {rows.map(group => <GradeMetrics key={group[0].key} metrics={group} />)}
+      {sport === "cfb" && player?.nilPrice != null && (
+        <p className="flex flex-wrap items-center justify-center gap-1 py-2 text-center font-mono text-[11px] text-muted-foreground">
+          {nilLine(player)} <InfoTip text={CFB_NIL_PRICE_TIP} label="What is NIL price?" />
+        </p>
+      )}
+    </div>
   );
   // A long card folds its sections on a phone so the stat lines stay in reach;
   // a short one keeps every row open.
-  const folded = !desktop && lines.length > FOLD_ROWS;
+  const folded = !desktop && !preview && lines.length > FOLD_ROWS;
   const seasonStats =
     sport === "nhl" ? hockeySeasonStats(player?.seasonStats) : footballSeasonStats(sport, player?.seasonStats);
   const sections = traitSections(lines);
-  // On the desktop card the extra headlines fill the space under the shorter
-  // second section when there are exactly two; otherwise they lead the card.
-  const besideContext = desktop && sections.length === 2 && !folded;
-  const desktopHeadlines = (
-    <div className={cn("flex flex-wrap gap-x-12 gap-y-4 [&>*]:items-start [&>*]:text-left", besideContext && "col-start-2 border-t border-border pt-4")}>
-      {extraHeadlines.map(headline)}
-    </div>
+  const download = player && (
+          <div className="flex justify-end">
+            <DownloadCardLink
+              href={`/${sport}/players/card/${row.positionGroup.toLowerCase()}/${encodeURIComponent(row.athleteId)}`}
+              filename={`${sport}-${slug(row.name)}-card.png`}
+              label="Download card"
+            />
+          </div>
   );
   const details = (
       // A card renders only once opened: forty closed cards in both layouts
       // would otherwise be most of the page's HTML.
-      <div id={panelId} className={cn("space-y-3 p-3 md:block md:space-y-5 md:px-6 md:py-5", open ? "border-t border-border md:border-t-0" : "hidden")}>
+      <div id={preview || (open && player && !desktop) ? undefined : panelId} className={cn("space-y-3", !preview && "p-3 md:block md:space-y-5 md:px-6 md:py-5", open ? "border-t border-border md:border-t-0" : "hidden")}>
         {open && <>
-        {!desktop && (
-          <div className={cn("grid gap-x-3 gap-y-5 py-1", headlineGrid)}>{all.map(headline)}</div>
+        {(desktop || !player) && metrics}
+        {seasonStats && <SeasonStatsPanel stats={seasonStats} />}
+        {!desktop && player && (
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 type-meta text-muted-foreground">
+            <span>Position percentile {formatNumber(player.gradePercentile ?? row.percentile, 0)}</span>
+            {player.uncertainty != null && <span>Grade uncertainty ±{formatNumber(player.uncertainty, 1)}</span>}
+            <InfoTip text={copy.gradeTip} label="How is the grade calculated?" />
+          </div>
         )}
-        {desktop && extras > 0 && !besideContext && desktopHeadlines}
-        {!desktop && nilPriced && (
-          <p className="flex flex-wrap items-center justify-center gap-1 text-center font-mono text-[11px] text-muted-foreground">
-            {nilLine(player)} <InfoTip text={CFB_NIL_PRICE_TIP} label="What is NIL price?" />
-          </p>
-        )}
-        {player == null && failed && (
-          <p className="text-xs text-muted-foreground">This player&apos;s card could not be loaded. Reload the page to try again.</p>
-        )}
+        {!player && <DetailStatus failed={failed} onRetry={onRetry} />}
         {player && (
-          <Accordion.Root multiple className={desktop ? "grid grid-cols-2 items-start gap-x-8 gap-y-4" : "space-y-2"}>
+          <Accordion.Root multiple className={desktop || preview ? "grid items-start gap-x-8 gap-y-4 lg:grid-cols-2" : "space-y-2"}>
             {sections.map((section) => {
               const label = section.kind ? TRAIT_SECTION_LABELS[section.kind].label : "Attributes";
               const traits = section.names.map((name) => (
@@ -321,17 +284,17 @@ function GradeCard({
               );
               if (!folded) {
                 // A lone section on the desktop card takes the full width and splits its rows into two columns.
-                const lone = desktop && sections.length === 1;
+                const lone = (desktop || preview) && sections.length === 1;
                 return (
                   <section
                     key={section.kind ?? "traits"}
-                    className={cn("min-w-0 border-t border-border", lone && "col-span-2", besideContext && extras > 0 && section === sections[0] && "row-span-2")}
+                    className={cn("min-w-0 border-t border-border", lone && "lg:col-span-2")}
                   >
                     <div className="flex min-h-11 items-center gap-2">
                       <h3 className="font-mono text-xs">{label}</h3>
                       {info}
                     </div>
-                    <div className={cn("pb-3", lone ? "grid grid-cols-2 gap-x-12 gap-y-2" : "space-y-1.5")}>{traits}</div>
+                    <div className={cn("pb-3", lone ? "grid gap-x-12 gap-y-2 lg:grid-cols-2" : "space-y-1.5")}>{traits}</div>
                   </section>
                 );
               }
@@ -353,23 +316,31 @@ function GradeCard({
                 </Accordion.Item>
               );
             })}
-            {besideContext && extras > 0 && desktopHeadlines}
           </Accordion.Root>
         )}
         {player && <BarLegend traits={player.traits.filter((t) => lines.some((line) => line.name === t.trait))} />}
-        {seasonStats && <SeasonStatsPanel stats={seasonStats} />}
-        {player && (
-          <div className="flex justify-end">
-            <DownloadCardLink
-              href={`/${sport}/players/card/${row.positionGroup.toLowerCase()}/${encodeURIComponent(row.athleteId)}`}
-              filename={`${sport}-${slug(row.name)}-card.png`}
-              label="Download card"
-            />
-          </div>
-        )}
+        {desktop && !preview && download}
         </>}
       </div>
   );
+  let summary;
+  if (open && player && !desktop) {
+    const inputs = lines.flatMap(({name}) => {
+      const trait = player.traits.find(t => t.trait === name);
+      if (!trait?.in_grade) return [];
+      const {label, short, tip} = traitLabel(name, sport);
+      return [{label: sport === "nhl" ? label : short ?? label, value:trait.percentile, tip}];
+    }).slice(0,6);
+    const season = seasonStats?.tiers[0]?.stats.filter(s => s.value != null) ?? [];
+    const featured = row.positionGroup === "QB" ? season.filter(s => /^(Pass yds|Yds|TD|Pass TD|INT)$/i.test(s.label)) : season;
+    summary = (
+      <GradeSummary name={row.name} inputs={inputs} actions={download} metrics={metrics} stats={[
+        ["Games",formatNumber(row.games,0)],
+        ...(featured.length >= 3 ? featured : season).slice(0,3).map((s): [string,string] => [s.label,s.value ?? EMPTY]),
+      ]}>{details}</GradeSummary>
+    );
+  }
+  if (preview) return summary ?? details;
   if (desktop) {
     return (
       <Fragment>
@@ -431,7 +402,7 @@ function GradeCard({
         panelId={panelId}
         onToggle={() => setOpen(!open)}
       />
-      {details}
+      {summary ? <div id={panelId} className="px-3 pb-3">{summary}</div> : details}
     </article>
   );
 }
@@ -456,9 +427,9 @@ function CompareRow({
   const reliability = sample?.reliability ?? null;
   const pct = (t: GradedPlayerTrait | undefined) => t?.percentile ?? null;
   const bar = (t: GradedPlayerTrait | undefined, color: string, fromRight: boolean) => (
-    <span className={cn("flex h-1.5 overflow-hidden rounded-[1px] bg-grid", fromRight && "justify-end")}>
+    <span className={cn("flex h-1.5 overflow-hidden rounded-full bg-grid", fromRight && "justify-end")}>
       <span
-        className={cn("block h-full", color, dimmed && "opacity-40")}
+        className={cn("measure-fill block h-full rounded-full", fromRight && "reverse-fill", color, dimmed && "opacity-40")}
         style={{ width: `${pct(t) ?? 0}%`, ...(t?.kind === "inferred" ? INFERRED_FILL : {}) }}
       />
     </span>
@@ -480,7 +451,7 @@ function CompareRow({
           label={`What is ${label}?`}
         />
       </span>
-      {bar(right, style ? "bg-muted-foreground/70" : "bg-accent-blue", false)}
+      {bar(right, style ? "bg-muted-foreground/70" : "bg-chart-comparison", false)}
       <span className="text-right font-mono tabular-nums">{pct(right) == null ? EMPTY : Math.round(pct(right)!)}</span>
     </div>
   );
@@ -493,6 +464,7 @@ function ComparePanel({
   lines,
   logoFor,
   onClear,
+  onRetry,
   failed,
 }: {
   sport: GradeSport;
@@ -501,6 +473,7 @@ function ComparePanel({
   lines: TraitLine[];
   logoFor: (team: string) => TeamLogoSource | undefined;
   onClear: () => void;
+  onRetry: () => void;
   failed: boolean;
 }) {
   const copy = SPORT_COPY[sport];
@@ -578,10 +551,14 @@ function ComparePanel({
           ))}
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">{failed ? "These players could not be loaded. Reload the page to try again." : "loading"}</p>
+        <DetailStatus failed={failed} onRetry={onRetry} loadingText="Loading comparison traits…" />
       )}
     </section>
   );
+}
+
+function hasTraits(player: GradedPlayer) {
+  return Array.isArray(player.traits);
 }
 
 export default function PositionGrades({
@@ -604,16 +581,12 @@ export default function PositionGrades({
   const [group, setGroup] = useState<string>(ALL);
   const [query, setQuery] = useState("");
   const search = useDeferredValue(query.trim().toLowerCase());
-  const [loaded, setLoaded] = useState<Record<string, GradedPlayer>>(details);
-  // Ids whose card request failed: they are not asked for again, so the cards
-  // say so instead of loading forever.
-  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
   // Up to two players of one position to set side by side; picking a player at
   // another position starts a new pair.
   const [compare, setCompare] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const byId = useMemo(() => new Map(index.map((row) => [row.athleteId, row] as const)), [index]);
-  const positionRanks = useMemo(() => (sport === "nfl" ? rankByPosition(index) : new Map<string, PositionRank>()), [index, sport]);
+  const positionRanks = useMemo(() => rankByPosition(index), [index]);
 
   const comparisonPlayers = useMemo(() => index.map((row) => ({ id: row.athleteId, label: `${row.name} · ${row.team} · ${row.positionGroup}`, group: row.positionGroup })), [index]);
 
@@ -655,29 +628,15 @@ export default function PositionGrades({
     return { key, label, leader };
   }), [positions, index, group, logoFor]);
 
-  useEffect(() => {
-    const wanted = [...visible.map((row) => row.athleteId), ...compare];
-    const missing = [...new Set(wanted)].filter((id) => !loaded[id] && !failed.has(id));
-    if (missing.length === 0) return;
-    const controller = new AbortController();
-    const params = new URLSearchParams({ season: String(season), ids: missing.join(",") });
-    const giveUp = (ids: string[]) => setFailed((prev) => new Set([...prev, ...ids]));
-    fetch(`${copy.apiPath}?${params}`, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(`player traits ${res.status}`);
-        return res.json() as Promise<{ players?: Record<string, GradedPlayer> }>;
-      })
-      .then((body) => {
-        const players = body.players ?? {};
-        setLoaded((prev) => ({ ...prev, ...players }));
-        const absent = missing.filter((id) => !players[id]);
-        if (absent.length > 0) giveUp(absent);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) giveUp(missing);
-      });
-    return () => controller.abort();
-  }, [visible, compare, loaded, failed, season, copy.apiPath]);
+  const { loaded, failed, retryDetails } = usePlayerDetails({
+    endpoint: copy.apiPath,
+    season,
+    ids: [...compare, ...visible.map(row => row.athleteId)],
+    initial: details,
+    limit: MAX_TRAIT_IDS,
+    searching: !!search,
+    valid: hasTraits,
+  });
 
   // The same rows on every card at a position, taken from every loaded player
   // of that position, in the sport's sections (traitSection): within one,
@@ -711,9 +670,10 @@ export default function PositionGrades({
     .filter((name) => visible.some((row) => loaded[row.athleteId]?.traits.some((trait) => trait.trait === name && trait.in_grade)))
     // The NFL value columns and the CFB price column take the second trait column's room.
     .slice(0, showValue || showNil ? 1 : 2);
-  const renderPlayers = (desktop: boolean) => visible.map((row, i) => (
+  const renderPlayer = (row: PlayerIndexRow, i: number, desktop: boolean, preview = false) => (
     <GradeCard
       key={row.athleteId}
+      preview={preview}
       desktop={desktop}
       showUncertainty={showUncertainty}
       showForecast={showForecast}
@@ -724,6 +684,7 @@ export default function PositionGrades({
       desktopTraits={desktopTraits}
       forecastInHeader={headerRating != null}
       failed={failed.has(row.athleteId)}
+      onRetry={() => retryDetails([row.athleteId])}
       sport={sport}
       rank={i + 1}
       positionRank={positionRanks.get(row.athleteId)}
@@ -732,11 +693,11 @@ export default function PositionGrades({
       lines={linesFor(row.positionGroup)}
       logo={logoFor(row.team)}
     />
-  ));
+  );
 
   return (
-    <div className="space-y-section">
-      <div className="space-y-3">
+    <div className="grade-layout">
+      <div className="grade-tools">
         <PositionLeaderTabs
           label="Position"
           options={leaderOptions}
@@ -747,7 +708,7 @@ export default function PositionGrades({
             setCompare([]);
           }}
         />
-        <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+        <div className="grade-controls grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <select
             aria-label={copy.groupLabel}
             value={group}
@@ -768,16 +729,16 @@ export default function PositionGrades({
             aria-label="Search player or team"
             className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm sm:w-56"
           />
-          <DownloadCardLink
-            href={`/${sport}/players/card/${position.toLowerCase()}`}
-            filename={`${sport}-${position.toLowerCase()}-grades-${season}.png`}
-            label={`${position} top 10 PNG`}
-            className="h-10 border border-input bg-background px-3 text-foreground max-sm:col-span-2"
+          <PositionPoster
+            sport={sport} season={season}
+            position={position}
+            results={search ? matches : null}
+            positionOf={row => row.positionGroup}
           />
         </div>
       </div>
       <PlayerComparisonPicker players={comparisonPlayers} selected={compare} onChange={setCompare} description="Choose two players at the same position." disclosure={{ open: compareOpen, onOpenChange: setCompareOpen }} />
-      <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+      <p className="grade-count flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
         {search
           ? `${matches.length} player${matches.length === 1 ? "" : "s"} match "${query.trim()}"${group === ALL ? "" : ` in the ${group}`}, best grade first`
           : `${visible.length === matches.length ? `All ${matches.length}` : `Top ${visible.length} of ${matches.length}`} ${group === ALL ? "" : `${group} `}${position} graded this week`}
@@ -794,6 +755,7 @@ export default function PositionGrades({
           lines={linesFor(byId.get(compare[0])!.positionGroup)}
           logoFor={logoFor}
           onClear={() => setCompare([])}
+          onRetry={() => retryDetails(compare)}
           failed={compare.some((id) => failed.has(id))}
         />
       )}
@@ -806,11 +768,15 @@ export default function PositionGrades({
         <p className="text-sm text-muted-foreground">No players match.</p>
       ) : (
         <div>
-          <div className="grid grid-cols-1 md:hidden">
-            <PlayerRowHeader />
-            {renderPlayers(false)}
-          </div>
-          <div className="hidden md:block">
+          <GradeBrowser
+            mobileRow={(row,i) => renderPlayer(row,i,false)}
+            rows={visible}
+            id={(row) => row.athleteId}
+            identity={(row) => <Identity row={row} logo={logoFor(row.team)} />}
+            grade={(row) => formatGrade(loaded[row.athleteId]?.grade ?? row.grade)}
+            games={row => row.games}
+            detail={(row, index) => renderPlayer(row, index, false, true)}
+          >
             <p className="pb-2 text-xs text-muted-foreground">{showUncertainty && "± is grade uncertainty. "}Pct and trait columns are position percentiles.</p>
             <Table className="table-fixed min-w-[1080px]">
               <colgroup>
@@ -869,9 +835,9 @@ export default function PositionGrades({
                   <TableHead className="w-8"><span className="sr-only">Expand player</span></TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>{renderPlayers(true)}</TableBody>
+              <TableBody>{visible.map((row, i) => renderPlayer(row, i, true))}</TableBody>
             </Table>
-          </div>
+          </GradeBrowser>
         </div>
       )}
     </div>

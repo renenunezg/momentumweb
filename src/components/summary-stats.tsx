@@ -32,15 +32,15 @@ export function SummaryStats({ matchups, gameCount = matchups.length }: SummaryS
 
 export function SlateSummary({ stats }: { stats: { label: string; value: number }[] }) {
   return (
-    <div className="flex items-baseline gap-6 font-mono text-sm">
+    <dl className="forward-panel grid auto-cols-fr grid-flow-col divide-x overflow-hidden text-center">
       {stats.map((stat) => (
-        <div key={stat.label} className="flex items-baseline gap-1.5">
-          <span className="type-eyebrow text-muted-foreground">
+        <div key={stat.label} className="min-w-0 px-1 py-2 sm:flex sm:items-baseline sm:justify-center sm:gap-3">
+          <dt className="type-eyebrow text-muted-foreground">
             {stat.label}
-          </span>
-          <span className="font-bold tabular-nums">{stat.value}</span>
+          </dt>
+          <dd className="type-subsection tabular-nums">{stat.value}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }

@@ -25,10 +25,8 @@ const BLOG_FIGURE_COMPONENTS: Record<string, ComponentType> = {
   "/blog/figures/timeout-coach-archetypes": CoachArchetypesFigure,
 };
 
-// Markdown tables follow the same booktabs rules as the app's own tables:
-// rule above the header, rule below it, rule at the foot, nothing between rows.
 const PROSE_CLASSES =
-  "space-y-4 [&_p]:leading-relaxed [&_h2]:type-section [&_h2]:text-foreground [&_h2]:mt-8 [&_h2]:mb-2 [&_h3]:type-subsection [&_h3]:text-foreground [&_h3]:mt-6 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1 [&_strong]:font-semibold [&_code]:font-mono [&_table]:w-full [&_table]:type-label [&_table]:border-collapse [&_thead]:border-y [&_thead]:border-rule-strong [&_tbody]:border-b [&_tbody]:border-rule-strong [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:type-eyebrow [&_th]:text-muted-foreground [&_th]:whitespace-nowrap [&_td]:px-2 [&_td]:py-1.5 [&_td]:font-mono [&_td]:whitespace-nowrap [&_img]:my-5 [&_img]:border [&_img]:border-border [&_img]:max-w-full";
+  "space-y-4 [&_p]:leading-relaxed [&_h2]:type-section [&_h2]:text-foreground [&_h2]:mt-8 [&_h2]:mb-2 [&_h3]:type-subsection [&_h3]:text-foreground [&_h3]:mt-6 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1 [&_strong]:font-semibold [&_code]:font-mono [&_table]:w-full [&_table]:type-label [&_table]:border-collapse [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:type-eyebrow [&_th]:text-muted-foreground [&_th]:whitespace-nowrap [&_td]:px-2 [&_td]:py-1.5 [&_td]:font-mono [&_td]:whitespace-nowrap [&_img]:my-5 [&_img]:border [&_img]:border-border [&_img]:max-w-full";
 
 const markdownComponents: Components = {
   // Markdown wraps standalone images in <p>; unwrap when the image resolves to
@@ -57,7 +55,7 @@ const markdownComponents: Components = {
   },
   table({ children }) {
     return (
-      <div className="my-5 overflow-x-auto">
+      <div className="data-board my-5">
         <table>{children}</table>
       </div>
     );
@@ -121,11 +119,11 @@ export default async function BlogPostPage({
         }}
       />
       <article>
-        <p className="font-mono text-xs text-muted-foreground">{post.date}</p>
+        <time dateTime={post.date} className="type-eyebrow text-muted-foreground">{post.date}</time>
         <PageTitle className="mt-heading">
           {post.title}
         </PageTitle>
-        <p className="mt-4 max-w-[68ch] text-base text-muted-foreground leading-relaxed border-l border-rule-strong pl-4">
+        <p className="forward-panel mt-4 max-w-[68ch] p-4 text-base leading-relaxed text-muted-foreground sm:p-5">
           {post.summary}
         </p>
         <div

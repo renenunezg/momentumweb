@@ -1,23 +1,7 @@
+import { MethodologySection } from "@/components/methodology-section";
 import Link from "next/link";
 import { FootballPickExample } from "@/components/football-pick-example";
 import type { PickExample } from "@/lib/football-pick-example";
-
-function Section({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section id={id} className="scroll-mt-6 space-y-3 pb-10">
-      <h2 className="type-section">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 const p = "text-sm leading-relaxed text-muted-foreground";
 const strongText = "font-medium text-foreground";
@@ -25,8 +9,8 @@ const link = "underline underline-offset-2 hover:text-foreground";
 
 export function MethodologyContent({ example }: { example: PickExample | null }) {
   return (
-    <div className="min-w-0">
-      <Section id="overview" title="Overview">
+    <div className="min-w-0 space-y-5">
+      <MethodologySection id="overview" title="Overview">
         <p className={p}>
           The NFL model produces weekly power ratings, spreads and totals for
           all 32 teams. The engine is a Bayesian regression refit from scratch
@@ -42,9 +26,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           each is labeled by its source. Predictions are priced from the market and go
           into a frozen ledger at a flat one unit.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="example" title="Example: How a Prediction Is Priced">
+      <MethodologySection id="example" title="Example: How a Prediction Is Priced">
         <p className={p}>
           This is the next prediction on the slate, rebuilt from its frozen row.
           Once every game has kicked off it shows the most recently settled
@@ -58,9 +42,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
             run publishes a slate with a qualifying edge.
           </p>
         )}
-      </Section>
+      </MethodologySection>
 
-      <Section id="data" title="Data">
+      <MethodologySection id="data" title="Data">
         <p className={p}>
           Football data comes from the open source{" "}
           <span className={strongText}>nflverse</span> project: play-by-play
@@ -73,9 +57,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           time shrinks each quarter, and a drive is kept or dropped whole based
           on the score when it started.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="engine" title="Rating Engine">
+      <MethodologySection id="engine" title="Rating Engine">
         <p className={p}>
           Each team carries an offense and a defense rating in points per
           drive, plus a pace rating in drives per game, with a fitted
@@ -102,9 +86,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           total halfway toward the sportsbook total, as described under Market
           Blend.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="adjustments" title="Quarterback and Injury Adjustments">
+      <MethodologySection id="adjustments" title="Quarterback and Injury Adjustments">
         <p className={p}>
           Team ratings already absorb the quarterback play that happened, so
           the quarterback layer matters only when the projected starter
@@ -153,9 +137,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           calibration sets its coefficient to zero because the market line in
           the blend already carries it.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="blend" title="Market Blend">
+      <MethodologySection id="blend" title="Market Blend">
         <p className={p}>
           The published line is an even blend of the pure model margin and the
           market line. The market&apos;s weight is capped at one half, and
@@ -201,9 +185,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           from the development seasons sit on top of each game&apos;s
           location and scale. Totals are priced on the plain Student-t.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="preseason" title="Preseason">
+      <MethodologySection id="preseason" title="Preseason">
         <p className={p}>
           Week one has no games to learn from, so the preseason prior blends
           two signals equally: last season&apos;s final ratings regressed
@@ -213,9 +197,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           development seasons. The prior also seeds the in-season fits, and
           the data takes over as games accumulate.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="units" title="Unit Ratings">
+      <MethodologySection id="units" title="Unit Ratings">
         <p className={p}>
           The Units view shows opponent-adjusted ratings for rushing and
           passing offense and defense, pass and run blocking, and special
@@ -224,9 +208,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           rate corrected for the quarterback&apos;s time to throw, and run
           blocking uses the short-area yards of each carry.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="backtest" title="Backtest">
+      <MethodologySection id="backtest" title="Backtest">
         <p className={p}>
           Each backtest week was projected using only information available
           at the time. Hyperparameters were
@@ -248,9 +232,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           skill, so the gap is the number I report. Interval coverage on those
           seasons sits at the nominal rates.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="picks" title="Predictions">
+      <MethodologySection id="picks" title="Predictions">
         <p className={p}>
           Predictions are priced from the market. For each game and market
           (moneyline, spread, total), the median line across books at decision
@@ -306,9 +290,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           proportion only, which put long underdog moneylines over break-even
           by margins smaller than the choice of split.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="live" title="Live Win Probability">
+      <MethodologySection id="live" title="Live Win Probability">
         <p className={p}>
           During games, win probability comes from nflfastR&apos;s published
           model, which reads the score, clock, possession, down and distance,
@@ -317,9 +301,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           takes its place. Extra points use a single make probability, and overtime
           runs the regulation model on the overtime clock.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="season-wins" title="Season Wins">
+      <MethodologySection id="season-wins" title="Season Wins">
         <p className={p}>
           Season win projections simulate each remaining game from its
           published margin: games that already have a sportsbook line use the
@@ -332,9 +316,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           ratings already use the sportsbook win totals, so a difference from
           that market is not a betting edge.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="awards" title="Awards">
+      <MethodologySection id="awards" title="Awards">
         <p className={p}>
           The awards board is a separate pipeline for MVP, Offensive and
           Defensive Player of the Year, the two Rookie awards, Comeback Player
@@ -346,9 +330,9 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           Player is a sourced injury-return watchlist, because the criteria
           changed in 2024 and there is too little comparable history to fit.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="limits" title="Limits">
+      <MethodologySection id="limits" title="Limits">
         <p className={p}>
           The model does not know about weather, mid-season coaching changes
           or motivation. It prices players listed Out or Doubtful and ignores
@@ -358,7 +342,7 @@ export function MethodologyContent({ example }: { example: PickExample | null })
           prediction ledger covers part of one season, so its record is a
           small sample. This is not wagering advice.
         </p>
-      </Section>
+      </MethodologySection>
     </div>
   );
 }

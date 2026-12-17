@@ -1,5 +1,6 @@
 "use client";
 
+import { RatingComparison } from "./rating-focus";
 import { useMemo } from "react";
 import { BarChart3 } from "lucide-react";
 import { replaceLocation, useLocationSearch } from "@/lib/use-location-search";
@@ -191,17 +192,6 @@ export function FootballTeamComparison<T extends RatingRow, U extends UnitRow>({
     ["Offense", "offense_points"],
     ["Defense", "defense_points"],
   ] as const;
-  const overallExtent = Math.max(
-    5,
-    Math.ceil(
-      Math.max(
-        ...overallMetrics.flatMap(([, key]) => [
-          Math.abs(left[key] ?? 0),
-          Math.abs(right[key] ?? 0),
-        ]),
-      ) / 5,
-    ) * 5,
-  );
   const unitExtent = Math.max(
     1,
     Math.ceil(
@@ -295,75 +285,10 @@ export function FootballTeamComparison<T extends RatingRow, U extends UnitRow>({
         />
       )}
 
-      <section
-        aria-label="Overall team comparison"
-        className="overflow-hidden rounded-lg border border-border"
-      >
-        <div className="grid grid-cols-2">
-          {[left, right].map((row, index) => {
-            const color = index === 0 ? leftColor : rightColor;
-            return (
-              <div
-                key={rowKey(row)}
-                className={cn(
-                  "min-w-0 border-t-4 p-4 sm:p-5",
-                  index === 1 && "border-l border-l-border text-right",
-                )}
-                style={{
-                  borderTopColor: color,
-                  background: `linear-gradient(${index === 0 ? 120 : 240}deg, color-mix(in srgb, ${color} 12%, transparent), transparent)`,
-                }}
-              >
-                <div
-                  className={cn(
-                    "mb-2 flex items-center gap-2",
-                    index === 1 && "justify-end",
-                  )}
-                >
-                  <TeamLogo
-                    team={logo(row)}
-                    name={row.team}
-                    className="size-9 sm:size-11"
-                  />
-                  <h2 className="type-section">
-                    {row.team}
-                  </h2>
-                </div>
-                <p className="font-mono text-xs text-muted-foreground">
-                  #{ratings.indexOf(row) + 1} {sport === "cfb" ? "D1" : "NFL"}{" "}
-                  power rank
-                </p>
-                {limited.isLimited(row) && (
-                  <p
-                    className="mt-1 text-xs text-accent-amber"
-                    title={limited.rowNote}
-                  >
-                    Limited rating data
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <div className="grid gap-5 border-t border-border p-4 sm:grid-cols-3 sm:p-5">
-          {overallMetrics.map(([label, key]) => (
-            <div key={key} className="space-y-3">
-              <h3 className="type-subsection">{label}</h3>
-              <RatingBars
-                compact
-                extent={overallExtent}
-                entries={[
-                  { team: left.team, value: left[key], color: leftColor },
-                  { team: right.team, value: right[key], color: rightColor },
-                ]}
-              />
-            </div>
-          ))}
-        </div>
-        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground sm:px-5">
-          Points per game above average · Higher is better, including defense
-        </p>
-      </section>
+      <RatingComparison rows={ratings} pair={[left, right]} logoFor={logo}
+        label={`${sport.toUpperCase()} · Points per game above average`}
+        warning={row => limited.isLimited(row) ? limited.rowNote : null}
+        metrics={overallMetrics.map(([label, key]) => ({ label, get: (row: T) => row[key] }))} />
 
       <section className="space-y-4" aria-label="Unit comparison">
         <div className="flex flex-wrap items-center justify-between gap-3">

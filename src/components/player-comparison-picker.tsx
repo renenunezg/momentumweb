@@ -94,7 +94,8 @@ export function PlayerComparisonPicker({
       open={disclosure.open}
       onOpenChange={disclosure.onOpenChange}
       render={<section aria-label={`Compare ${noun}s`} />}
-      className="rounded-md border border-rule-strong"
+      data-open={disclosure.open || undefined}
+      className="grade-compare rounded-[16px_8px] border bg-card"
     >
       <h2>
         <Collapsible.Trigger className="group flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

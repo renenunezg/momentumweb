@@ -1,10 +1,11 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { formatSigned } from "@/lib/utils";
 
 type ComparisonGap = {
   id: string | number;
   label: string;
   detail: string;
+  icon?: ReactNode;
   difference: number | null | undefined;
 };
 
@@ -26,7 +27,7 @@ export function ComparisonGaps({ title, description, rows, negativeLabel, positi
   const signed = (value: number) => formatSigned(value, digits);
 
   return (
-    <section aria-labelledby={headingId} className="space-y-3 border-y border-border py-5">
+    <section aria-labelledby={headingId} className="forward-panel space-y-3 p-4 sm:p-6">
       <div>
         <h2 id={headingId} className="type-section">{title}</h2>
         <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{description}</p>
@@ -38,28 +39,31 @@ export function ComparisonGaps({ title, description, rows, negativeLabel, positi
           <p className="font-mono text-xs text-muted-foreground">
             {visible.length < available.length ? `Largest ${visible.length} gaps of ${available.length} paired entries` : `${available.length} paired ${available.length === 1 ? "entry" : "entries"}`} · {unit}
           </p>
-          <div className="grid grid-cols-2 gap-4 text-xs text-muted-foreground sm:ml-56">
-            <span>← {negativeLabel}</span>
-            <span className="text-right">{positiveLabel} →</span>
+          <div className="grid grid-cols-2 gap-4 text-xs text-muted-foreground sm:ml-64">
+            <span><i aria-hidden="true" className="mr-1 inline-block size-2 rounded-full bg-chart-comparison" /> {negativeLabel}</span>
+            <span className="text-right">{positiveLabel} <i aria-hidden="true" className="ml-1 inline-block size-2 rounded-full bg-primary" /></span>
           </div>
           <ul className="space-y-3">
             {visible.map((row) => (
-              <li key={row.id} className="grid gap-1.5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:items-center sm:gap-4">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">{row.label} <span className="font-mono tabular-nums sm:sr-only">({signed(row.difference)} {unit})</span></p>
-                  <p className="text-xs text-muted-foreground">{row.detail}</p>
+              <li key={row.id} className="grid gap-1.5 sm:grid-cols-[15rem_minmax(0,1fr)] sm:items-center sm:gap-4">
+                <div className="flex min-w-0 items-center gap-2">
+                  {row.icon}
+                  <div>
+                    <p className="text-sm font-medium">{row.label} <span className="font-mono tabular-nums sm:sr-only">({signed(row.difference)} {unit})</span></p>
+                    <p className="text-xs text-muted-foreground">{row.detail}</p>
+                  </div>
                 </div>
                 <div className="relative h-6" aria-hidden="true">
                   <div className="absolute inset-x-0 top-1/2 border-t border-border" />
                   <div className="absolute inset-y-0 left-1/2 border-l border-muted-foreground" />
-                  <div className="absolute top-2 h-2 bg-primary"
+                  <div className={`measure-fill absolute top-2 h-2 rounded-full ${row.difference < 0 ? "reverse-fill bg-chart-comparison" : "bg-primary"}`}
                     style={{ left: `${row.difference < 0 ? 50 - Math.abs(row.difference) / extent * 38 : 50}%`, width: `${Math.abs(row.difference) / extent * 38}%` }} />
                   <span className={`absolute top-1 hidden font-mono text-xs tabular-nums sm:block ${row.difference < 0 ? "left-0" : "right-0"}`}>{signed(row.difference)}</span>
                 </div>
               </li>
             ))}
           </ul>
-          <p className="text-center font-mono text-[10px] text-muted-foreground sm:ml-56">0 = agreement · same scale for every row</p>
+          <p className="text-center font-mono text-[10px] text-muted-foreground sm:ml-64">0 = agreement · same scale for every row</p>
         </>
       )}
     </section>

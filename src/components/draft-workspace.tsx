@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ToggleGroup } from "./toggle-group";
 import { ViewTabs, ViewTabPanel } from "@/components/view-tabs";
 import {
   Dialog,
@@ -23,6 +24,7 @@ import type {
 } from "@/lib/draft";
 import styles from "./draft-workspace.module.css";
 import { TeamLogo, type TeamLogoSource } from "@/components/team-logo";
+import { Table } from "@/components/ui/table";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import {
   cfbPlayerHeadshotUrl,
@@ -107,6 +109,7 @@ export default function DraftWorkspace({
   const [round, setRound] = useState(1);
   const [unit, setUnit] = useState("3WR 1TE");
   const [slot, setSlot] = useState<number | null>(null);
+  const pickTitle = useRef<HTMLHeadingElement>(null);
   const [pickNumber, setPickNumber] = useState<number | null>(null);
   const [page, setPage] = useState(0);
   const [query, setQuery] = useState("");
@@ -304,29 +307,18 @@ export default function DraftWorkspace({
         }}
       >
         <ViewTabPanel value="mock">
-          <div className={styles.heading}>
-            <div>
-              <h2>
-                Round {round}{" "}
-                <span className={styles.roundCount}>of {rounds.length}</span>
-              </h2>
-            </div>
-            <span>{date(board.order_date)} projected order</span>
+          <div className={styles.rounds}>
+            <h2>Round {round}</h2>
+            <ToggleGroup
+              label="Draft round"
+              variant="pill"
+              value={String(round)}
+              options={rounds.map(value => ({ key: String(value), label: String(value) }))}
+              onChange={value => setRound(Number(value))}
+            />
+            <span className="type-meta text-muted-foreground">{date(board.order_date)} projected order</span>
           </div>
-          <div className={styles.controls}>
-            <label>
-              Draft round
-              <select
-                value={round}
-                onChange={(e) => setRound(Number(e.target.value))}
-              >
-                {rounds.map((value) => (
-                  <option key={value} value={value}>
-                    Round {value}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className={`${styles.controls} ${styles.mockControls}`}>
             <label>
               Selection strategy
               <select
@@ -375,8 +367,8 @@ export default function DraftWorkspace({
               .
             </p>
           )}
-          <div className={styles.tableWrap}>
-            <table className={styles.mockTable}>
+          <div className="my-4 min-w-0">
+            <Table className={styles.mockTable}>
               <caption className="sr-only">
                 {board.season} mock draft, round {round}
               </caption>
@@ -397,11 +389,7 @@ export default function DraftWorkspace({
                 {roundPicks.map((p) => (
                   <tr
                     key={p.pick}
-                    className={
-                      highlight && p.owner !== highlight
-                        ? styles.dimmed
-                        : undefined
-                    }
+                    data-highlighted={highlight ? p.owner === highlight : undefined}
                   >
                     <td className={styles.pickNumber}>
                       {p.pick}
@@ -456,12 +444,12 @@ export default function DraftWorkspace({
                         {p.player.position}
                       </abbr>
                     </td>
-                    <td>{p.player.rank ?? "Not ranked"}</td>
-                    <td className={styles.wideOnly}>{pickReason(p, mode)}</td>
+                    <td className="font-semibold tabular-nums">{p.player.rank ?? "Not ranked"}</td>
+                    <td className={styles.wideOnly}><span className={styles.basis}>{pickReason(p, mode)}</span></td>
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           </div>
           <details className={styles.disclosure}>
             <summary>Selection rules</summary>
@@ -549,7 +537,7 @@ export default function DraftWorkspace({
               </p>
             </div>
           </div>
-          <div className={styles.priorities}>
+          <div className={`forward-panel ${styles.priorities}`}>
             {board.teams[team].needs.map((need, i) => (
               <button
                 key={need}
@@ -574,7 +562,7 @@ export default function DraftWorkspace({
             <p role="status">Loading {board.teams[team].name} roster…</p>
           )}
           <div className={styles.rosterLayout}>
-            <div className={styles.rosterGroups}>
+            <div className={`forward-panel ${styles.rosterGroups}`}>
               {groups.map((group) => {
                 const positions = slots.filter(
                   (s) => s.first.display_group === group,
@@ -636,7 +624,7 @@ export default function DraftWorkspace({
               })}
             </div>
             {selectedSlot && (
-              <aside className={styles.inspector}>
+              <aside className={`forward-panel ${styles.inspector}`}>
                 <span className={styles.eyebrow}>Position group</span>
                 <h3>{selectedSlot.first.position_name}</h3>
                 <p>
@@ -767,7 +755,7 @@ export default function DraftWorkspace({
         </ViewTabPanel>
         <ViewTabPanel value="guide">
           <h2>Draft methodology</h2>
-          <div className={styles.steps}>
+          <div className={`forward-panel ${styles.steps}`}>
             <section>
               <span>1</span>
               <h3>Scouting rankings</h3>
@@ -829,8 +817,8 @@ export default function DraftWorkspace({
           </label>
           {history ? (
             <>
-              <div className={styles.tableWrap}>
-                <table>
+              <div className="my-4 min-w-0">
+                <Table>
                   <thead>
                     <tr>
                       <th>Player / college</th>
@@ -869,7 +857,7 @@ export default function DraftWorkspace({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Table>
               </div>
               <p>
                 Showing {history.total ? page * 50 + 1 : 0}-
@@ -988,38 +976,42 @@ export default function DraftWorkspace({
           }
         }}
       >
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="max-w-3xl" initialFocus={pickTitle}>
           <div className={styles.workspace}>
             {selectedPick && (
               <>
-                <span className={styles.eyebrow}>
-                  <TeamLogo
-                    team={nflLogos[selectedPick.owner]}
-                    name={board.teams[selectedPick.owner].name}
-                  />{" "}
-                  Round {selectedPick.round ?? 1} · Pick {selectedPick.pick} ·{" "}
-                  {board.teams[selectedPick.owner].name}
-                </span>
-                <PlayerHeadshot
-                  name={selectedPick.player.name}
-                  src={
-                    selectedPick.player.athlete_id
-                      ? cfbPlayerHeadshotUrl(
-                          selectedPick.player.athlete_id,
-                          160,
-                        )
-                      : null
-                  }
-                  className="h-20 w-20"
-                />
-                <DialogTitle className="pr-8 text-2xl">
-                  {selectedPick.player.name}
-                </DialogTitle>
-                <DialogDescription>
-                  {positionNames[selectedPick.player.position]} ·{" "}
-                  {selectedPick.player.school}
-                </DialogDescription>
-                <div className={styles.fit}>
+                <div className="flex items-center gap-3 pr-6">
+                  <PlayerHeadshot
+                    name={selectedPick.player.name}
+                    src={
+                      selectedPick.player.athlete_id
+                        ? cfbPlayerHeadshotUrl(
+                            selectedPick.player.athlete_id,
+                            160,
+                          )
+                        : null
+                    }
+                    className="size-14 sm:size-20"
+                  />
+                  <div className="min-w-0">
+                    <span className={styles.eyebrow}>
+                      <TeamLogo
+                        team={nflLogos[selectedPick.owner]}
+                        name={board.teams[selectedPick.owner].name}
+                      />{" "}
+                      Round {selectedPick.round ?? 1} · Pick {selectedPick.pick} ·{" "}
+                      {board.teams[selectedPick.owner].name}
+                    </span>
+                    <DialogTitle ref={pickTitle} tabIndex={-1} className="text-xl sm:text-2xl">
+                      {selectedPick.player.name}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {positionNames[selectedPick.player.position]} ·{" "}
+                      {selectedPick.player.school}
+                    </DialogDescription>
+                  </div>
+                </div>
+                <div className={`forward-panel ${styles.fit}`}>
                   <div>
                     <small>Team priority</small>
                     <strong>{priorityLabel(selectedPick.priority)}</strong>
@@ -1160,7 +1152,7 @@ export default function DraftWorkspace({
                 <DialogDescription>
                   {profile.team} · {profile.position ?? "Position not listed"}
                 </DialogDescription>
-                <div className={styles.fit}>
+                <div className={`forward-panel ${styles.fit}`}>
                   <div>
                     <small>College impact</small>
                     <strong>{score(profile.value_above_replacement)}</strong>

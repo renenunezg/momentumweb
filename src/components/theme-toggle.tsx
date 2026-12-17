@@ -37,7 +37,7 @@ export function ThemeToggle() {
       onClick={cycle}
       aria-label={`Theme: ${current}. Click to cycle.`}
       title={`Theme: ${current}`}
-      className="inline-flex h-7 w-7 items-center justify-center rounded-sm border border-transparent text-muted-foreground transition-colors hover:border-border hover:text-foreground"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-border hover:text-foreground"
     >
       <Icon className="h-4 w-4" />
     </button>

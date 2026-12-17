@@ -27,6 +27,7 @@ export function GroupRatings<T extends PowerRatingRow>({
   ratings,
   rowKey,
   logo,
+  compareParam,
   shortName,
   ratingTip,
   groupOf,
@@ -46,6 +47,7 @@ export function GroupRatings<T extends PowerRatingRow>({
   ratings: T[];
   rowKey: (row: T) => string | number;
   logo: (row: T) => TeamLogoSource | undefined;
+  compareParam: "class" | "view";
   shortName?: (row: T) => string;
   ratingTip: string;
   groupOf: (row: T) => string;
@@ -142,6 +144,7 @@ export function GroupRatings<T extends PowerRatingRow>({
         heatmapRows={ratings}
         rowKey={rowKey}
         logo={logo}
+        compareParam={compareParam}
         shortName={shortName}
         ratingTip={ratingTip}
         caption={`${selected.name} power ratings`}

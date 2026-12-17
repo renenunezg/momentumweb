@@ -154,6 +154,7 @@ export default async function SchedulePage() {
         start: g.start_date,
         away: {
           name: g.away_team,
+          abbreviation: g.away_team_abbr,
           team:
             g.away_team_abbr != null ? teams.get(g.away_team_abbr) : undefined,
           rank: awayRank,
@@ -161,6 +162,7 @@ export default async function SchedulePage() {
         },
         home: {
           name: g.home_team,
+          abbreviation: g.home_team_abbr,
           team:
             g.home_team_abbr != null ? teams.get(g.home_team_abbr) : undefined,
           rank: homeRank,
@@ -208,8 +210,9 @@ export default async function SchedulePage() {
                 weight. Pure is the model&apos;s own line before that blend.
               </p>
               <p>
-                Proj score is away&ndash;home expected points. Diff is model line minus
-                market line. Market total is the consensus total when the total prediction
+                Proj score is away&ndash;home expected points. The difference compares the two home spreads.
+                A negative value leans toward the home team and a positive one toward the away team.
+                Market total is the consensus total when the total prediction
                 was decided. QB marks a projected starter whose value differs
                 meaningfully from the QB play in the team&apos;s rating, and N marks
                 a neutral site. None of this is wagering advice.
@@ -240,7 +243,7 @@ export default async function SchedulePage() {
               <TableHead className="text-center">Pure</TableHead>
               <TableHead className="text-center">Model line</TableHead>
               <TableHead className="text-center">Market line</TableHead>
-              <TableHead className="text-center">Diff</TableHead>
+              <TableHead className="text-center">Model − market</TableHead>
               <TableHead className="text-center">Proj score</TableHead>
               <TableHead className="text-center">Model total</TableHead>
               <TableHead className="text-center">Market total</TableHead>

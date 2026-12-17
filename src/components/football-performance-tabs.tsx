@@ -1,7 +1,5 @@
-import { NavigationLink as Link } from "@/components/navigation-link";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
-import { TAB_ITEM, TAB_LIST, TAB_OFF, TAB_ON } from "@/lib/tab-styles";
+import { RouteTabs } from "./route-tabs";
 import type { PickSport } from "@/lib/football-picks";
 
 export function FootballPerformanceTabs({
@@ -15,29 +13,19 @@ export function FootballPerformanceTabs({
   children: ReactNode;
   sport?: PickSport;
 }) {
+  const base = `/${sport}/performance?${query}`;
+  const hrefs = { players: `${base}&view=players`, accuracy: base, picks: `${base}&view=picks` };
   return (
     <>
-      <nav
-        aria-label="Performance view"
-        className={TAB_LIST}
-      >
-        {[
-          ...(sport === "nhl"
-            ? []
-            : [{ key: "players", label: "Player models", href: `/${sport}/performance?${query}&view=players` }]),
-          { key: "accuracy", label: "Forecast accuracy", href: `/${sport}/performance?${query}` },
-          { key: "picks", label: "Predictions", href: `/${sport}/performance?${query}&view=picks` },
-        ].map((view) => (
-          <Link
-            key={view.key}
-            href={view.href}
-            aria-current={active === view.key ? "page" : undefined}
-            className={cn(TAB_ITEM, active === view.key ? TAB_ON : TAB_OFF)}
-          >
-            {view.label}
-          </Link>
-        ))}
-      </nav>
+      <RouteTabs
+        label="Performance view"
+        current={hrefs[active]}
+        sections={[
+          ...(sport === "nhl" ? [] : [{ label: "Player models", href: hrefs.players }]),
+          { label: "Forecast accuracy", href: hrefs.accuracy },
+          { label: "Predictions", href: hrefs.picks },
+        ]}
+      />
       {children}
     </>
   );

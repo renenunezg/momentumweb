@@ -8,6 +8,11 @@ export interface TeamLogoSource {
   logo_dark: string | null;
 }
 
+function displayLogo(src: string) {
+  return src.replace(/^https:\/\/a\.espncdn\.com(\/i\/teamlogos\/nfl\/500\/(?:dark\/)?[a-z]+\.png)$/,
+    "https://a.espncdn.com/combiner/i?img=$1&w=192");
+}
+
 // A CSS background rather than an <img>, so each logo costs one request and
 // still follows the theme. A display:none <img> is still fetched, so rendering
 // both CFBD variants would pull ~690 logos for a 172 game slate instead of
@@ -49,8 +54,8 @@ export function TeamLogo({
       aria-hidden="true"
       style={
         {
-          "--logo-light": `url("${light}")`,
-          "--logo-dark": `url("${dark}")`,
+          "--logo-light": `url("${displayLogo(light)}")`,
+          "--logo-dark": `url("${displayLogo(dark)}")`,
         } as React.CSSProperties
       }
       className={cn(

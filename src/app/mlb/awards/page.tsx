@@ -1,5 +1,6 @@
 import { PageHeader, PageSection, PageShell, PageTitle } from "@/components/page-layout";
 import type { Metadata } from "next";
+import { BallotView } from "@/components/ballot-view";
 import { AwardFavorites, AwardRace, AwardTrackRecord, GoldGloveField } from "@/components/award-races";
 import { fetchAwards } from "@/lib/mlb-awards.server";
 import { HowGraded } from "@/components/how-graded";
@@ -69,27 +70,18 @@ export default async function MlbAwardsPage() {
         id, title, rows: LEAGUES.flatMap((league) => race(award, league).filter((row) => row.rank === 1)),
       }))} />
 
-      <PageSection>
-        <h2 className="type-section">Track record</h2>
-        <HowGraded
-          lead={<>Winners called from earlier seasons only, against picking the leader in one stat.</>}
-        >
-          <p>Ballot awards cover 2016 to 2025, the others 2020 to 2025.</p>
-        </HowGraded>
-        <AwardTrackRecord rows={track} />
-      </PageSection>
-
       {BALLOTS.map(({ id, award, title }) => (
         <PageSection key={award} id={id} className="scroll-mt-24 border-t border-rule-strong pt-section">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="type-section">{title}</h2>
-            <div className="flex gap-3">
+            <div className="grid grid-cols-1 gap-2 max-sm:w-full min-[23rem]:grid-cols-2">
               {LEAGUES.map((league) => (
                 <DownloadCardLink
                   key={league}
                   href={`/mlb/awards/card/${id}/${league.toLowerCase()}`}
                   filename={`mlb-${league.toLowerCase()}-${id}-top-10.png`}
                   label={`${league} top 10 PNG`}
+                  className="max-sm:px-2 max-sm:text-xs max-sm:[&>svg]:hidden"
                 />
               ))}
             </div>
@@ -99,11 +91,21 @@ export default async function MlbAwardsPage() {
               The BBWAA award is new, so this model learned from the Rivera and Hoffman awards, which a different panel votes on.
             </p>
           )}
-          <div className="grid gap-8 lg:grid-cols-2">
+          <BallotView enabled={LEAGUES.every((league) => race(award, league).some((row) => row.vote_share != null && row.win_probability != null))}>
             {LEAGUES.map((league) => <AwardRace key={league} title={`${league} candidate`} rows={race(award, league)} strip />)}
-          </div>
+          </BallotView>
         </PageSection>
       ))}
+
+      <PageSection>
+        <h2 className="type-section">Track record</h2>
+        <HowGraded
+          lead={<>Winners called from earlier seasons only, against picking the leader in one stat.</>}
+        >
+          <p>Ballot awards cover 2016 to 2025, the others 2020 to 2025.</p>
+        </HowGraded>
+        <AwardTrackRecord rows={track} />
+      </PageSection>
 
       <PageSection id="gold-gloves" className="scroll-mt-24 border-t border-rule-strong pt-section">
         <h2 className="type-section">Gold Gloves</h2>

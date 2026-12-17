@@ -41,7 +41,7 @@ export function SignedBar({
         <span className="absolute inset-y-[-3px] left-1/2 w-px bg-rule-strong" />
         {rounded !== 0 && (
           <span
-            className={cn("absolute inset-y-0 rounded-[2px]", fill)}
+            className={cn("measure-fill absolute inset-y-0 rounded-full", rounded < 0 && "reverse-fill", fill)}
             style={rounded < 0 ? { right: "50%", width: `${share}%` } : { left: "50%", width: `${share}%` }}
           />
         )}

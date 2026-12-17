@@ -1,15 +1,7 @@
 import type { SliceMetrics } from "@/lib/backtest-metrics";
 import { formatNumber, formatPct, formatSigned } from "@/lib/utils";
 import { KpiCard } from "@/components/kpi-card";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ErrorGap, PerformanceRate, PerformanceTable } from "./performance-table";
 
 export function BacktestKpis({
   overall,
@@ -19,7 +11,7 @@ export function BacktestKpis({
   gamesTooltip: string;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-4 border-y border-rule-strong py-4 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="record-metrics grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
       <KpiCard label="Games graded" value={String(overall.games)} tooltip={gamesTooltip} />
       <KpiCard
         label="Model MAE"
@@ -48,26 +40,6 @@ export function BacktestKpis({
   );
 }
 
-const numCell = "text-right font-mono tabular-nums";
-
-function MetricsCells({ m, strong }: { m: SliceMetrics; strong?: boolean }) {
-  const weight = strong ? " font-semibold" : "";
-  return (
-    <>
-      <TableCell className={`${numCell}${weight}`}>{m.games}</TableCell>
-      <TableCell className={`${numCell}${weight}`}>{formatNumber(m.modelMae, 2)}</TableCell>
-      <TableCell className={`${numCell}${weight}`}>{formatNumber(m.marketMae, 2)}</TableCell>
-      <TableCell className={`${numCell}${weight}`}>
-        {formatSigned(m.modelMae - m.marketMae, 2)}
-      </TableCell>
-      <TableCell className={`${numCell}${weight}`}>{formatPct(m.modelBeatsMarket)}</TableCell>
-      <TableCell className={`${numCell} text-muted-foreground${weight}`}>
-        {formatSigned(m.bias, 2)}
-      </TableCell>
-    </>
-  );
-}
-
 export function BacktestSeasonTable({
   bySeason,
   overall,
@@ -77,34 +49,23 @@ export function BacktestSeasonTable({
   overall: SliceMetrics;
   caption?: string;
 }) {
+  const rows = [...bySeason, overall];
+  const extent = Math.max(...rows.map(m => Math.abs(m.modelMae - m.marketMae)));
   return (
-    <div className="overflow-x-auto">
-      <Table>
-        <TableCaption className="sr-only">{caption}</TableCaption>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Season</TableHead>
-            <TableHead className="text-right">Games</TableHead>
-            <TableHead className="text-right">Model MAE</TableHead>
-            <TableHead className="text-right">Market MAE</TableHead>
-            <TableHead className="text-right">Gap</TableHead>
-            <TableHead className="text-right">Model closer</TableHead>
-            <TableHead className="text-right">Bias</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {bySeason.map((m) => (
-            <TableRow key={m.label}>
-              <TableCell className="font-medium">{m.label}</TableCell>
-              <MetricsCells m={m} />
-            </TableRow>
-          ))}
-          <TableRow className="border-t-2">
-            <TableCell className="font-semibold">{overall.label}</TableCell>
-            <MetricsCells m={overall} strong />
-          </TableRow>
-        </TableBody>
-      </Table>
-    </div>
+    <PerformanceTable
+      caption={caption}
+      rows={rows}
+      rowKey={m => m.label}
+      summary={m => m === overall}
+      columns={[
+        { label: "Season", cell: m => m.label },
+        { label: "Games", cell: m => m.games },
+        { label: "Model MAE", cell: m => formatNumber(m.modelMae, 2) },
+        { label: "Market MAE", cell: m => formatNumber(m.marketMae, 2) },
+        { label: "Gap", cell: m => <ErrorGap value={m.modelMae - m.marketMae} extent={extent} /> },
+        { label: "Model closer", cell: m => <PerformanceRate value={m.modelBeatsMarket} /> },
+        { label: "Bias", cell: m => formatSigned(m.bias, 2) },
+      ]}
+    />
   );
 }

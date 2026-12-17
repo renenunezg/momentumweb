@@ -1,6 +1,8 @@
 "use client";
 
-import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { PositionPoster, GradeBrowser, GradeMetrics, GradeSummary } from "./grade-browser";
+import { DetailStatus, usePlayerDetails } from "./player-details";
+import { Fragment, useDeferredValue, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { OutlookYear, PlayerDetail, PlayerTrait, PlayerValueIndex } from "@/lib/mlb-players";
 import {
@@ -12,16 +14,13 @@ import {
   PANEL_LABELS,
   PITCHER_GROUPS,
   PLAYING_TIME_TIP,
-  PRICE_TIP,
   TRADE_VALUE_TIP,
   cardPanels,
-  formHeadline,
+  mlbCardHeadlines,
   formatMillions,
-  impactSub,
   outlookLines,
   panelTraits,
   playerFacts,
-  valueSub,
   valueTone,
   headlineValue,
   marketPriced,
@@ -32,12 +31,12 @@ import {
 import { mlbTeamIdentity } from "@/lib/mlb-teams";
 import { mlbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import { EMPTY, cn, formatNumber, formatSigned, slug } from "@/lib/utils";
+import { rankByPosition, type PositionRank } from "@/lib/player-card";
 import { GradeBar } from "@/components/grade-bar";
 import { InfoTip } from "@/components/info-tip";
-import { Headline } from "@/components/card-headline";
 import { NavigationLink as Link } from "@/components/navigation-link";
 import { Pager } from "@/components/pager";
-import { PlayerRowDisclosure, PlayerRowHeader } from "@/components/player-row-disclosure";
+import { PlayerRowDisclosure } from "@/components/player-row-disclosure";
 import { PlayerCell } from "@/components/player-cell";
 import { DownloadCardLink } from "@/components/download-card-link";
 import { PlayerComparisonPicker } from "@/components/player-comparison-picker";
@@ -163,18 +162,13 @@ function OutlookTile({ year, graded }: { year: OutlookYear; graded: boolean }) {
   );
 }
 
-function DetailStatus({ failed, onRetry, loadingText = "Loading traits…" }: { failed: boolean; onRetry: () => void; loadingText?: string }) {
-  return failed ? (
-    <div role="status" className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-      <p>Could not load traits and outlook. Please try again.</p>
-      <button type="button" onClick={onRetry} className="min-h-10 rounded-md border border-border px-3 text-sm text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">Retry</button>
-    </div>
-  ) : (
-    <p role="status" className="text-xs text-muted-foreground">{loadingText}</p>
-  );
+function hasDetails(player: PlayerDetail) {
+  return Array.isArray(player.traits) && Array.isArray(player.outlook);
 }
 
-function PlayerCard({ row, detail, failed, onRetry, links }: {
+function PlayerCard({ row, detail, failed, onRetry, links, preview, positionRank }: {
+  positionRank: PositionRank | undefined;
+  preview?: boolean;
   row: PlayerValueIndex;
   detail: PlayerDetail | undefined;
   failed: boolean;
@@ -182,7 +176,6 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
   links: { href: string; label: string }[];
 }) {
   const graded = row.grade != null;
-  const head = headlineValue(row);
   const pitcher = PITCHER_GROUPS.has(row.position_group);
   const lines = seasonStats(detail?.seasonStats, pitcher, false);
   // Impact above already shows last season's fWAR, from the valuation's own
@@ -192,32 +185,29 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
     tiers: lines.tiers.map((tier) => ({ ...tier, stats: tier.stats.filter((stat) => stat.label !== "fWAR") })),
   };
   const panels = cardPanels(pitcher);
-  const form = formHeadline(row.form, row.position_group);
-  return (
+  const { metrics, projectionNote } = mlbCardHeadlines(row, positionRank);
+  const headlines = <GradeMetrics metrics={metrics} />;
+  const download = detail != null && (
+        <div className="flex justify-end">
+          <DownloadCardLink
+            href={`/mlb/players/card/${row.position_group.toLowerCase()}/${row.player_id}`}
+            filename={`mlb-${slug(row.player_name ?? String(row.player_id))}-card.png`}
+            label="Download card"
+          />
+        </div>
+      );
+  const content = (
     <div className="min-w-0 space-y-4 py-3">
+      {(!preview || !graded) && headlines}
       <div className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] text-muted-foreground">
+        {graded && row.grade_low != null && row.grade_high != null && <span>Grade range {formatNumber(row.grade_low, 0)}–{formatNumber(row.grade_high, 0)}</span>}
+        {projectionNote && <span>{projectionNote}</span>}
         {playerFacts(row).map((fact) => (
           <span key={fact}>{fact}</span>
         ))}
       </div>
-      {/* The headlines lead the card in one row of equal columns, so a short trait panel leaves no gap beside a tall column. */}
+      {stats && <SeasonStatsPanel stats={stats} />}
       <div className="space-y-4 lg:space-y-5">
-        <div className={cn("grid gap-x-3 gap-y-5 py-1", form == null ? "grid-cols-2" : "grid-cols-3")}>
-          <Headline
-            label={head.label}
-            tip={`${head.tip} ${PRICE_TIP}`}
-            value={graded ? formatMillions(head.value) : EMPTY}
-            sub={valueSub(row)}
-            tone={valueTone(row)}
-          />
-          <Headline
-            label="Impact"
-            tip={IMPACT_TIP}
-            value={row.impact_war == null ? EMPTY : formatSigned(row.impact_war, 1)}
-            sub={impactSub(row, pitcher)}
-          />
-          {form && <Headline {...form} />}
-        </div>
         {detail == null ? (
           <DetailStatus failed={failed} onRetry={onRetry} />
         ) : (
@@ -241,7 +231,6 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
           </div>
         )}
       </div>
-      {stats && <SeasonStatsPanel stats={stats} />}
       {detail != null && detail.outlook.length > 0 && (
         <div className="space-y-1.5">
           <div className="type-eyebrow inline-flex items-center gap-1 text-muted-foreground">
@@ -254,15 +243,7 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
           </div>
         </div>
       )}
-      {detail != null && (
-        <div className="flex justify-end">
-          <DownloadCardLink
-            href={`/mlb/players/card/${row.position_group.toLowerCase()}/${row.player_id}`}
-            filename={`mlb-${slug(row.player_name ?? String(row.player_id))}-card.png`}
-            label="Download card"
-          />
-        </div>
-      )}
+      {(!preview || !graded) && download}
       {links.length > 0 && (
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
           {links.map((link) => (
@@ -274,6 +255,11 @@ function PlayerCard({ row, detail, failed, onRetry, links }: {
       )}
     </div>
   );
+  if (!preview || !graded) return content;
+  return <GradeSummary name={row.player_name ?? String(row.player_id)} scale={[20,80]} actions={download} metrics={headlines} inputs={[
+    { label:pitcher ? "Stuff" : "Batting", value:row.bat },
+    { label:pitcher ? "Command" : "Fielding", value:row.fld },
+  ]} stats={(stats?.tiers[0]?.stats ?? []).slice(0,4).map(s => [s.label,s.value ?? EMPTY])}>{content}</GradeSummary>;
 }
 
 function gradeOf(detail: PlayerDetail | undefined, trait: string): number | null | undefined {
@@ -359,6 +345,9 @@ export default function MlbPlayerValues({
   index: PlayerValueIndex[];
   runValues: { batting: RunValueListing; pitching: RunValueListing };
 }) {
+  const ranks = useMemo(() => rankByPosition(index.map(row => ({
+    athleteId: String(row.player_id), positionGroup: row.position_group, grade: row.grade,
+  }))), [index]);
   const positions = useMemo(() => MLB_POSITION_ORDER.filter((key) => index.some((row) => row.position_group === key)), [index]);
   const [position, setPosition] = useState<string>(positions[0] ?? "C");
   const [sortKey, setSortKey] = useState<SortKey>("grade");
@@ -384,9 +373,6 @@ export default function MlbPlayerValues({
   const comparedRows = compare.map((id) => index.find((row) => String(row.player_id) === id)).filter((row): row is PlayerValueIndex => row != null);
   const [chosen, setExpanded] = useState<number | null | undefined>(undefined);
   const expanded = chosen === undefined ? (linkedRow?.player_id ?? null) : chosen;
-  const [loaded, setLoaded] = useState<Record<string, PlayerDetail>>({});
-  const [failed, setFailed] = useState<Record<string, boolean>>({});
-
   // The two presets are shortcuts to a sort, so they light up only while that sort holds.
   const preset: Preset | null = sortDir !== "desc" ? null : sortKey === "grade" ? "best" : sortKey === "value" ? "bargain" : null;
 
@@ -470,69 +456,27 @@ export default function MlbPlayerValues({
   const offset = current * PAGE_ROWS;
   const visible = matches.slice(offset, offset + PAGE_ROWS);
 
-  // A stable key keeps opening a card from cancelling its pending request.
-  const requestIds = [...new Set([...compare.map(Number), ...visible.map((row) => row.player_id)])]
-    .filter((id) => !loaded[String(id)] && !failed[String(id)])
-    .slice(0, PAGE_ROWS)
-    .sort((a, b) => a - b)
-    .join(",");
-
-  useEffect(() => {
-    if (!requestIds) return;
-    const ids = requestIds.split(",");
-    const controller = new AbortController();
-    let active = true;
-    const timeout = window.setTimeout(() => controller.abort(), 15_000);
-    fetch(`/mlb/api/player-details?ids=${requestIds}`, { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) throw new Error("Player details unavailable");
-        return res.json() as Promise<{ players?: Record<string, PlayerDetail> }>;
-      })
-      .then((body) => {
-        if (!active) return;
-        const received: Record<string, PlayerDetail> = {};
-        const missing: Record<string, boolean> = {};
-        for (const id of ids) {
-          const detail = body?.players?.[id];
-          if (detail && Array.isArray(detail.traits) && Array.isArray(detail.outlook)) received[id] = detail;
-          else missing[id] = true;
-        }
-        setLoaded((prev) => ({ ...prev, ...received }));
-        setFailed((prev) => ({ ...prev, ...missing }));
-      })
-      .catch(() => {
-        if (active) setFailed((prev) => ({ ...prev, ...Object.fromEntries(ids.map((id) => [id, true])) }));
-      })
-      .finally(() => window.clearTimeout(timeout));
-    return () => {
-      active = false;
-      window.clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [requestIds]);
-
-  const retryDetails = (ids: number[]) => {
-    setFailed((prev) => {
-      const next = { ...prev };
-      for (const id of ids) delete next[String(id)];
-      return next;
-    });
-  };
+  const { loaded, failed, retryDetails } = usePlayerDetails({
+    endpoint: "/mlb/api/player-details",
+    ids: [...compare, ...visible.map(row => row.player_id)],
+    limit: PAGE_ROWS,
+    searching: !!search,
+    valid: hasDetails,
+  });
 
   const graded = matches.filter((row) => row.grade != null).length;
-  const shown = visible.length === 0 ? "0" : `${offset + 1}–${offset + visible.length}`;
   const pager = <Pager page={current} totalPages={totalPages} onPage={(next) => { setPage(next); setExpanded(null); }} />;
 
   return (
-    <div className="min-w-0 space-y-section">
-      <div className="space-y-3">
+    <div className="grade-layout">
+      <div className="grade-tools">
         <PositionLeaderTabs
           label="Position"
           options={leaderOptions}
           value={search ? null : position}
           onChange={(key) => { setPosition(key); setQuery(""); setExpanded(null); setPage(0); }}
         />
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="grade-controls flex flex-wrap items-center gap-2">
           {/* Phones sort from the menu above the list, which covers both presets. */}
           <ToggleGroup label="Sort" options={PRESETS} value={preset} onChange={choosePreset} variant="pill" className="hidden md:inline-flex" />
           {/* Capped on phones so the download link keeps its place beside it. */}
@@ -541,11 +485,11 @@ export default function MlbPlayerValues({
               <option key={option.key} value={option.key}>{option.label}</option>
             ))}
           </select>
-          <DownloadCardLink
-            href={`/mlb/players/card/${position.toLowerCase()}`}
-            filename={`mlb-${position.toLowerCase()}-grades.png`}
-            label={`${position} top 10 PNG`}
-            className="h-10 border border-input bg-background px-3 text-foreground"
+          <PositionPoster
+            sport="mlb"
+            position={position}
+            results={search ? matches : null}
+            positionOf={row => row.position_group}
           />
           <input
             type="search"
@@ -559,19 +503,19 @@ export default function MlbPlayerValues({
         {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
       </div>
       <PlayerComparisonPicker players={comparisonPlayers} selected={compare} onChange={setCompare} description="Compare two batters, starters, or relievers." disclosure={{ open: compareOpen, onOpenChange: setCompareOpen }} />
-      {comparedRows.length === 2 && <MlbComparison rows={[comparedRows[0], comparedRows[1]]} loaded={loaded} failed={comparedRows.some((row) => failed[String(row.player_id)])} onRetry={() => retryDetails(comparedRows.map((row) => row.player_id))} />}
+      {comparedRows.length === 2 && <MlbComparison rows={[comparedRows[0], comparedRows[1]]} loaded={loaded} failed={comparedRows.some((row) => failed.has(String(row.player_id)))} onRetry={() => retryDetails(comparedRows.map((row) => row.player_id))} />}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="max-w-4xl text-sm text-muted-foreground leading-relaxed">
           {search
-            ? `${matches.length} player${matches.length === 1 ? "" : "s"} match “${query.trim()}”${totalPages > 1 ? `, showing ${shown}` : ""}.`
-            : `${shown} of ${matches.length} ${position}, ${graded} graded.`}{" "}
+            ? `${matches.length} player${matches.length === 1 ? "" : "s"} match “${query.trim()}”.`
+            : `${matches.length} ${position}, ${graded} graded.`}{" "}
           {byValue && "Free agents are priced at a market salary with no surplus, so they come last. "}
           <InfoTip text={GRADED_TIP} label="Who is graded?" />
         </p>
-        {pager}
+        <div className="batch-pager hidden md:block">{pager}</div>
       </div>
       <div className="md:hidden">
-        <div className="mb-4 flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <label htmlFor="mobile-player-sort" className="text-xs text-muted-foreground">Sort by</label>
           <select
             id="mobile-player-sort"
@@ -598,9 +542,10 @@ export default function MlbPlayerValues({
             {sortDir === "desc" ? "High to low" : "Low to high"}
           </button>
         </div>
-        <PlayerRowHeader />
         {visible.length === 0 && <p className="text-sm text-muted-foreground">No players match.</p>}
-        {visible.map((row, i) => {
+      </div>
+      <GradeBrowser
+        mobileRow={(row, i) => {
           const open = expanded === row.player_id;
           const name = row.player_name ?? String(row.player_id);
           return (
@@ -622,13 +567,28 @@ export default function MlbPlayerValues({
                 onToggle={() => setExpanded(open ? null : row.player_id)}
               />
               <div id={`mlb-mobile-player-${row.player_id}`} hidden={!open} className="border-t border-border px-3">
-                {open && <PlayerCard row={row} detail={loaded[String(row.player_id)]} failed={!!failed[String(row.player_id)]} onRetry={() => retryDetails([row.player_id])} links={linksFor(row)} />}
+                {open && <PlayerCard preview positionRank={ranks.get(String(row.player_id))} row={row} detail={loaded[String(row.player_id)]} failed={failed.has(String(row.player_id))} onRetry={() => retryDetails([row.player_id])} links={linksFor(row)} />}
               </div>
             </article>
           );
-        })}
-      </div>
-      <div className="hidden md:block">
+        }}
+        rows={visible}
+        offset={offset}
+        roster={matches}
+        onNavigate={index => { setPage(Math.floor(index / PAGE_ROWS)); setExpanded(null); }}
+        id={(row) => row.player_id}
+        identity={(row) => <PlayerCell
+          athleteId={String(row.player_id)}
+          headshotUrl={mlbPlayerHeadshotUrl(row.player_id)}
+          name={row.player_name ?? String(row.player_id)}
+          team={row.team || "FA"}
+          position={row.position_group}
+          logo={mlbTeamIdentity(row.team)}
+        />}
+        grade={(row) => row.grade == null ? EMPTY : formatNumber(row.grade, 0)}
+        detail={(row) => <PlayerCard preview positionRank={ranks.get(String(row.player_id))} row={row} detail={loaded[String(row.player_id)]}
+          failed={failed.has(String(row.player_id))} onRetry={() => retryDetails([row.player_id])} links={linksFor(row)} />}
+      >
       <Table>
         <TableHeader>
           <TableRow>
@@ -717,7 +677,7 @@ export default function MlbPlayerValues({
                   {open && (
                     <TableRow className="hover:bg-transparent">
                       <TableCell id={panelId} colSpan={13} className="whitespace-normal bg-muted/20">
-                        <PlayerCard row={row} detail={detail} failed={!!failed[String(row.player_id)]} onRetry={() => retryDetails([row.player_id])} links={linksFor(row)} />
+                        <PlayerCard row={row} positionRank={ranks.get(String(row.player_id))} detail={detail} failed={failed.has(String(row.player_id))} onRetry={() => retryDetails([row.player_id])} links={linksFor(row)} />
                       </TableCell>
                     </TableRow>
                   )}
@@ -727,8 +687,8 @@ export default function MlbPlayerValues({
           )}
         </TableBody>
       </Table>
-      </div>
-      <div className="flex justify-end">{pager}</div>
+      </GradeBrowser>
+      <div className="batch-pager hidden justify-end md:flex">{pager}</div>
     </div>
   );
 }

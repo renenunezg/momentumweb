@@ -43,7 +43,7 @@ export function RatingsSearch({
         onChange={(event) => onChange(event.target.value)}
         placeholder="Find a team"
         aria-label="Find a team"
-        className="w-full rounded-md border border-border bg-transparent px-3 py-1.5 font-mono text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-56"
+        className="min-w-28 flex-1 rounded-full border border-border bg-card sm:flex-none px-3 py-1.5 font-mono text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-56"
       />
       <span className="font-mono text-xs text-muted-foreground" role="status">
         {shown === 0

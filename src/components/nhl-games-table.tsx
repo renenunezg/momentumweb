@@ -1,3 +1,5 @@
+import { teamColor } from "@/lib/team-colors";
+import { GameForecasts } from "./matchup";
 import { SITE_TIME_ZONE } from "@/lib/site-time";
 import { Fragment } from "react";
 import { TeamLogo } from "@/components/team-logo";
@@ -42,6 +44,23 @@ function providerName(key: string): string {
   return PROVIDER_NAMES[key] ?? key;
 }
 
+function pregameQuote(matchup: NhlMatchup, side: "home" | "away") {
+  const { projection, moneyline } = matchup;
+  const win = projection[`${side}_win_prob`];
+  const book = side === "home" ? matchup.homeBook : matchup.awayBook;
+  const picked = moneyline?.status === "recommended" && moneyline.side === side;
+  // The displayed pick must use its recorded price and edge, even if a newer
+  // quote exists or the latest feed cannot pass freshness verification.
+  const price = picked ? moneyline.price : book?.price;
+  const edge = picked
+    ? moneyline.probability_edge
+    : book ? win - impliedProbability(book.price) : null;
+  const provider = picked
+    ? moneyline.provider ?? providerName(moneyline.provider_key ?? "")
+    : book ? providerName(book.provider) : null;
+  return { price, provider, picked, edge };
+}
+
 function TeamRow({
   matchup,
   side,
@@ -58,17 +77,7 @@ function TeamRow({
   const fair = side === "home" ? projection.home_fair_price : projection.away_fair_price;
   const minimum =
     side === "home" ? projection.home_minimum_price : projection.away_minimum_price;
-  const book = side === "home" ? matchup.homeBook : matchup.awayBook;
-  const picked = moneyline?.status === "recommended" && moneyline.side === side;
-  // The displayed pick must use its recorded price and edge, even if a newer
-  // quote exists or the latest feed cannot pass freshness verification.
-  const price = picked ? moneyline.price : book?.price;
-  const edge = picked
-    ? moneyline.probability_edge
-    : book ? win - impliedProbability(book.price) : null;
-  const provider = picked
-    ? moneyline.provider ?? providerName(moneyline.provider_key ?? "")
-    : book ? providerName(book.provider) : null;
+  const { price, provider, picked, edge } = pregameQuote(matchup, side);
   const totalPicked = total?.status === "recommended";
   const score =
     live && live.state !== "pre"
@@ -126,7 +135,7 @@ function TeamRow({
           </span>
         )}
         <span className="block text-[10px] leading-3 text-muted-foreground">
-          play at {formatOdds(picked ? moneyline.minimum_price : minimum)}
+          play at {formatOdds(picked && moneyline ? moneyline.minimum_price : minimum)}
         </span>
       </TableCell>
       <TableCell className="text-center">
@@ -174,6 +183,22 @@ function TeamRow({
 
 export function NhlGamesTable({ matchups }: { matchups: NhlMatchup[] }) {
   return (
+    <>
+    <GameForecasts label="Expected goals" games={matchups.map(match => {
+      const p = match.projection;
+      function side(key: "home" | "away") {
+        const { price, provider } = pregameQuote(match, key);
+        return {
+          name: p[`${key}_team`], logo: match[key], color: teamColor(match[key]),
+          pricing: { fair: p[`${key}_fair_price`], price, provider },
+        };
+      }
+      return {
+        id: p.game_id, time: startLabel(p.start_date),
+        away: side("away"), home: side("home"),
+        scores: [p.away_lambda, p.home_lambda], chances: [p.away_win_prob, p.home_win_prob],
+      };
+    })} />
     <GamesTableLayout
       caption="Today's NHL games with model prices, partner-book prices, and live scores"
       projectionLabel="xG"
@@ -210,5 +235,6 @@ export function NhlGamesTable({ matchups }: { matchups: NhlMatchup[] }) {
         );
       })}
     </GamesTableLayout>
+    </>
   );
 }

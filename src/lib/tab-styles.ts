@@ -6,7 +6,7 @@
 // baseline is an inset shadow, not a border: the scroll container clips a
 // tab's negative margin, and the tabs' own underline paints over a shadow.
 export const TAB_LIST =
-  "flex items-center gap-x-2 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]";
+  "motion-tabs flex items-center gap-x-2 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]";
 export const TAB_ITEM =
   "shrink-0 whitespace-nowrap rounded-t-md border-b-2 px-3 py-2.5 type-label font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const TAB_ON = "border-primary text-foreground";

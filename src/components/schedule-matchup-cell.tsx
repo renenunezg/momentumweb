@@ -33,7 +33,7 @@ export function ScheduleMatchupCell({
 }) {
   return (
     <TableCell className="h-px p-0">
-      <span className="grid h-full grid-cols-[minmax(16rem,1fr)_minmax(16rem,1fr)]">
+      <span className="grid h-full gap-1 py-0.5 grid-cols-[repeat(2,minmax(11rem,1fr))]">
         <Side side="away" {...away} />
         <Side side="home" {...home} />
       </span>
@@ -64,7 +64,7 @@ function Side({
     // The live score writer appends this side's score to the span. A side
     // with no color on file paints nothing.
     <span
-      className="flex min-w-0 items-center gap-2 px-[var(--table-cell-x)] py-[var(--table-cell-y)]"
+      className="flex min-w-0 items-center gap-2 rounded-r-lg px-[var(--table-cell-x)] py-[var(--table-cell-y)]"
       data-team-cell={side}
       style={
         color

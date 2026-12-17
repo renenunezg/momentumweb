@@ -4,13 +4,13 @@ import { Fragment, useDeferredValue, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { GradeBar } from "@/components/grade-bar";
 import { InfoTip } from "@/components/info-tip";
-import { Headline } from "@/components/card-headline";
+import { rankByPosition, rankHeadline, type PositionRank } from "@/lib/player-card";
 import { Pager } from "@/components/pager";
 import { PlayerCell } from "@/components/player-cell";
 import { ComparisonMetrics, type ComparisonMetric } from "@/components/player-comparison";
 import { DownloadCardLink } from "@/components/download-card-link";
 import { PlayerComparisonPicker } from "@/components/player-comparison-picker";
-import { PlayerRowDisclosure, PlayerRowHeader } from "@/components/player-row-disclosure";
+import { PositionPoster, GradeBrowser, GradeMetrics, PlayerReport } from "./grade-browser";
 import { PositionLeaderTabs, surname, type PositionLeader } from "@/components/position-leader-tabs";
 import { SeasonStatsPanel } from "@/components/season-stats-panel";
 import { SortHeader } from "@/components/sort-header";
@@ -70,51 +70,45 @@ function sortValue(row: LmbPlayerRatingRow, key: SortKey): number | null {
   }
 }
 
-function LmbPlayerCard({ row, model }: { row: LmbPlayerRatingRow; model: LmbRatingModel }) {
+function LmbPlayerCard({ row, model, positionRank }: { row: LmbPlayerRatingRow; model: LmbRatingModel; positionRank?: PositionRank }) {
   const form = formHeadline(row.form, row.pos);
   const stats = lmbPlayerSeasonStats(row);
   return (
-    <div className="min-w-0 space-y-4 py-3">
-      <div className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] text-muted-foreground">
-        {lmbFacts(row).map((fact) => (
-          <span key={fact}>{fact}</span>
-        ))}
-      </div>
-      <div className="space-y-4 lg:space-y-5">
-        <div className={cn("grid gap-x-3 gap-y-5 py-1", form == null ? "grid-cols-2" : "grid-cols-3")}>
-          {lmbHeadlines(row).map((headline) => (
-            <Headline key={headline.label} label={headline.label} tip={headline.tip} value={headline.value} sub={headline.sub} tone={headline.tone} />
-          ))}
-          {form && <Headline {...form} />}
+    <>
+      <GradeMetrics metrics={[
+        ...lmbHeadlines(row),
+        ...(form ? [form] : []),
+        ...(positionRank ? [rankHeadline(row.pos, positionRank)] : []),
+      ]} />
+      <PlayerReport facts={lmbFacts(row).map(fact => <span key={fact}>{fact}</span>)}>
+        <div className="space-y-4 lg:space-y-5">
+          {stats && <SeasonStatsPanel stats={stats} />}
+          <SeasonStatsPanel
+            title={`${row.season} WAR ledger`}
+            stats={{
+              season: row.season,
+              context: model.runsPerWin == null ? "" : `${formatNumber(model.runsPerWin, 2)} runs per win`,
+              tiers: [{ label: "Runs", stats: lmbLedger(row, model) }],
+              note: "Runs are rounded to the nearest run; the total divided by the season's runs per win is his WAR.",
+            }}
+          />
         </div>
-        {stats && <SeasonStatsPanel stats={stats} />}
-        <div className="min-w-0">
-        <SeasonStatsPanel
-          title={`${row.season} WAR ledger`}
-          stats={{
-            season: row.season,
-            context: model.runsPerWin == null ? "" : `${formatNumber(model.runsPerWin, 2)} runs per win`,
-            tiers: [{ label: "Runs", stats: lmbLedger(row, model) }],
-            note: "Runs are rounded to the nearest run; the total divided by the season's runs per win is his WAR.",
-          }}
-        />
+        <div className="flex justify-end">
+          <DownloadCardLink
+            href={`/lmb/players/card/${row.pos.toLowerCase()}/${row.player_id}`}
+            filename={`lmb-${slug(row.name)}-card.png`}
+            label="Download card"
+          />
         </div>
-      </div>
-      <div className="flex justify-end">
-        <DownloadCardLink
-          href={`/lmb/players/card/${row.pos.toLowerCase()}/${row.player_id}`}
-          filename={`lmb-${slug(row.name)}-card.png`}
-          label="Download card"
-        />
-      </div>
-    </div>
+      </PlayerReport>
+    </>
   );
 }
 
 function LmbComparison({ rows }: { rows: [LmbPlayerRatingRow, LmbPlayerRatingRow] }) {
   const metrics: ComparisonMetric[] = lmbComparisonMetrics(rows);
   return (
-    <section aria-label="Player comparison" className="space-y-4 rounded-lg border border-rule-strong p-4">
+    <section aria-label="Player comparison" className="forward-panel space-y-4 p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="type-eyebrow text-muted-foreground">Comparison</span>
         <DownloadCardLink
@@ -151,6 +145,9 @@ function Identity({ row }: { row: LmbPlayerRatingRow }) {
 
 export default function LmbPlayerRatings({ rows, model }: { rows: LmbPlayerRatingRow[]; model: LmbRatingModel }) {
   const positions = useMemo(() => MLB_POSITION_ORDER.filter((key) => rows.some((row) => row.pos === key)), [rows]);
+  const ranks = useMemo(() => rankByPosition(rows.map(row => ({
+    athleteId: String(row.player_id), positionGroup: row.pos, grade: row.grade,
+  }))), [rows]);
   const [position, setPosition] = useState<string>(positions[0] ?? "C");
   const [sortKey, setSortKey] = useState<SortKey>("grade");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
@@ -262,7 +259,7 @@ export default function LmbPlayerRatings({ rows, model }: { rows: LmbPlayerRatin
   };
 
   return (
-    <div className="min-w-0 space-y-section">
+    <div className="min-w-0 space-y-3">
       <div className="space-y-3">
         <PositionLeaderTabs
           label="Position"
@@ -270,20 +267,19 @@ export default function LmbPlayerRatings({ rows, model }: { rows: LmbPlayerRatin
           value={search ? null : position}
           onChange={(key) => { setPosition(key); setQuery(""); setExpanded(null); setPage(0); }}
         />
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="board-tools grade-controls">
           {/* Phones sort from the menu above the list, which covers both presets. */}
           <ToggleGroup label="Sort" options={PRESETS} value={preset} onChange={choosePreset} variant="pill" className="hidden md:inline-flex" />
-          {/* Capped on phones so the download link keeps its place beside it. */}
           <select aria-label="Team" value={team} onChange={(e) => { setTeam(e.target.value); setPage(0); }} className="h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm max-sm:max-w-[12rem]">
             {teams.map((option) => (
               <option key={option.key} value={option.key}>{option.label}</option>
             ))}
           </select>
-          <DownloadCardLink
-            href={`/lmb/players/card/${position.toLowerCase()}`}
-            filename={`lmb-${position.toLowerCase()}-grades.png`}
-            label={`${position} top 10 PNG`}
-            className="h-10 border border-input bg-background px-3 text-foreground"
+          <PositionPoster
+            sport="lmb"
+            position={position}
+            results={search ? matches : null}
+            positionOf={row => row.pos}
           />
           <input
             type="search"
@@ -304,7 +300,6 @@ export default function LmbPlayerRatings({ rows, model }: { rows: LmbPlayerRatin
             : `${shown} of ${matches.length} ${position}, ${graded} graded.`}{" "}
           <InfoTip text={GRADED_TIP} label="Who is graded?" />
         </p>
-        {pager}
       </div>
       <div className="md:hidden">
         <div className="mb-4 flex items-center gap-2">
@@ -332,112 +327,102 @@ export default function LmbPlayerRatings({ rows, model }: { rows: LmbPlayerRatin
             {sortDir === "desc" ? "High to low" : "Low to high"}
           </button>
         </div>
-        <PlayerRowHeader />
         {visible.length === 0 && <p className="text-sm text-muted-foreground">No players match.</p>}
-        {visible.map((row, i) => {
-          const open = expanded === row.player_id;
-          return (
-            <article key={row.player_id} aria-label={row.name} className="min-w-0 border-b border-border">
-              <PlayerRowDisclosure
-                name={row.name}
-                rank={offset + i + 1}
-                identity={<Identity row={row} />}
-                grade={row.grade == null ? EMPTY : formatNumber(row.grade, 0)}
-                open={open}
-                panelId={`lmb-mobile-player-${row.player_id}`}
-                onToggle={() => setExpanded(open ? null : row.player_id)}
-              />
-              <div id={`lmb-mobile-player-${row.player_id}`} hidden={!open} className="border-t border-border px-3">
-                {open && <LmbPlayerCard row={row} model={model} />}
-              </div>
-            </article>
-          );
-        })}
       </div>
-      <div className="hidden md:block">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="type-eyebrow w-8 text-muted-foreground">#</TableHead>
-            <TableHead className="type-eyebrow text-muted-foreground">Player</TableHead>
-            <SortHeader label="Age" sortKey="age" active={sortKey === "age"} dir={sortDir} onSort={onSort} />
-            <SortHeader label="Grade" sortKey="grade" active={sortKey === "grade"} dir={sortDir} onSort={onSort} tip={gradeTip} />
-            <SortHeader label={labels.playing} sortKey="playing" active={sortKey === "playing"} dir={sortDir} onSort={onSort} tip={pitcherList ? `Batters faced in ${season}.` : `Plate appearances in ${season}.`} className="hidden text-right lg:table-cell" />
-            <SortHeader label={labels.primary} sortKey="primary" active={sortKey === "primary"} dir={sortDir} onSort={onSort} tip={pitcherList ? "Pitching runs saved against average, adjusted for park and month." : "Batting runs above average, adjusted for park and month."} className="text-right" />
-            <SortHeader label={labels.secondary} sortKey="secondary" active={sortKey === "secondary"} dir={sortDir} onSort={onSort} tip={pitcherList ? "Runs for the leverage of a reliever's innings." : "Baserunning runs above average."} className="hidden text-right lg:table-cell" />
-            <SortHeader label="Fld" sortKey="fld" active={sortKey === "fld"} dir={sortDir} onSort={onSort} tip="Fielding runs above average, from zone-based fielding." className="text-right" />
-            <SortHeader label="WAR" sortKey="war" active={sortKey === "war"} dir={sortDir} onSort={onSort} tip={warTip} className="text-right" />
-            <SortHeader label="Proj WAR" sortKey="proj_war" active={sortKey === "proj_war"} dir={sortDir} onSort={onSort} tip={`Projected wins above replacement for ${gradeSeason}.`} className="text-right" />
-            <TableHead className="w-6"><span className="sr-only">Details</span></TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {visible.length === 0 ? (
+      <GradeBrowser
+        rows={visible}
+        offset={offset}
+        roster={matches}
+        onNavigate={index => { setPage(Math.floor(index / PAGE_ROWS)); setExpanded(null); }}
+        id={row => row.player_id}
+        name={row => row.name}
+        identity={row => <Identity row={row} />}
+        grade={row => row.grade == null ? EMPTY : formatNumber(row.grade, 0)}
+        detail={row => <LmbPlayerCard row={row} model={model} positionRank={ranks.get(String(row.player_id))} />}
+      >
+        <div className="mb-2 flex justify-end">{pager}</div>
+        <Table>
+          <TableHeader>
             <TableRow>
-              <TableCell colSpan={11} className="text-sm text-muted-foreground">No players match.</TableCell>
+              <TableHead className="type-eyebrow w-8 text-muted-foreground">#</TableHead>
+              <TableHead className="type-eyebrow text-muted-foreground">Player</TableHead>
+              <SortHeader label="Age" sortKey="age" active={sortKey === "age"} dir={sortDir} onSort={onSort} />
+              <SortHeader label="Grade" sortKey="grade" active={sortKey === "grade"} dir={sortDir} onSort={onSort} tip={gradeTip} />
+              <SortHeader label={labels.playing} sortKey="playing" active={sortKey === "playing"} dir={sortDir} onSort={onSort} tip={pitcherList ? `Batters faced in ${season}.` : `Plate appearances in ${season}.`} className="hidden text-right lg:table-cell" />
+              <SortHeader label={labels.primary} sortKey="primary" active={sortKey === "primary"} dir={sortDir} onSort={onSort} tip={pitcherList ? "Pitching runs saved against average, adjusted for park and month." : "Batting runs above average, adjusted for park and month."} className="text-right" />
+              <SortHeader label={labels.secondary} sortKey="secondary" active={sortKey === "secondary"} dir={sortDir} onSort={onSort} tip={pitcherList ? "Runs for the leverage of a reliever's innings." : "Baserunning runs above average."} className="hidden text-right lg:table-cell" />
+              <SortHeader label="Fld" sortKey="fld" active={sortKey === "fld"} dir={sortDir} onSort={onSort} tip="Fielding runs above average, from zone-based fielding." className="text-right" />
+              <SortHeader label="WAR" sortKey="war" active={sortKey === "war"} dir={sortDir} onSort={onSort} tip={warTip} className="text-right" />
+              <SortHeader label="Proj WAR" sortKey="proj_war" active={sortKey === "proj_war"} dir={sortDir} onSort={onSort} tip={`Projected wins above replacement for ${gradeSeason}.`} className="text-right" />
+              <TableHead className="w-6"><span className="sr-only">Details</span></TableHead>
             </TableRow>
-          ) : (
-            visible.map((row, i) => {
-              const open = expanded === row.player_id;
-              const panelId = `lmb-player-${row.player_id}`;
-              const toggle = () => setExpanded(open ? null : row.player_id);
-              const value = (key: SortKey) => sortValue(row, key) ?? 0;
-              return (
-                <Fragment key={row.player_id}>
-                  <TableRow onClick={toggle} className={cn("cursor-pointer", open && "bg-muted/40")}>
-                    <TableCell className="font-mono text-xs text-muted-foreground">{offset + i + 1}</TableCell>
-                    <TableCell className="min-w-48">
-                      <Identity row={row} />
-                    </TableCell>
-                    <TableCell className="font-mono tabular-nums">{row.age ?? EMPTY}</TableCell>
-                    <TableCell className="whitespace-nowrap font-mono tabular-nums">
-                      {row.grade == null ? (
-                        <span className="text-xs text-muted-foreground">Not enough data</span>
-                      ) : (
-                        <span className="inline-flex items-center gap-2">
-                          <span className="font-bold text-primary">{formatNumber(row.grade, 0)}</span>
-                          <GradeBar grade={row.grade} />
-                          <span className="text-[11px] text-muted-foreground">{formatNumber(row.grade_lo, 0)}–{formatNumber(row.grade_hi, 0)}</span>
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="hidden text-right font-mono tabular-nums lg:table-cell">{value("playing")}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{runs(value("primary"))}</TableCell>
-                    <TableCell className="hidden text-right font-mono tabular-nums lg:table-cell">{runs(value("secondary"))}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{runs(row.fielding)}</TableCell>
-                    <TableCell className="text-right font-mono font-bold tabular-nums">{formatSigned(row.war, 1)}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{formatNumber(row.proj_war, 1)}</TableCell>
-                    <TableCell className="pl-0 text-right">
-                      <button
-                        type="button"
-                        aria-expanded={open}
-                        aria-controls={panelId}
-                        aria-label={`${open ? "Hide" : "Show"} full player card for ${row.name}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggle();
-                        }}
-                        className="rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-                      >
-                        <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform", open && "rotate-180")} />
-                      </button>
-                    </TableCell>
-                  </TableRow>
-                  {open && (
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell id={panelId} colSpan={11} className="whitespace-normal bg-muted/20">
-                        <LmbPlayerCard row={row} model={model} />
+          </TableHeader>
+          <TableBody>
+            {visible.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={11} className="text-sm text-muted-foreground">No players match.</TableCell>
+              </TableRow>
+            ) : (
+              visible.map((row, i) => {
+                const open = expanded === row.player_id;
+                const panelId = `lmb-player-${row.player_id}`;
+                const toggle = () => setExpanded(open ? null : row.player_id);
+                const value = (key: SortKey) => sortValue(row, key) ?? 0;
+                return (
+                  <Fragment key={row.player_id}>
+                    <TableRow onClick={toggle} className={cn("cursor-pointer", open && "bg-muted/40")}>
+                      <TableCell className="font-mono text-xs text-muted-foreground">{offset + i + 1}</TableCell>
+                      <TableCell className="min-w-48">
+                        <Identity row={row} />
+                      </TableCell>
+                      <TableCell className="font-mono tabular-nums">{row.age ?? EMPTY}</TableCell>
+                      <TableCell className="whitespace-nowrap font-mono tabular-nums">
+                        {row.grade == null ? (
+                          <span className="text-xs text-muted-foreground">Not enough data</span>
+                        ) : (
+                          <span className="inline-flex items-center gap-2">
+                            <span className="font-bold text-primary">{formatNumber(row.grade, 0)}</span>
+                            <GradeBar grade={row.grade} />
+                            <span className="text-[11px] text-muted-foreground">{formatNumber(row.grade_lo, 0)}–{formatNumber(row.grade_hi, 0)}</span>
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="hidden text-right font-mono tabular-nums lg:table-cell">{value("playing")}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{runs(value("primary"))}</TableCell>
+                      <TableCell className="hidden text-right font-mono tabular-nums lg:table-cell">{runs(value("secondary"))}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{runs(row.fielding)}</TableCell>
+                      <TableCell className="text-right font-mono font-bold tabular-nums">{formatSigned(row.war, 1)}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{formatNumber(row.proj_war, 1)}</TableCell>
+                      <TableCell className="pl-0 text-right">
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          aria-controls={panelId}
+                          aria-label={`${open ? "Hide" : "Show"} full player card for ${row.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggle();
+                          }}
+                          className="rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform", open && "rotate-180")} />
+                        </button>
                       </TableCell>
                     </TableRow>
-                  )}
-                </Fragment>
-              );
-            })
-          )}
-        </TableBody>
-      </Table>
-      </div>
-      <div className="flex justify-end">{pager}</div>
+                    {open && (
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell id={panelId} colSpan={11} className="whitespace-normal bg-muted/20">
+                          <LmbPlayerCard row={row} model={model} positionRank={ranks.get(String(row.player_id))} />
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </GradeBrowser>
     </div>
   );
 }

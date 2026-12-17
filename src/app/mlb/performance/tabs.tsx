@@ -76,7 +76,7 @@ function Section({ title, note, details, children }: { title: string; note?: Rea
   );
 }
 
-const KPI_ROW = "grid grid-cols-2 gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-10";
+const KPI_ROW = "record-metrics grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]";
 
 // The closing benchmark names the feed behind each game (the Odds API median
 // captured before first pitch, or ESPN's DraftKings quote when the budget
@@ -431,7 +431,7 @@ export function PerformanceTabs({
                 </div>
                 {eraKpis && (
                   <Section title="By model version" note={`v1 was retired on ${formatDate(V2_CUTOVER_DATE)}; each row is that model's own predictions at the prices it was published against.`}>
-                    <Table>
+                    <Table className="results-table">
                       <TableHeader>
                         <TableRow>
                           <TableHead>Model</TableHead>
@@ -498,7 +498,7 @@ export function PerformanceTabs({
 
             <Section title="Results by edge" note={`Season to date, ${bucketWindow === "season_v2" ? "v2 only" : "both model versions"}, grouped by the model's edge over the price when the prediction was made.`}>
               {latestBuckets.length > 0 ? (
-                <Table>
+                <Table className="results-table">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Edge</TableHead>
@@ -584,7 +584,7 @@ function EvalHistoryTable({ rows }: { rows: ModelEvaluation[] }) {
         totalPages={paged.totalPages}
         onPage={paged.setPage}
       />
-      <Table>
+      <Table className="results-table">
         <TableHeader>
           <TableRow>
             <TableHead>Date</TableHead>
@@ -660,7 +660,7 @@ function DailyResults({ rows }: { rows: ModelEvaluation[] }) {
         totalPages={paged.totalPages}
         onPage={paged.setPage}
       />
-      <Table>
+      <Table className="results-table">
         <TableHeader>
           <TableRow>
             <TableHead>Date</TableHead>

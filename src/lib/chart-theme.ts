@@ -112,10 +112,10 @@ export function chartTooltipStyle(theme: ChartTheme) {
   return {
     backgroundColor: theme.popover,
     border: `1px solid ${theme.border}`,
-    borderRadius: "6px",
+    borderRadius: "var(--panel-radius)",
     color: theme.foreground,
     fontFamily: "var(--font-sans)",
     fontSize: "14px",
-    boxShadow: "none",
+    boxShadow: "0 4px 16px rgb(0 0 0 / 10%)",
   };
 }

@@ -1,0 +1,63 @@
+.rating-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; align-items: start; }
+.rating-grid tr[data-selected="true"] button[aria-pressed] { color: var(--primary); }
+.rating-grid tr[data-selected="true"] { background: color-mix(in srgb,var(--primary) 4%,var(--card)); }
+.rating-grid td button { cursor: pointer; }
+.rating-grid td button:hover { text-decoration: underline; }
+.hockey-grid[data-full=false] :is(th,td):last-child { display: none; }
+.hockey-grid table { --table-cell-x: .19rem; }
+.hockey-grid[data-full=true] :is(th,td):nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--card);
+}
+@media (max-width: 69rem) {
+  .hockey-grid[data-full=false] [data-stat$="_xgf"], .hockey-grid[data-full=false] [data-stat$="_xga"] { display: none; }
+}
+@media (min-width: 69rem) {
+  .hockey-grid th { white-space: normal; }
+  .hockey-grid td { font-size: .8rem; }
+}
+@media (max-width: 23rem) {
+  .rating-grid[data-full=false]:not(.hockey-grid) :is(th,td):last-child { display: none; }
+}
+.rating-grid thead, .rating-grid tbody { border-color: var(--border); }
+.rating-grid > .forward-panel { container: standings / inline-size; }
+@container standings (width < 40rem) {
+  .rating-grid .header-full { display: none; }
+  .rating-grid .header-short { display: inline; }
+}
+@media (min-width: 48rem) {
+  .rating-grid:has(aside) { grid-template-columns: minmax(0,1fr) clamp(17rem,31%,25rem); }
+  .rating-profile { position: sticky; top: 1rem; }
+}
+@media (min-width: 48rem) and (max-width: 70rem) {
+  .rating-grid table { --table-cell-x: .22rem; }
+  .rating-grid table td { font-size: .78rem; }
+}
+@media (min-width: 48rem) and (max-width: 55rem) {
+  .rating-grid .rating-team { min-width: 7rem; gap: .35rem; }
+  .rating-grid td > .rating-value { min-width: 2.55rem; padding-inline: .125rem; }
+  .rating-grid table { --table-cell-x: .125rem; }
+}
+@media (max-width: 47.99rem) {
+  .rating-profile { scroll-margin-top: 1rem; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .rating-profile .leader-medal { animation: arrive 245ms ease-out; }
+  .rating-profile h3 { animation: arrive 200ms ease-out; }
+}
+
+.rating-extra {
+  background-color: color-mix(in srgb, var(--muted) 32%, transparent);
+  min-width: 4.5rem;
+}
+.rating-grid :not(.rating-extra) + .rating-extra { border-left: 1px solid var(--border); }
+.rating-grid[data-full=true]:not(.hockey-grid) th { white-space: normal; line-height: 1.2; }
+@container standings (width < 57rem) {
+  .rating-grid[data-full=true] .header-full { display: none; }
+  .rating-grid[data-full=true] .header-short { display: inline; }
+  .rating-grid[data-full=true]:not(.hockey-grid) .rating-team { width: clamp(7.5rem, 36cqw, 10rem); }
+  .rating-grid[data-full=true]:not(.hockey-grid) :is(td, th):not(:first-child) { min-width: 3.3rem; }
+  .rating-grid[data-full=true]:not(.hockey-grid) :is(td, th):first-child { box-shadow: 1px 0 var(--border); }
+}

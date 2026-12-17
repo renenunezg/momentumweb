@@ -1,0 +1,58 @@
+.forecast-score {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  gap: .4rem;
+  text-align: center;
+  padding: 1.5rem .75rem 1.75rem;
+  background: linear-gradient(105deg,
+    color-mix(in srgb,var(--away,var(--rule-strong)) 8%,var(--card)),
+    var(--card) 44% 56%,
+    color-mix(in srgb,var(--home,var(--rule-strong)) 8%,var(--card)));
+}
+.forecast-score::after {
+  content: "";
+  position: absolute;
+  inset: auto 3% 0;
+  height: .6rem;
+  background:
+    repeating-linear-gradient(90deg,var(--rule-strong) 0 1px,transparent 1px 10%) center / 100% 100%,
+    repeating-linear-gradient(90deg,var(--border) 0 1px,transparent 1px 2%) bottom / 100% 48% no-repeat;
+}
+.forecast-score .team-orbit { width: clamp(3.3rem,14cqi,7.25rem); height: clamp(3rem,11cqi,6.25rem); min-width: 0; }
+.forecast-score .team-orbit::before {
+  inset: 0;
+  background:
+    linear-gradient(95deg,transparent 30%,#ffffffac 30% 40%, transparent 40% 51%,#ffffffac 51% 61%,transparent 61%),
+    linear-gradient(135deg,color-mix(in srgb,var(--club,var(--rule-strong)) 26%,white),white);
+}
+.forecast-score .team-orbit::after { left: -13%; width: 42%; opacity: .8; z-index: -1; }
+.forecast-score > :nth-child(2) .team-orbit::after { left: auto; right: -13%; transform: scaleX(-1); }
+.forecast-score .forecast-logo { width: 74%; height: 88%; }
+.forecast-team { margin-top: .45rem; font-size: clamp(.75rem,2.3cqi,1.25rem); line-height: 1.12; font-weight: 600; overflow-wrap: anywhere; }
+.forecast-points { margin-top: .35rem; transform: skewX(-7deg); font-size: clamp(1.16rem,6.7cqi,3.5rem); line-height: 1.1; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@container (width < 26rem) {
+  .forecast-score .type-meta { font-size: .62rem; letter-spacing: .04em; }
+  .forecast-score > :nth-child(3) { max-width: 35cqi; }
+}
+.outcome-track {
+  display: flex;
+  width: 100%;
+  height: .87rem;
+  overflow: hidden;
+  border-radius: .75rem .3rem;
+  transform: skewX(-14deg);
+  margin-block: .5rem;
+  background: var(--muted);
+}
+.outcome-track > :last-child { box-shadow: -2px 0 var(--card); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .outcome-track { animation: draw-series 480ms ease-out; }
+  .forecast-score .team-orbit { animation: team-entry 300ms ease-out; }
+  .forecast-score > :nth-child(2) .team-orbit { --start: 18px; }
+  .forecast-score > :nth-child(3) { animation: score-entry 240ms ease-out; }
+  @keyframes team-entry { from { translate: var(--start,-18px) 0; scale: .93; opacity: .45; } }
+  @keyframes score-entry { from { translate: 0 4px; opacity: 0; } }
+}

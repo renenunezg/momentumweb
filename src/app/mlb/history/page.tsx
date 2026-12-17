@@ -237,7 +237,7 @@ export default async function HistoryPage({
       <Filters />
 
       {/* Record Summary */}
-      <div className="flex flex-wrap items-center gap-4 font-mono text-sm">
+      <div className="record-metrics flex flex-wrap items-center font-mono text-sm">
         {(Object.keys(MARKETS) as Market[])
           .filter((m) => !market || m === market)
           .map((m) => {
@@ -272,7 +272,7 @@ export default async function HistoryPage({
         </p>
       ) : (
         <>
-          <Table density="compact">
+          <Table density="compact" className="results-table">
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>

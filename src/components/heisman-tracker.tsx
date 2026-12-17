@@ -4,16 +4,8 @@ import { useMemo, useState } from "react";
 import { ComparisonGaps } from "@/components/comparison-gaps";
 import { HowGraded } from "@/components/how-graded";
 import { DownloadCardLink } from "@/components/download-card-link";
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { RaceChart } from "./race-chart";
+import { cfbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import type {
   CfbHeismanBoardRow,
   CfbHeismanHistory,
@@ -21,7 +13,6 @@ import type {
   CfbPlayerValue,
   CfbTeamIdentity,
 } from "@/lib/types";
-import { chartAxisProps, chartTooltipStyle, useChartTheme } from "@/lib/chart-theme";
 import { EMPTY, formatNumber, formatPct, formatSigned } from "@/lib/utils";
 import { ProbabilityBar } from "@/components/probability-bar";
 import { heismanStatLine } from "@/lib/heisman-format";
@@ -69,7 +60,6 @@ const VALUE_ROWS = 50;
 // Evaluation kind the backend publishes for weekly expanding-window scoring.
 const WEEKLY_EVALUATION = "expanding_window_model_weekly";
 const FCS_HEAVY_SHARE = 0.3;
-const LINE_TOKENS = ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"] as const;
 
 const numCell = "text-right font-mono tabular-nums";
 const mutedNumCell = `${numCell} text-muted-foreground`;
@@ -311,84 +301,30 @@ function ValueBoard({
   );
 }
 
-function Trajectory({ rows }: { rows: CfbPlayerValue[] }) {
-  const theme = useChartTheme();
-  const axis = chartAxisProps(theme);
-  const { data, players } = useMemo(() => {
-    const byWeek = new Map<number, Record<string, number>>();
-    const names = new Map<string, string>();
+function Trajectory({ rows, board }: { rows: CfbPlayerValue[]; board: CfbHeismanBoardRow[] }) {
+  const { data, ranks, players } = useMemo(() => {
+    const weekly = new Map<number, { value: Record<string,number>; rank: Record<string,number> }>();
     for (const row of rows) {
-      names.set(row.athlete_id, row.athlete_name);
-      const week = byWeek.get(row.week) ?? { week: row.week };
-      week[row.athlete_id] = row.value_above_replacement;
-      byWeek.set(row.week, week);
+      const point = weekly.get(row.week) ?? {value:{week:row.week}, rank:{week:row.week}};
+      point.value[row.athlete_id] = row.value_above_replacement;
+      point.rank[row.athlete_id] = row.overall_rank;
+      weekly.set(row.week, point);
     }
-    const latestWeek = Math.max(...byWeek.keys());
-    const latest = byWeek.get(latestWeek) ?? {};
-    const ordered = [...names.keys()].sort(
-      (a, b) => (latest[b] ?? 0) - (latest[a] ?? 0)
-    );
+    const points = [...weekly.values()].sort((a,b)=>a.value.week-b.value.week);
+    const candidates = new Map(board.map(candidate=>[candidate.athlete_id,candidate]));
+    const latest = rows.filter(row=>row.week===points.at(-1)?.value.week);
     return {
-      data: [...byWeek.values()].sort((a, b) => a.week - b.week),
-      players: ordered.map((id) => ({ id, name: names.get(id) ?? id })),
+      data:points.map(p=>p.value), ranks:points.map(p=>p.rank),
+      players:latest.sort((a,b)=>(candidates.get(a.athlete_id)?.predicted_rank ?? Infinity)-(candidates.get(b.athlete_id)?.predicted_rank ?? Infinity)).map(row=>{
+        const candidate = candidates.get(row.athlete_id);
+        return {id:row.athlete_id, name:row.athlete_name, portrait:cfbPlayerHeadshotUrl(row.athlete_id),
+          team:row.team, rank:candidate?.predicted_rank, share:candidate?.predicted_share};
+      }),
     };
-  }, [rows]);
-
-  if (data.length < 2) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        The trajectory needs at least two weekly snapshots.
-      </p>
-    );
-  }
-  return (
-    <div className="space-y-3">
-      <HowGraded label="How this works"
-        lead={<>Cumulative points above replacement by week for the current top eight.</>}
-      >
-        <p>
-          Each point is the snapshot published after that week, so the line shows
-          what the board said at the time.
-        </p>
-      </HowGraded>
-      <div role="img" aria-label="Points above replacement by week for the value leaders">
-        <ResponsiveContainer width="100%" height={340}>
-          <LineChart data={data} margin={{ top: 8, right: 16, left: 8, bottom: 8 }}>
-            <CartesianGrid vertical={false} stroke={theme.grid} strokeWidth={1} />
-            <XAxis dataKey="week" tickFormatter={(w: number) => `W${w}`} {...axis} />
-            <YAxis tickFormatter={(v: number) => v.toFixed(0)} {...axis} />
-            <Tooltip
-              formatter={(value) => formatNumber(Number(value), 1)}
-              labelFormatter={(label) => `Week ${label}`}
-              cursor={{ stroke: theme.border, strokeWidth: 1 }}
-              contentStyle={chartTooltipStyle(theme)}
-            />
-            <Legend
-              iconType="plainline"
-              itemSorter={null}
-              wrapperStyle={{
-                fontFamily: "var(--font-sans)",
-                fontSize: 11,
-              }}
-            />
-            {players.map((player, index) => (
-              <Line
-                key={player.id}
-                type="monotone"
-                dataKey={player.id}
-                name={player.name}
-                stroke={theme[LINE_TOKENS[index % LINE_TOKENS.length]]}
-                strokeWidth={index < LINE_TOKENS.length ? 1.75 : 1}
-                strokeDasharray={index < LINE_TOKENS.length ? undefined : "4 2"}
-                dot={false}
-                connectNulls
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
+  }, [rows,board]);
+  if (data.length < 2) return <p className="type-meta text-muted-foreground">The trajectory needs at least two weekly snapshots.</p>;
+  return <RaceChart title="Heisman Trophy race" note="Weekly player value for the current value leaders. Vote shares come from the latest ballot forecast."
+    data={data} ranks={ranks} players={players} />;
 }
 
 function History({ rows, meta, week }: { rows: CfbHeismanHistory[]; meta: CfbPlayerModelMeta | null; week: number | null }) {
@@ -631,7 +567,7 @@ export default function HeismanTracker({
   meta: CfbPlayerModelMeta | null;
   teams: CfbTeamIdentity[];
 }) {
-  const [view, setView] = useState<View>("board");
+  const [view, setView] = useState<View>(trajectories.length ? "trajectory" : "board");
   const teamByName = useMemo(() => new Map(teams.map((t) => [t.team, t])), [teams]);
   const logoFor = (team: string) => teamByName.get(team);
 
@@ -644,7 +580,7 @@ export default function HeismanTracker({
         <ValueBoard values={values} logoFor={logoFor} />
       </ViewTabPanel>
       <ViewTabPanel value="trajectory">
-        <Trajectory rows={trajectories} />
+        <Trajectory rows={trajectories} board={board} />
       </ViewTabPanel>
       <ViewTabPanel value="history">
         <History rows={history} meta={meta} week={boardWeek} />

@@ -69,7 +69,6 @@ export function NflPlayoffViewer({
     [payload, metric],
   );
   const chosen = selected ? byId.get(selected) : null;
-  const sb = payload.path.find((g) => g.round === "Super Bowl")!;
   function teamButton(id: string) {
     const t = byId.get(id)!;
     return (
@@ -185,6 +184,14 @@ export function NflPlayoffViewer({
         className="min-w-0"
       >
         <ViewTabPanel value="bracket" className="min-w-0 space-y-6">
+          <NflPlayoffBracket payload={payload} byId={byId} identities={identities} onTeam={setSelected}
+            action={<DownloadCardLink
+                compact
+                className="shrink-0"
+                href="/nfl/playoffs/card"
+                landscapeHref="/nfl/playoffs/card/landscape"
+                filename={`nfl-projected-bracket-${payload.results_as_of.slice(0, 10)}.png`}
+              />} />
           <div className="grid grid-cols-2 gap-3 border-y border-rule-strong sm:gap-4">
             {([
               ["Playoff leader", "playoff"],
@@ -194,50 +201,6 @@ export function NflPlayoffViewer({
               return <PlayoffMetric key={key} label={label} value={playoffPercent(leader[key])} detail={leader.id} identity={identities[leader.id]} />;
             })}
           </div>
-          <div>
-            <div className="flex items-center justify-between gap-x-3">
-              <h2 className="type-section">The projected path</h2>
-              <DownloadCardLink
-                compact
-                className="shrink-0"
-                href="/nfl/playoffs/card"
-                filename={`nfl-projected-bracket-${payload.results_as_of.slice(0, 10)}.png`}
-              />
-            </div>
-            <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
-              One plausible field with each favorite advancing. Matchup
-              percentages assume these opponents meet.
-            </p>
-          </div>
-          <NflPlayoffBracket payload={payload} byId={byId} identities={identities} onTeam={setSelected} />
-          <section
-            aria-label="Projected Super Bowl"
-            className="rounded-xl border border-primary/30 bg-primary/5 p-5 sm:p-7"
-          >
-            <p className="type-eyebrow text-muted-foreground">
-              Super Bowl · Neutral site
-            </p>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-4">
-                {teamButton(sb.home)}
-                <span className="text-xs text-muted-foreground">vs.</span>
-                {teamButton(sb.away)}
-              </div>
-              <p className="text-sm">
-                <span className="font-semibold text-primary">{sb.winner}</span>{" "}
-                projected winner ·{" "}
-                {playoffPercent(
-                  sb.winner === sb.home
-                    ? sb.home_win_probability
-                    : 1 - sb.home_win_probability,
-                )}
-              </p>
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              This matchup&apos;s favorite is a scenario result. Overall title
-              odds include every possible path.
-            </p>
-          </section>
         </ViewTabPanel>
         <ViewTabPanel value="odds" className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">

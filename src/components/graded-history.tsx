@@ -36,9 +36,40 @@ export function GradedHistoryTable({
   rows: GradedRow[];
   caption: string;
 }) {
+  const games = rows.map((row) => {
+    const actual = row.actual_margin;
+    const model = actual == null || row.model_margin == null ? null : Math.abs(row.model_margin - actual);
+    const market = actual == null || row.closing_spread == null ? null : Math.abs(-row.closing_spread - actual);
+    return { row, model, market };
+  });
+  const paired = games.flatMap(({model, market}) => model == null || market == null ? [] : [model - market]);
+  const outcomes = [
+    { label: "Model closer", count: paired.filter(gap => gap < 0).length, tone: "bg-primary" },
+    { label: "Tied", count: paired.filter(gap => gap === 0).length, tone: "bg-muted" },
+    { label: "Closing line closer", count: paired.filter(gap => gap > 0).length, tone: "bg-chart-comparison" },
+  ];
   return (
-    <div className="overflow-x-auto">
-      <Table>
+    <div className="space-y-4">
+      {paired.length > 0 && (
+        <section className="forward-panel space-y-3 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="type-subsection">Closest to the final margin</h2>
+            <span className="type-meta text-muted-foreground">{paired.length} of {games.length} games on this page with both lines and a result</span>
+          </div>
+          <div className="measure-fill flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">
+            {outcomes.map(item => <span key={item.label} className={item.tone} style={{flex: item.count}} />)}
+          </div>
+          <dl className="grid grid-cols-[1fr_auto_1fr] gap-2 text-xs sm:text-sm">
+            {outcomes.map(item => (
+              <div key={item.label} className="flex items-center gap-2 last:justify-end last:text-right">
+                <dt className="text-muted-foreground">{item.label}</dt>
+                <dd className="text-lg font-semibold tabular-nums">{item.count}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+      <Table className="game-history">
         <TableCaption className="sr-only">{caption}</TableCaption>
         <TableHeader>
           <TableRow>
@@ -53,28 +84,15 @@ export function GradedHistoryTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((r) => {
+          {games.map(({ row: r, model: modelErr, market: marketErr }) => {
             const modelLine = r.model_margin != null ? -r.model_margin : null;
-            const marketMargin =
-              r.closing_spread != null ? -r.closing_spread : null;
-            const modelErr =
-              r.model_margin != null && r.actual_margin != null
-                ? r.model_margin - r.actual_margin
-                : null;
-            const marketErr =
-              marketMargin != null && r.actual_margin != null
-                ? marketMargin - r.actual_margin
-                : null;
-            const modelCloser =
-              modelErr != null && marketErr != null
-                ? Math.abs(modelErr) < Math.abs(marketErr)
-                : null;
+            const modelCloser = modelErr != null && marketErr != null ? modelErr < marketErr : null;
             return (
               <TableRow key={r.game_id}>
                 <TableCell className="font-mono tabular-nums text-muted-foreground">
                   {r.season}
                 </TableCell>
-                <TableCell className={`${numCell} text-muted-foreground`}>
+                <TableCell data-label="Week" className={`${numCell} text-muted-foreground`}>
                   {r.week}
                 </TableCell>
                 <TableCell>
@@ -90,25 +108,26 @@ export function GradedHistoryTable({
                 <TableCell className={`${numCell} whitespace-nowrap`}>
                   {r.away_points ?? "–"}&ndash;{r.home_points ?? "–"}
                 </TableCell>
-                <TableCell className={numCell}>
+                <TableCell className={numCell} data-label="Model">
                   {formatHomeLine(modelLine)}
                 </TableCell>
-                <TableCell className={`${numCell} text-muted-foreground`}>
+                <TableCell data-label="Close" className={`${numCell} text-muted-foreground`}>
                   {formatHomeLine(r.closing_spread)}
                 </TableCell>
-                <TableCell className={numCell}>
+                <TableCell className={numCell} data-label="Result">
                   {r.actual_margin != null
                     ? formatHomeLine(-r.actual_margin)
                     : "–"}
                 </TableCell>
                 <TableCell
+                  data-label="Model err"
                   className={cn(
                     numCell,
                     modelCloser === true && "text-positive",
                     modelCloser === false && "text-muted-foreground",
                   )}
                 >
-                  {modelErr != null ? formatNumber(Math.abs(modelErr)) : "–"}
+                  {modelErr != null ? formatNumber(modelErr) : "–"}
                   {modelCloser === true && (
                     <span className="sr-only">
                       {" "}

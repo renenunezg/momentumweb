@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { renderShareFrame, ShareLogo, SHARE_COLORS as C } from "@/components/share-card";
-import { ELLIPSIS, NOT_FOUND, POSTER_HEADERS, POSTER_SIZE, gradeStrength, heatFill, loadPortrait, tightLine } from "@/components/share-poster";
+import { ELLIPSIS, NOT_FOUND, POSTER_HEADERS, POSTER_SIZE, gradeStrength, leaderColor, loadPortrait, tightLine } from "@/components/share-poster";
 import { footballSeasonStats } from "@/lib/football-season-stats";
 import { hockeySeasonStats } from "@/lib/hockey-season-stats";
 import {
@@ -34,7 +34,6 @@ const TRAIT_HEIGHT = 36;
 // A section title keeps this height however tight its rows are, so it never
 // sits on the row above it.
 const SECTION_TITLE_HEIGHT = 30;
-const MAX_TILES_PER_ROW = 5;
 // The footer note wraps to a second line past about this many characters.
 const FOOTER_LINE_CHARS = 92;
 const FOOTER_LINE_HEIGHT = 26;
@@ -101,7 +100,8 @@ function Tile({ headline }: { headline: { label: string; value: string; sub: str
         height: TILE_HEIGHT,
         padding: "0 14px",
         border: `1.5px solid ${C.rule}`,
-        borderRadius: 8,
+        borderRadius: 16,
+        background: C.card,
       }}
     >
       <div style={{ fontSize: 15, color: C.gray, letterSpacing: 1.5, textTransform: "uppercase", ...ELLIPSIS }}>{headline.label}</div>
@@ -156,10 +156,8 @@ function ProfileHeader({
             height: 76,
             alignItems: "center",
             justifyContent: "center",
-            borderRadius: 8,
-            background: heatFill(grade.value == null ? null : gradeStrength(grade.value)),
-            color: C.onFill,
-            fontSize: 50,
+            color: leaderColor(grade.value == null ? null : gradeStrength(grade.value)),
+            fontSize: 64,
             fontWeight: 600,
           }}
         >
@@ -211,7 +209,8 @@ function StatTiers({ title, context, tiers }: { title: string; context: string; 
                     justifyContent: "center",
                     height: STAT_HEIGHT,
                     border: `1.5px solid ${C.rule}`,
-                    borderRadius: 6,
+                    borderRadius: 10,
+                    background: C.card,
                   }}
                 >
                   <div style={{ fontSize: 13, color: C.gray, whiteSpace: "nowrap" }}>{stat.label}</div>
@@ -247,8 +246,8 @@ function BarLine({
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, height, color: dimmed ? C.gray : C.white }}>
       <div style={{ flex: 1, fontSize: size, ...ELLIPSIS }}>{label}</div>
-      <div style={{ display: "flex", width: 150, height: 8, borderRadius: 2, background: C.grid }}>
-        <div style={{ width: `${Math.max(0, Math.min(100, share))}%`, height: "100%", borderRadius: 2, background: color, opacity: dimmed ? 0.4 : 1 }} />
+      <div style={{ display: "flex", width: 150, height: 8, borderRadius: 5, background: C.grid }}>
+        <div style={{ width: `${Math.max(0, Math.min(100, share))}%`, height: "100%", borderRadius: 5, background: color, opacity: dimmed ? 0.4 : 1 }} />
       </div>
       <div style={{ display: "flex", width: 32, justifyContent: "flex-end", fontSize: size - 2, color: C.gray }}>{text}</div>
     </div>
@@ -386,19 +385,19 @@ export async function renderPlayerCard({
   const unit = isUnitRow(id);
   const logo = teams.find((t) => t.team === row.team);
   const portrait = await loadFace(row);
-  const [grade, ...headlines] = cardHeadlines({
+  const { grade, rows: tiles } = cardHeadlines({
     sport,
     row,
     player,
-    positionRank: sport === "nfl" ? rankByPosition(grades.index).get(id) : undefined,
+    positionRank: rankByPosition(grades.index).get(id),
   });
   const nil = sport === "cfb" && player.nilPrice != null ? nilLine(player) : null;
 
-  // Headlines in even rows, each row filling the width.
-  const tileRows = Math.ceil(headlines.length / MAX_TILES_PER_ROW);
-  const perRow = tileRows ? Math.ceil(headlines.length / tileRows) : 1;
-  const tiles = Array.from({ length: tileRows }, (_, at) => headlines.slice(at * perRow, (at + 1) * perRow));
-  const note = footerNote(context, sport);
+  const note = [
+    context,
+    `${SPORT_COPY[sport].pool} at ${row.positionGroup}`,
+    player.uncertainty == null ? null : `Grade uncertainty ±${formatNumber(player.uncertainty, 1)}`,
+  ].filter(Boolean).join(" | ");
 
   const stats = sport === "nhl" ? hockeySeasonStats(player.seasonStats) : footballSeasonStats(sport, player.seasonStats);
   const { tiers, height: statsHeight } = statTiers(stats?.tiers ?? []);
@@ -412,7 +411,7 @@ export async function renderPlayerCard({
   const traitRows = Math.max(1, ...columns.map((blocks) => blocks.reduce((sum, block) => sum + block.names.length, 0)));
   const titlesHeight = Math.max(0, ...columns.map((blocks) => blocks.length)) * SECTION_TITLE_HEIGHT;
   const used =
-    PORTRAIT + tileRows * (GAP + TILE_HEIGHT) + (nil ? 34 : 0) + (statsHeight ? GAP + statsHeight : 0) + GAP + 34 + PERCENTILE_NOTE_HEIGHT + 10 + titlesHeight;
+    PORTRAIT + tiles.length * (GAP + TILE_HEIGHT) + (nil ? 34 : 0) + (statsHeight ? GAP + statsHeight : 0) + GAP + 34 + PERCENTILE_NOTE_HEIGHT + 10 + titlesHeight;
   const traitHeight = Math.max(20, Math.min(TRAIT_HEIGHT, Math.floor((BODY_HEIGHT - used) / traitRows)));
   // A card with few traits is a shorter image, so nothing floats in empty space.
   const size = {
@@ -479,7 +478,7 @@ export async function renderPlayerCard({
             <div style={{ display: "flex", gap: 22, fontSize: 15, color: C.gray }}>
               {LEGEND.filter((item) => item.show(looks)).map((item) => (
                 <div key={item.label} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <div style={{ width: 22, height: 8, borderRadius: 2, background: item.color, opacity: item.opacity }} />
+                  <div style={{ width: 22, height: 8, borderRadius: 5, background: item.color, opacity: item.opacity }} />
                   {item.label}
                 </div>
               ))}
@@ -621,12 +620,12 @@ function MirrorRow({
       <div style={{ display: "flex", width: 34, justifyContent: at === 0 ? "flex-start" : "flex-end", fontSize: size - 2, color: C.gray }}>{texts[at]}</div>
     );
     const bar = (
-      <div style={{ display: "flex", flex: 1, height: 8, borderRadius: 2, background: C.grid, justifyContent: at === 0 ? "flex-end" : "flex-start" }}>
+      <div style={{ display: "flex", flex: 1, height: 8, borderRadius: 5, background: C.grid, justifyContent: at === 0 ? "flex-end" : "flex-start" }}>
         <div
           style={{
             width: `${Math.max(0, Math.min(100, shares[at]))}%`,
             height: "100%",
-            borderRadius: 2,
+            borderRadius: 5,
             background: neutral ? C.gray : SIDE_COLORS[at],
             opacity: dimmed ? 0.4 : 1,
           }}
@@ -1006,7 +1005,7 @@ export async function renderProfileCard({
                 .filter((item) => item.show)
                 .map((item) => (
                   <div key={item.label} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <div style={{ width: 22, height: 8, borderRadius: 2, background: item.color, opacity: item.opacity }} />
+                    <div style={{ width: 22, height: 8, borderRadius: 5, background: item.color, opacity: item.opacity }} />
                     {item.label}
                   </div>
                 ))}
@@ -1032,7 +1031,8 @@ export async function renderProfileCard({
                     gap: 1,
                     height: OUTLOOK_HEIGHT,
                     border: `1.5px solid ${C.rule}`,
-                    borderRadius: 6,
+                    borderRadius: 10,
+                    background: C.card,
                     opacity: year.faded ? 0.45 : 1,
                     fontSize: 15,
                   }}

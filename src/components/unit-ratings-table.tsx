@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { byRating, useRatingSort } from "./rating-sort";
+
+import { useMemo, type ReactNode } from "react";
 import { ratingHeatmap } from "@/lib/rating-heatmap";
 import { RatingsHeatmapLegend } from "@/components/ratings-heatmap-legend";
 import { EVEN_COLUMN_HEAD, HeatValue, evenColumns } from "@/components/heat-value";
@@ -52,15 +54,15 @@ export function UnitRatingsTable<
   badge?: (unit: U) => { label: string; note: string } | null;
   caption: string;
 }) {
-  const [sortKey, setSortKey] = useState<K>(defaultSort);
+  const { key: sortKey, direction, select } = useRatingSort(defaultSort);
   const sorted = useMemo(
-    () =>
-      [...units].sort(
-        (a, b) => (b[sortKey] ?? -Infinity) - (a[sortKey] ?? -Infinity)
-      ),
+    () => [...units].sort(byRating(unit => unit[sortKey], "descending")),
     [units, sortKey]
   );
   const { query, setQuery, matches, total } = useRatingsSearch(sorted);
+  // Reverse only the display order. Rank and the top-units export always use the strongest first.
+  const ordered = direction === "descending" ? matches
+    : [...matches].sort(byRating(({ row }) => row[sortKey], direction));
   const heatmap = useMemo(() => new Map(columns.map(({ key }) => [
     key, ratingHeatmap(heatmapUnits.map((unit) => unit[key]), { center: 0 }),
   ])), [columns, heatmapUnits]);
@@ -72,10 +74,9 @@ export function UnitRatingsTable<
           {intro}
         </p>
         {(controls || action) && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:shrink-0 sm:justify-end">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:justify-end lg:shrink-0">
             {controls}
-            {/* Kept together so they wrap as one row beneath the controls. */}
-            {action && <div className="flex items-center gap-x-4">{action(sortKey)}</div>}
+            {action && <div className="grid w-full gap-2 min-[30rem]:w-auto min-[30rem]:grid-flow-col">{action(sortKey)}</div>}
           </div>
         )}
       </div>
@@ -105,11 +106,11 @@ export function UnitRatingsTable<
                 <TableHead
                   key={column.key}
                   className={cn("text-right max-sm:whitespace-normal max-sm:align-bottom", EVEN_COLUMN_HEAD)}
-                  aria-sort={sortKey === column.key ? "descending" : "none"}
+                  aria-sort={sortKey === column.key ? direction : undefined}
                 >
                   <button
                     type="button"
-                    onClick={() => setSortKey(column.key)}
+                    onClick={() => select(column.key)}
                     className={cn(
                       "type-eyebrow transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:min-w-8",
                       sortKey === column.key
@@ -117,14 +118,14 @@ export function UnitRatingsTable<
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    {column.label}
+                    {column.label}{sortKey === column.key && <span aria-hidden>{direction === "ascending" ? " ↑" : " ↓"}</span>}
                   </button>
                 </TableHead>
               ))}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {matches.map(({ row: unit, rank: unitRank }) => {
+            {ordered.map(({ row: unit, rank: unitRank }) => {
               const flag = badge?.(unit);
               const rank = powerRank.get(rowKey(unit));
               return (

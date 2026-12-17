@@ -28,18 +28,20 @@ export function DailyPicks({
   sports: DailySport[];
   dateLabel: string;
 }) {
+  const count = sports.reduce((total, sport) => total + sport.games.reduce((sum, game) => sum + game.picks.length, 0), 0);
   return (
     <PageSection aria-labelledby="today-heading">
       <details className="group/picks">
-        <summary className="flex cursor-pointer items-center justify-between gap-4 rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-4">
+        <summary className="flex cursor-pointer items-center justify-between gap-2 rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-offset-4">
           <h2
             id="today-heading"
-            className="type-eyebrow text-muted-foreground"
+            className="flex items-center gap-2 type-label font-semibold"
           >
             Today&apos;s predictions
+            {count > 0 && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{count}</span>}
           </h2>
           <span className="flex items-center gap-3 text-muted-foreground">
-            <span className="font-mono text-xs">{dateLabel}</span>
+            <span className="type-meta text-right text-balance">{dateLabel}</span>
             <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform group-open/picks:rotate-180" />
           </span>
         </summary>
@@ -81,7 +83,7 @@ export function DailyPicks({
                   ) : (
                     <ul className="mt-3 space-y-3">
                       {sport.games.map((game) => (
-                        <li key={game.key} className="flex gap-4">
+                        <li key={game.key} className="flex gap-1 max-sm:flex-col sm:gap-4">
                           <span className="w-16 shrink-0 pt-0.5 font-mono text-xs text-muted-foreground tabular-nums">
                             <Kickoff start={game.start} part="time" />
                           </span>
@@ -97,13 +99,13 @@ export function DailyPicks({
                               {game.picks.map((pick) => (
                                 <li
                                   key={pick.market}
-                                  className="flex items-baseline justify-between gap-3 text-xs"
+                                  className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs"
                                 >
-                                  <span className="flex min-w-0 items-baseline gap-2">
+                                  <span className="flex min-w-0 items-baseline gap-2 max-sm:flex-wrap">
                                     <span className="type-eyebrow w-20 shrink-0 text-muted-foreground">
                                       {MARKET_LABELS[pick.market]}
                                     </span>
-                                    <span className="truncate font-medium">
+                                    <span className="font-medium">
                                       {pick.label}
                                     </span>
                                   </span>

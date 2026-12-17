@@ -313,8 +313,9 @@ export default async function SchedulePage() {
               </p>
               <p>
                 Proj score is the published away&ndash;home expected points, which
-                agree with the Model Line and the published total. Diff is model line
-                minus market line. Market total is the consensus total when the total
+                agree with the Model Line and the published total. The difference compares the two home spreads.
+                A negative value leans toward the home team and a positive one toward the away team.
+                Market total is the consensus total when the total
                 prediction was decided. Predictions require qualifying probabilities,
                 prices, and input flags, so a large point difference alone does
                 not qualify. A star marks a team whose rating inputs are
@@ -346,7 +347,7 @@ export default async function SchedulePage() {
               <TableHead className="text-center">Pure</TableHead>
               <TableHead className="text-center">Model line</TableHead>
               <TableHead className="text-center">Market line</TableHead>
-              <TableHead className="text-center">Diff</TableHead>
+              <TableHead className="text-center">Model − market</TableHead>
               <TableHead className="text-center">Proj score</TableHead>
               <TableHead className="text-center">Model total</TableHead>
               <TableHead className="text-center">Market total</TableHead>

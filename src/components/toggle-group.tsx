@@ -1,5 +1,6 @@
 "use client";
 
+import { useTabMotion } from "./use-tab-motion";
 import { cn } from "@/lib/utils";
 import { TAB_ITEM, TAB_LIST, TAB_OFF, TAB_ON } from "@/lib/tab-styles";
 
@@ -11,14 +12,14 @@ const VARIANTS = {
     off: TAB_OFF,
   },
   pill: {
-    group: "inline-flex rounded-lg border border-border bg-card p-0.5",
-    button: "rounded-md px-3 py-1.5 type-label font-semibold transition-colors",
-    on: "bg-primary text-primary-foreground",
+    group: "inline-flex rounded-full bg-muted p-1",
+    button: "rounded-full px-3 py-1.5 type-label font-semibold transition-colors",
+    on: "bg-card text-foreground shadow-xs",
     off: "text-muted-foreground hover:text-foreground",
   },
   chip: {
     group: "flex flex-wrap gap-1.5",
-    button: "rounded-lg border px-2.5 py-1 type-label font-semibold transition-colors",
+    button: "rounded-full border px-2.5 py-1 type-label font-semibold transition-colors",
     on: "border-primary bg-primary text-primary-foreground",
     off: "border-border bg-card text-muted-foreground hover:text-foreground",
   },
@@ -45,8 +46,9 @@ export function ToggleGroup<K extends string>({
   className?: string;
 }) {
   const styles = VARIANTS[variant];
+  const tabs = useTabMotion<HTMLDivElement>(variant === "underline" ? value : null);
   return (
-    <div role="group" aria-label={label} className={cn(styles.group, className)}>
+    <div role="group" ref={tabs} aria-label={label} className={cn(styles.group, className)}>
       {options.map((option) => {
         const active = option.key === value;
         return (

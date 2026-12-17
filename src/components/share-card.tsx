@@ -24,6 +24,7 @@ export type ShareCardProps = {
 // white title, gray copy. Hex values are the dark theme tokens in globals.css.
 export const SHARE_COLORS = {
   carbon: "#101114",
+  card: "#18191d",
   white: "#f0f2ee",
   gray: "#b0b5b0",
   rule: "#33363b",
@@ -70,10 +71,13 @@ export async function renderShareFrame({
           justifyContent: "space-between",
           padding: "56px 72px",
           background: CARBON,
+          position: "relative",
           color: WHITE,
           fontFamily: "Barlow",
         }}
       >
+        <div style={{ display: "flex", position: "absolute", left: 16, top: 16, right: 16, bottom: 16,
+          border: `2px solid ${RULE}`, borderRadius: 32 }} />
         <div
           style={{
             display: "flex",

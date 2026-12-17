@@ -1,88 +1,26 @@
 "use client";
-import { Fragment } from "react";
-import { TeamLogo, type TeamLogoSource } from "./team-logo";
-import { playoffPercent } from "@/lib/football-playoff-format";
-import { nflConferenceBracket, type NflPlayoffPayload, type NflPlayoffPath, type NflPlayoffTeam } from "@/lib/nfl-playoffs";
 
-export function NflPlayoffBracket({ payload, byId, identities, onTeam }: {
+import type { ReactNode } from "react";
+import { PlayoffTree } from "./playoff-tree";
+import type { TeamLogoSource } from "./team-logo";
+import type { NflPlayoffPayload, NflPlayoffTeam } from "@/lib/nfl-playoffs";
+
+export function NflPlayoffBracket({ payload, byId, identities, onTeam, action }: {
   payload: NflPlayoffPayload;
   byId: Map<string, NflPlayoffTeam>;
   identities: Record<string, TeamLogoSource>;
   onTeam: (id: string) => void;
+  action: ReactNode;
 }) {
-  function team(id: string, seed: number | null, probability?: number, winner = false) {
-    return (
-      <button type="button" onClick={() => onTeam(id)}
-        aria-label={`Explore ${byId.get(id)!.team}${probability === undefined ? ", first-round bye" : `, ${playoffPercent(probability)} matchup win chance`}`}
-        className={`grid min-h-11 w-full grid-cols-[0.5rem_0.875rem_minmax(0,1fr)] items-center gap-x-1 px-1 py-1.5 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring sm:grid-cols-[0.75rem_1.25rem_minmax(0,1fr)] sm:px-2 ${winner ? "bg-primary/5" : ""}`}>
-        <span className="type-meta tabular-nums text-muted-foreground">{seed}</span>
-        <TeamLogo team={identities[id]} name={byId.get(id)!.team} className="size-3.5 sm:size-5" />
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="type-meta font-semibold">
-            <span className="sm:hidden">{id}</span>
-            <span className="hidden sm:inline">{byId.get(id)!.team}</span>
-          </span>
-          <span className={`type-meta tabular-nums ${winner ? "font-semibold text-primary" : "text-muted-foreground"}`}>
-            {probability === undefined ? "Bye" : playoffPercent(probability)}
-          </span>
-        </span>
-      </button>
-    );
-  }
-  function matchup(game: NflPlayoffPath) {
-    return (
-      <div className="w-full overflow-hidden rounded-md border border-border bg-card divide-y divide-border">
-        {team(game.home, game.home_seed, game.home_win_probability, game.winner === game.home)}
-        {team(game.away, game.away_seed, 1 - game.home_win_probability, game.winner === game.away)}
-      </div>
-    );
-  }
-  return (
-    <div className="grid gap-8 xl:grid-cols-2">
-      {(["AFC", "NFC"] as const).map((conference) => {
-        const { bye, wildCard, divisional, championship } = nflConferenceBracket(payload, conference);
-        return (
-          <section key={conference} aria-label={`${conference} projected bracket`} className="min-w-0 space-y-3">
-            <h3 className="type-subsection">{conference}</h3>
-            <div className="type-eyebrow grid grid-cols-3 gap-x-3 text-muted-foreground sm:gap-x-6">
-              <h4>Wild Card</h4><h4>Divisional</h4><h4>{conference} title</h4>
-            </div>
-            <div className="grid grid-cols-3 grid-rows-4 gap-x-3 gap-y-3 sm:gap-x-6">
-              {divisional.map((game, index) => (
-                <Fragment key={game.home}>
-                  {wildCard.slice(index * 2, index * 2 + 2).map((feeder, position) => (
-                    <div key={position} className="col-start-1 flex items-center"
-                      style={{ gridRow: index * 2 + position + 1 }}>
-                      {feeder ? matchup(feeder) : (
-                        <div className="w-full overflow-hidden rounded-md border border-primary/30 bg-card">{team(bye, 1)}</div>
-                      )}
-                    </div>
-                  ))}
-                  <div className="relative col-start-2 flex items-center"
-                    style={{ gridRow: `${index * 2 + 1} / span 2` }}>
-                    <IncomingBracketLines />
-                    {matchup(game)}
-                  </div>
-                </Fragment>
-              ))}
-              <div className="relative col-start-3 row-start-1 row-span-4 flex items-center">
-                <IncomingBracketLines />
-                {matchup(championship)}
-              </div>
-            </div>
-            <p className="type-meta text-muted-foreground">Highlighted teams advance in this scenario.</p>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-function IncomingBracketLines() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 100" preserveAspectRatio="none"
-      className="pointer-events-none absolute right-full top-[calc(25%-3px)] h-[calc(50%+6px)] w-3 overflow-visible text-primary/50 sm:w-6">
-      <path d="M0 0 H12 V100 H0 M12 50 H24" fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
+  return <PlayoffTree nfl action={action} onTeam={onTeam}
+    labels={["Wild Card", "Divisional", "Conference", "Super Bowl"]}
+    field={[...payload.bracket].sort((a,b) => a.conference.localeCompare(b.conference) || a.seed - b.seed).map(slot => {
+      const t = byId.get(slot.team_id)!;
+      return { id:t.id, team:t.team, seed:slot.seed, logo:identities[t.id],
+        record: [t.wins,t.losses,...(t.ties ? [t.ties] : [])].join("-"),
+        stages: [t.divisional,t.conference_game,t.super_bowl,t.champion] };
+    })}
+    rounds={["Wild Card","Divisional","Conference","Super Bowl"].map(round => payload.path.filter(g => g.round === round))}
+    note="Projected seeds. Teams are reseeded after the Wild Card round. The Super Bowl is at a neutral site."
+  />;
 }

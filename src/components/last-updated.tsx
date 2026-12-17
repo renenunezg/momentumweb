@@ -38,7 +38,10 @@ const absolute = new Intl.DateTimeFormat("en-US", {
 
 function formatAbsolute(ts: string | null): string {
   const date = ts ? new Date(ts) : null;
-  return date && !Number.isNaN(date.getTime()) ? absolute.format(date) : "unknown";
+  if (!date || Number.isNaN(date.getTime())) return "unknown";
+  // WebKit joins date and time with "at", while Node inserts a comma.
+  const part = Object.fromEntries(absolute.formatToParts(date).map(({ type, value }) => [type, value]));
+  return `${part.month} ${part.day}, ${part.hour}:${part.minute} ${part.dayPeriod} ${part.timeZoneName}`;
 }
 
 export function LastUpdated({

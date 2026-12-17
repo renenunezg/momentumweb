@@ -45,9 +45,9 @@ export function ComparisonGrades({ grades }: { grades: { label: string; values: 
       </div>
       <div className="grid grid-cols-2 gap-3">
         {values.map((grade, i) => (
-          <div key={i} className={cn("flex h-1.5 bg-grid", i === 0 && "justify-end")}>
+          <div key={i} className={cn("flex h-1.5 rounded-full bg-grid", i === 0 && "justify-end")}>
             <span
-              className={cn("h-full", i === 0 ? "bg-primary" : "bg-accent-blue")}
+              className={cn("measure-fill h-full rounded-full", i === 0 ? "reverse-fill bg-primary" : "bg-chart-comparison")}
               style={{ width: `${grade == null ? 0 : Math.max(0, Math.min(100, ((grade - 20) / 60) * 100))}%` }}
             />
           </div>

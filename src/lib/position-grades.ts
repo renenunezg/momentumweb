@@ -294,7 +294,7 @@ export function rankIndex(index: PlayerIndexRow[]): { index: PlayerIndexRow[]; t
   const shipped = sorted.map((row) => ({
     ...row,
     grade: row.grade == null ? null : Math.round(row.grade * 100) / 100,
-    percentile: row.percentile == null ? null : Math.round(row.percentile * 10) / 10,
+    percentile: row.percentile == null ? null : Math.round(row.percentile),
   }));
   return { index: shipped, topIds };
 }

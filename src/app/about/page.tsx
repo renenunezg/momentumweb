@@ -1,8 +1,8 @@
-import { PageSection, PageShell, PageTitle } from "@/components/page-layout";
+import { PageSection, PageShell } from "@/components/page-layout";
 import type { Metadata } from "next";
-import { Card, CardContent } from "@/components/ui/card";
+import { ArrowUpRight, FileText, Mail, MapPin } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { IntentLink } from "@/components/navigation-link";
 import { JsonLd } from "@/components/json-ld";
 import { CONTACT_EMAIL, SITE_NAME, SITE_URL, SOCIAL_LINKS } from "@/lib/site";
 
@@ -12,28 +12,22 @@ export const metadata: Metadata = {
     "Data & AI Engineer building player grades, team ratings, and statistical tools for sports analysis, fantasy, and DFS research.",
 };
 
-const links = [
-  { label: "Resume", value: "Resume (PDF)", href: "/resume.pdf" },
-  ...SOCIAL_LINKS,
-  { label: "Email", value: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
-];
-
 const strengths = [
   {
     title: "Probabilistic modeling",
-    body: "Hierarchical Bayesian models fit with NUTS (PyMC, NumPyro, JAX), Monte Carlo simulation, and parameter uncertainty carried through to the published number.",
+    body: "I fit hierarchical Bayesian models with NUTS in PyMC and NumPyro, use JAX for computation and carry parameter uncertainty through Monte Carlo simulations.",
   },
   {
     title: "Forecast evaluation",
-    body: "Calibration, Brier and log-loss scoring, walk-forward validation with each model's holdout status stated, and the closing line as the benchmark wherever one is captured, with the record kept in public.",
+    body: "I check calibration, Brier scores and log loss with walk-forward validation. I report which data I held out and compare forecasts with closing lines where available.",
   },
   {
     title: "Data engineering",
-    body: "Python, SQL and Postgres, ETL and scheduled pipelines on GitHub Actions and Supabase, with write-gated production boundaries.",
+    body: "I use Python, SQL and Postgres to build data pipelines, schedule jobs with GitHub Actions and control which jobs can write to Supabase.",
   },
   {
     title: "Reporting",
-    body: "SQL reporting infrastructure, KPI dashboards in Power BI and Tableau, and the Next.js and TypeScript frontend that serves these models.",
+    body: "I build SQL reporting systems and dashboards in Power BI and Tableau. This site runs on Next.js and TypeScript.",
   },
 ];
 
@@ -42,25 +36,26 @@ const experience = [
     role: "Data & AI Engineer",
     org: "Group U",
     when: "2026 – present",
-    body: "Account-level forecasts covering about 48,000 calls a week, built from historical trends, seasonality, and holidays to guide staffing decisions; headcount targets from a model of missed-call rate against staffing, plus the hiring scenarios behind staffing decisions; root-cause analyses of forecast misses; AI call-quality scoring with AssemblyAI and Claude, measured for error, bias, and agreement against supervisor grades; and automated executive KPI reporting on PostgreSQL and Azure SQL.",
+    body: "I forecast about 48,000 calls a week by account, factoring in seasonality, holidays and past demand. I investigate forecast misses and model how staffing affects missed calls to set hiring targets.",
+    detail: "I also evaluate AI call scoring with AssemblyAI and Claude against supervisor grades, checking for error, bias and agreement. I automate executive reporting with PostgreSQL and Azure SQL.",
   },
   {
     role: "Data Science Research Volunteer",
     org: "Salk Institute for Biological Studies",
     when: "Jul 2025 – Mar 2026",
-    body: "Built the labeled dataset behind a SLEAP pose-estimation model from tube-test dominance video, resolved systematic labeling inconsistencies across cohorts, and cross-validated the model to decide which displacement classifications were reliable enough for downstream analysis.",
+    body: "In a behavioral neuroscience study, I labeled tube-test videos for a SLEAP pose-estimation model. I corrected inconsistencies across cohorts and used cross-validation to identify which displacement classifications were reliable.",
   },
   {
     role: "Data Analyst",
     org: "Tijuana City Council",
     when: "Jan – Jul 2025",
-    body: "Beneficiary lookup dashboard deployed in an air-gapped environment for elected officials and staff; query optimization that cut lookup time 22% during live sessions; ETL automation that removed 30% of manual data handling.",
+    body: "I built a beneficiary lookup dashboard for elected officials and staff on an air-gapped network. Query changes cut lookup time by 22% during live sessions. Automating the data pipeline reduced manual handling by 30%.",
   },
   {
     role: "Data Analyst",
     org: "Executive Offices",
     when: "2022 – 2024",
-    body: "SQL reporting infrastructure for billing, occupancy, and fiscal activity of Mexican companies entering the U.S. market; resolved duplicate records, manual-entry errors, and malformed dates, cutting the error rate 26%.",
+    body: "I built SQL reports on billing, occupancy and fiscal activity for Mexican companies entering the U.S. market. Fixing duplicate records, entry errors and malformed dates reduced the error rate by 26%.",
   },
 ];
 
@@ -92,17 +87,18 @@ const models = [
   },
 ];
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
+function ProfileSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <h2 className="type-eyebrow text-muted-foreground">
-      {children}
-    </h2>
+    <PageSection className="grid gap-4 space-y-0 border-t py-7 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-8 sm:py-9">
+      <h2 className="study-label type-eyebrow pt-1.5">{title}</h2>
+      <div className="min-w-0">{children}</div>
+    </PageSection>
   );
 }
 
 export default function AboutPage() {
   return (
-    <PageShell width="reading">
+    <PageShell className="max-w-4xl gap-0 sm:pt-12">
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -111,117 +107,118 @@ export default function AboutPage() {
           url: SITE_URL,
           image: `${SITE_URL}/portrait.jpeg`,
           jobTitle: "Data & AI Engineer",
-          sameAs: links
-            .filter((l) => l.href.startsWith("https://"))
-            .map((l) => l.href),
+          sameAs: SOCIAL_LINKS.map(link => link.href),
         }}
       />
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
-        <div className="shrink-0">
-          <Image
-            src="/portrait.jpeg"
-            alt="René Núñez"
-            width={96}
-            height={96}
-            className="size-24 rounded-full object-cover"
-            priority
-          />
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <PageTitle>
+      <header className="grid grid-cols-[minmax(0,1fr)_4.75rem] items-center gap-x-3 gap-y-5 pb-6 sm:grid-cols-[minmax(0,1fr)_9.5rem] sm:gap-x-10 sm:pb-8">
+        <div>
+          <p className="study-label type-eyebrow text-muted-foreground">Data &amp; AI Engineer</p>
+          <h1 className="type-display mt-2 tracking-[-0.04em] sm:text-[3.5rem] sm:leading-[1.08]">
             Ren&eacute; N&uacute;&ntilde;ez
-          </PageTitle>
-          <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-            Data &amp; AI Engineer in the San Diego&ndash;Tijuana area, with a
-            background in behavioral neuroscience research, municipal government, and
-            production statistical systems. I build Momentum, a set of player grades,
-            team ratings, and game forecasts for MLB, college football, the NFL, and
-            the NHL, for sports analysis, fantasy, and DFS research. Each model&apos;s
-            record is graded in public.
+          </h1>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <MapPin aria-hidden className="size-3.5" /> San Diego &middot; Tijuana
           </p>
-
-          <div className="mt-5 flex flex-col gap-1.5">
-            {links.map(({ label, value, href }) => (
-              <div key={label} className="flex items-center gap-3 text-sm">
-                <span className="type-eyebrow text-muted-foreground w-16 shrink-0">
-                  {label}
-                </span>
-                <Link
-                  href={href}
-                  target={href.startsWith("mailto") ? undefined : "_blank"}
-                  rel="noopener noreferrer"
-                  className="text-foreground hover:underline underline-offset-4"
-                >
-                  {value}
-                </Link>
-              </div>
-            ))}
-          </div>
         </div>
-      </div>
+        <Image
+          src="/portrait.jpeg"
+          alt={SITE_NAME}
+          width={880}
+          height={1280}
+          className="h-auto w-full rounded-[var(--panel-radius)] sm:row-span-2"
+          unoptimized
+          priority
+        />
+        <div className="col-span-full max-w-[60ch] space-y-3 text-base leading-relaxed sm:col-span-1">
+          <p>
+            I build Momentum, where I publish player grades, team ratings and game forecasts.
+            I keep a public record of how each model performs, with comparisons to closing lines when available.
+          </p>
+          <p className="text-muted-foreground">
+            At Group U, I forecast call volume and help plan staffing. My background is in
+            behavioral neuroscience research and municipal data systems.
+          </p>
+        </div>
+      </header>
 
-      <PageSection>
-        <SectionLabel>Looking for</SectionLabel>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          Data scientist, analytics engineer, and applied statistics or forecasting
-          roles that work with calibrated probabilities and out-of-sample evaluation.
-          San Diego, Tijuana, or remote.
-        </p>
-      </PageSection>
-
-      <PageSection>
-        <SectionLabel>Strengths</SectionLabel>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {strengths.map(({ title, body }) => (
-            <Card key={title} size="sm"><CardContent>
-              <p className="text-sm font-medium">{title}</p>
-              <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{body}</p>
-            </CardContent></Card>
+      <nav aria-label="Contact and profiles" className="flex flex-col border-t py-2 text-sm font-semibold sm:flex-row sm:items-center sm:justify-between">
+        <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex min-h-11 items-center gap-2 text-primary hover:underline">
+          <Mail aria-hidden className="size-4" /> {CONTACT_EMAIL}
+        </a>
+        <div className="flex items-center justify-between gap-2 sm:gap-5">
+          <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" aria-label="Résumé (PDF)"
+            className="inline-flex min-h-11 items-center gap-1.5 hover:text-primary">
+            <FileText aria-hidden className="size-4" /> R&eacute;sum&eacute;
+          </a>
+          {SOCIAL_LINKS.map(({ label, href }) => (
+            <a key={href} href={href} target="_blank" rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 hover:text-primary">
+              {label}<ArrowUpRight aria-hidden className="size-3.5 text-muted-foreground" />
+            </a>
           ))}
         </div>
-      </PageSection>
+      </nav>
 
-      <PageSection>
-        <SectionLabel>Experience</SectionLabel>
-        <div className="divide-y divide-border border-y border-rule-strong">
-          {experience.map(({ role, org, when, body }) => (
-            <div key={`${org}-${role}`} className="py-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="text-sm font-medium">
-                  {role}
-                  <span className="text-muted-foreground"> &middot; {org}</span>
-                </p>
-                <p className="font-mono text-xs text-muted-foreground">{when}</p>
+      <ProfileSection title="Experience">
+        <ol className="space-y-6">
+          {experience.map(({ role, org, when, body, detail }) => (
+            <li key={org}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <h3 className="type-subsection">{org}</h3>
+                <span className="type-meta tabular-nums text-muted-foreground">{when}</span>
               </div>
-              <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{body}</p>
+              <p className="mt-0.5 text-sm font-semibold text-primary">{role}</p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+              {detail && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{detail}</p>}
+            </li>
+          ))}
+        </ol>
+      </ProfileSection>
+
+      <ProfileSection title="Education">
+        <h3 className="type-subsection">CETYS Universidad</h3>
+        <p className="mt-0.5 text-sm font-semibold text-primary">B.S. in Computer Science &middot; 2025</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          I earned the EGEL-CENEVAL Sobresaliente distinction in Intelligent Computing and spent
+          an exchange semester at Universit&agrave; di Bergamo studying data science and machine learning.
+        </p>
+      </ProfileSection>
+
+      <ProfileSection title="Methods">
+        <dl className="grid gap-x-7 gap-y-5 md:grid-cols-2">
+          {strengths.map(({ title, body }) => (
+            <div key={title}>
+              <dt className="font-semibold">{title}</dt>
+              <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</dd>
             </div>
           ))}
-        </div>
-        <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
-          B.S. in Computer Science, CETYS Universidad (2025), with the EGEL-CENEVAL
-          Sobresaliente distinction in Intelligent Computing, and an exchange semester
-          at Universit&agrave; di Bergamo focused on data science and machine learning.
-        </p>
-      </PageSection>
+        </dl>
+      </ProfileSection>
 
-      <PageSection>
-        <SectionLabel>Sports analysis on this site</SectionLabel>
-        <div className="divide-y divide-border border-y border-rule-strong">
+      <ProfileSection title="Momentum">
+        <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+          I use these models for sports analysis, fantasy and DFS research. Each link opens the model methodology.
+        </p>
+        <ul className="board-list forward-panel overflow-hidden">
           {models.map(({ name, href, body }) => (
-            <Link
-              key={name}
-              href={href}
-              className="group -mx-3 block px-3 py-4 transition-colors hover:bg-muted/50"
-            >
-              <p className="text-sm font-medium group-hover:underline underline-offset-4">
-                {name}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{body}</p>
-            </Link>
+            <li key={href}>
+              <IntentLink href={href} className="group grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 p-4 hover:bg-muted focus-visible:-outline-offset-2">
+                <span className="font-semibold group-hover:text-primary">{name}</span>
+                <ArrowUpRight aria-hidden className="size-4 self-center text-primary" />
+                <span className="col-span-full text-sm leading-relaxed text-muted-foreground">{body}</span>
+              </IntentLink>
+            </li>
           ))}
-        </div>
-      </PageSection>
+        </ul>
+      </ProfileSection>
+
+      <ProfileSection title="Looking for">
+        <p className="leading-relaxed">
+          I&apos;m looking for roles in data science, analytics engineering, applied statistics or
+          forecasting in San Diego, Tijuana or remotely. I&apos;m especially interested in
+          calibrated probabilities and out-of-sample evaluation.
+        </p>
+      </ProfileSection>
     </PageShell>
   );
 }

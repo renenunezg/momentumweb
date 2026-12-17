@@ -5,7 +5,9 @@ import { PageDescription, PageHeader, PageShell, PageTitle, PageMeta } from "@/c
 import { PlayerSectionTabs } from "@/components/player-section-tabs";
 import { LastUpdated } from "@/components/last-updated";
 import { IntentLink } from "@/components/navigation-link";
+import { Table } from "@/components/ui/table";
 import { PlayerHeadshot } from "@/components/player-headshot";
+import { GradeBar } from "./grade-bar";
 import { TeamList } from "@/components/team-rosters";
 import { TeamLogo, type TeamLogoSource } from "@/components/team-logo";
 import { formatGrade } from "@/lib/position-grades";
@@ -85,10 +87,10 @@ export function TeamListPage({ data }: { data: TeamRostersData }) {
 
 function Stat({ label, value, detail, strong = false }: { label: string; value: string; detail: string; strong?: boolean }) {
   return (
-    <div className="min-w-0 px-4 py-3 first:pl-0 sm:px-5">
+    <div className="min-w-0">
       <dt className="type-eyebrow text-muted-foreground">{label}</dt>
-      <dd className={cn("mt-1 truncate font-mono text-2xl tabular-nums", strong && "font-bold text-primary")}>{value}</dd>
-      <dd className="truncate text-xs text-muted-foreground">{detail}</dd>
+      <dd className={cn("my-1 text-xl font-semibold tracking-tight tabular-nums sm:text-2xl", strong && "font-bold text-primary")}>{value}</dd>
+      <dd className="text-xs text-muted-foreground">{detail}</dd>
     </div>
   );
 }
@@ -97,11 +99,11 @@ function PlayerName({ player, logo }: { player: RosterPlayer; logo: TeamLogoSour
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       {player.unit ? (
-        <TeamLogo team={logo} name={player.team} className="h-7 w-7" />
+        <TeamLogo team={logo} name={player.team} className="size-8" />
       ) : (
-        <PlayerHeadshot name={player.name} src={player.headshotUrl ?? cfbPlayerHeadshotUrl(player.id)} className="h-7 w-7" />
+        <PlayerHeadshot name={player.name} src={player.headshotUrl ?? cfbPlayerHeadshotUrl(player.id)} className="size-8" />
       )}
-      <span className="truncate">{player.name}</span>
+      <span className="font-medium leading-tight">{player.name}</span>
     </span>
   );
 }
@@ -150,6 +152,7 @@ export function TeamPage({ data, slug }: { data: TeamRostersData; slug: string }
   const unitDetail = (u: UnitStanding | undefined) =>
     u ? `${ordinal(u.rank)} of ${u.of} · ${unitValue(u, copy.warLabel, 1)}` : EMPTY;
 
+  const groups = byPosition(team.players);
   return (
     <PageShell>
       <PageHeader>
@@ -176,7 +179,7 @@ export function TeamPage({ data, slug }: { data: TeamRostersData; slug: string }
       </PageHeader>
       <PlayerSectionTabs sections={data.sections} />
 
-      <dl className="grid grid-cols-2 border-y border-rule-strong sm:grid-cols-4 sm:divide-x sm:divide-border [&>div:nth-child(odd)]:max-sm:pl-0">
+      <dl className="forward-panel board-metrics">
         <Stat label="Rank" value={ordinal(rank)} detail={`of ${data.teams.length} ${noun}s`} />
         <Stat
           label={copy.warLabel ?? "Avg grade"}
@@ -188,36 +191,48 @@ export function TeamPage({ data, slug }: { data: TeamRostersData; slug: string }
         <Stat label="Weakest unit" value={weakest ? positionLabel(weakest.position) : EMPTY} detail={unitDetail(weakest)} />
       </dl>
 
-      <div className="gap-6 md:columns-2 xl:columns-3">
-        {byPosition(team.players).map(({ position, players }) => {
+      <nav aria-label="Roster positions" className="flex flex-wrap gap-1.5">
+        {groups.map(({ position, players }) => (
+          <a key={position} href={`#position-${position}`}
+            className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-2 text-sm font-semibold hover:text-primary">
+            {positionLabel(position)}
+            <span className="text-xs tabular-nums text-muted-foreground">{players.length}</span>
+          </a>
+        ))}
+      </nav>
+      <div className="gap-4 md:columns-2 xl:columns-3">
+        {groups.map(({ position, players }) => {
           const unit = unitOf.get(position);
           return (
             // Padding, not margin: browsers carry a card's bottom margin across a column break and push the next column's first card down.
-            <div key={position} className="break-inside-avoid pb-6">
-              <section className="rounded-sm border border-border">
-                <header className="flex items-baseline justify-between gap-3 border-b border-border px-3 py-2">
-                  <h2 className="type-eyebrow text-foreground">{positionLabel(position)}</h2>
+            <div key={position} className="break-inside-avoid pb-4">
+              <section id={`position-${position}`} className="forward-panel scroll-mt-4 overflow-hidden target:ring-2 target:ring-primary">
+                <header className="board-heading flex flex-wrap items-baseline justify-between gap-1 px-3 py-2">
+                  <h2 className="font-semibold">{positionLabel(position)}</h2>
                   {unit && (
-                    <span className="truncate font-mono text-xs text-muted-foreground">
+                    <span className="text-xs tabular-nums text-muted-foreground">
                       {ordinal(unit.rank)} of {unit.of} · {unitValue(unit, copy.warLabel, copy.warDigits)}
                     </span>
                   )}
                 </header>
-                <table className="w-full table-fixed text-sm">
+                <Table className="table-fixed">
                   <thead>
                     <tr className="type-eyebrow text-muted-foreground">
                       <th className="px-3 pt-2 pb-1 text-left font-normal">Player</th>
-                      <th className={cn("w-14 pt-2 pb-1 text-right font-normal", !copy.warLabel && "pr-3")}>Grade</th>
-                      {copy.warLabel && <th className="w-22 whitespace-nowrap px-3 pt-2 pb-1 text-right font-normal">{copy.warLabel}</th>}
+                      <th className={cn("w-12 pt-2 pb-1 text-right font-normal lg:w-28", !copy.warLabel && "pr-3")}>Grade</th>
+                      {copy.warLabel && <th className="w-20 whitespace-nowrap px-3 pt-2 pb-1 text-right font-normal">{copy.warLabel}</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {players.map((player) => (
-                      <tr key={player.id} className="border-t border-border/60 first:border-t-0">
-                        <td className="px-3 py-1.5">
+                      <tr key={player.id}>
+                        <td className="py-1.5 pl-3 pr-1">
                           <PlayerName player={player} logo={logo} />
                         </td>
-                        <td className={cn("py-1.5 text-right font-mono font-medium tabular-nums", !copy.warLabel && "pr-3")}>{formatGrade(player.grade)}</td>
+                        <td className={cn("py-1.5 text-right font-semibold", !copy.warLabel && "pr-3")}>
+                          <span className="mr-2 hidden lg:inline"><GradeBar grade={player.grade} /></span>
+                          {formatGrade(player.grade)}
+                        </td>
                         {copy.warLabel && (
                           <td className="px-3 py-1.5 text-right font-mono tabular-nums text-muted-foreground">
                             {player.war == null ? EMPTY : formatSigned(player.war, copy.warDigits)}
@@ -226,7 +241,7 @@ export function TeamPage({ data, slug }: { data: TeamRostersData; slug: string }
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Table>
               </section>
             </div>
           );

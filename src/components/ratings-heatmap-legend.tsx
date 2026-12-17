@@ -6,7 +6,7 @@ export function RatingsHeatmapLegend({ centered = false }: { centered?: boolean 
         <span
           aria-hidden="true"
           className="h-2 w-24 rounded-full"
-          style={{ background: "linear-gradient(to right, var(--worse), var(--cell-neutral), var(--better))" }}
+          style={{ background: "linear-gradient(to right, color-mix(in oklab, var(--negative) 30%, var(--card)), var(--card), color-mix(in oklab, var(--primary) 30%, var(--card)))" }}
         />
         <span>{centered ? "Above avg" : "Stronger"}</span>
       </span>

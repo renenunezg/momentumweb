@@ -43,9 +43,9 @@ export default async function MlbPlayersPage() {
       <PageHeader>
         <div>
           <PageTitle>Player Grades</PageTitle>
-          <PageMeta>
+          <PageMeta className="max-[23rem]:flex-col">
             <PageDescription className="type-eyebrow">
-              Projecting the {season} season
+              {season} projections
             </PageDescription>
             <LastUpdated timestamp={updatedAt} schedule="Updates nightly" />
           </PageMeta>

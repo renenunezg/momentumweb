@@ -1,3 +1,4 @@
+import { SERVER_READ_TIMEOUT_MS } from "@/lib/supabase-fetch";
 import { cache } from "react";
 import { quotesAtForecast } from "@/lib/nhl-quote-history";
 import { nhlPlayerHeadshotUrl } from "@/lib/player-headshots";
@@ -132,7 +133,7 @@ async function fetchSnapshotRows(
   if (gameIds.length === 0) return [];
   const { data, error } = await supabaseNhl.rpc("latest_market_snapshots", {
     p_game_ids: gameIds, p_cutoffs: cutoffs,
-  });
+  }).abortSignal(AbortSignal.timeout(SERVER_READ_TIMEOUT_MS));
   if (error) {
     console.error("nhl snapshots fetch failed:", error.message);
     return [];

@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { rankByPosition } from "@/lib/player-card";
 import { supabase, supabaseMlbCached } from "@/lib/supabase";
 import type { Tables } from "@/lib/database-schema";
 import { seasonStatsLine, type SeasonStatsLine } from "@/lib/season-stats";
@@ -152,6 +153,29 @@ export const fetchPlayerValues = cache(async (): Promise<PlayerValues> => {
     index,
   };
 });
+
+// One small tagged read shared by all card exports at a position. The
+// top-ten poster omits most of the players needed for the rank denominator.
+export async function fetchMlbPositionRank(position: string, id: number) {
+  const grades = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabaseMlbCached
+      .from("player_values")
+      .select("player_id, grade")
+      .eq("position_group", position)
+      .not("grade", "is", null)
+      .order("player_id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(`Player ranks read failed: ${error.message}`);
+    for (const row of data) {
+      grades.push({ athleteId: String(row.player_id), positionGroup: position, grade: row.grade });
+    }
+    if (data.length < PAGE) break;
+  }
+  const rank = rankByPosition(grades).get(String(id));
+  if (!rank) throw new Error("Graded player missing from position ranks");
+  return rank;
+}
 
 // One player's index row, for his downloadable card, through the tagged client.
 export async function fetchPlayerValue(id: number): Promise<Omit<PlayerValueIndex, "bat" | "fld"> | null> {

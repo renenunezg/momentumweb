@@ -1,5 +1,6 @@
 "use client";
 
+import { BracketFocus } from "./bracket-focus";
 import { SITE_TIME_ZONE } from "@/lib/site-time";
 
 import { useMemo, useState } from "react";
@@ -40,7 +41,9 @@ function SeriesCard({
   teams,
   onSelect,
   sampled,
+  follow,
 }: {
+  follow?: string;
   series: BracketSeries;
   teams: Map<string, PlayoffTeam>;
   onSelect: () => void;
@@ -52,7 +55,7 @@ function SeriesCard({
     <button
       onClick={onSelect}
       aria-label={`${node.id}: ${matchup.teams.join(" versus ")}, ${finished ? "final" : sampled ? "simulated" : "projected"} ${outcome.wins.join(" to ")}. View series ${finished ? "result" : "probabilities"}`}
-      className="relative w-full rounded-lg border border-border bg-card p-3 text-left shadow-sm transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="bracket-match relative w-full border border-border bg-card p-3 text-left shadow-sm transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="type-eyebrow mb-3 flex items-center justify-between gap-2 text-muted-foreground">
         <span>{node.id}</span>
@@ -71,6 +74,7 @@ function SeriesCard({
         return (
           <div
             key={code}
+            data-following={follow === code}
             className={cn(
               "flex items-center gap-2 rounded px-1 py-2",
               code === winner
@@ -107,7 +111,9 @@ function BracketView({
   teams,
   sampled = false,
   initialRound = "WC",
+  follow,
 }: {
+  follow?: string;
   bracket: BracketSeries[];
   teams: Map<string, PlayoffTeam>;
   sampled?: boolean;
@@ -192,7 +198,7 @@ function BracketView({
                                 "lg:before:absolute lg:before:-left-7 lg:before:top-1/2 lg:before:w-7 lg:before:border-t lg:before:border-border",
                             )}
                           >
-                            <SeriesCard
+                            <SeriesCard follow={follow}
                               series={s}
                               teams={teams}
                               sampled={sampled}
@@ -215,7 +221,7 @@ function BracketView({
                         className="relative lg:before:absolute lg:before:-left-7 lg:before:top-1/2 lg:before:w-7 lg:before:border-t lg:before:border-border"
                         key={s.node.id}
                       >
-                        <SeriesCard
+                        <SeriesCard follow={follow}
                           series={s}
                           teams={teams}
                           sampled={sampled}
@@ -292,7 +298,7 @@ function BracketView({
                     </span>
                     <div className="h-2 flex-1 rounded bg-muted">
                       <div
-                        className="h-full rounded bg-primary"
+                        className="measure-fill h-full rounded-full bg-primary"
                         style={{ width: `${o.probability * 100}%` }}
                       />
                     </div>
@@ -368,6 +374,8 @@ export function MlbPlayoffBracket({
   const bracket = useMemo(() => chooseBracket(forecast), [forecast]);
   const champion = teams.get(bracket.find((s) => s.node.id === "WS")!.winner)!;
   const championColor = teamColor(mlbTeamIdentity(champion.code)) ?? "var(--foreground)";
+  const [follow, setFollow] = useState<string>();
+  const focus = forecast.odds.find(o => o.team === follow) ?? forecast.odds[0];
   const championshipChance = forecast.odds.find(
     (o) => o.team === champion.code,
   )!.champion;
@@ -423,7 +431,12 @@ export function MlbPlayoffBracket({
           Series favorite + its most likely winning score.
         </p>
       </div>
-      <BracketView bracket={bracket} teams={teams} initialRound={initialRound} />
+      <div className="mb-4">
+        <BracketFocus teams={forecast.odds.map(o => ({ id: o.team, name: teams.get(o.team)!.name }))}
+          value={focus.team} logo={mlbTeamIdentity(focus.team)} onChange={setFollow}
+          stages={[["Division", focus.DS], ["LCS", focus.CS], ["World Series", focus.WS], ["Champion", focus.champion]]} />
+      </div>
+      <BracketView bracket={bracket} teams={teams} initialRound={initialRound} follow={focus.team} />
       <section className="mt-10" aria-labelledby="odds-title">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="odds-title" className="type-section">
@@ -484,7 +497,7 @@ export function MlbPlayoffBracket({
                           aria-hidden="true"
                         >
                           <div
-                            className="h-full rounded-full bg-primary"
+                            className="measure-fill h-full rounded-full bg-primary"
                             style={{
                               width: `${(o.champion / forecast.odds[0].champion) * 100}%`,
                             }}

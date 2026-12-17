@@ -16,6 +16,19 @@ import type { FootballLeague } from "@/lib/football-slates";
 import { impliedProbability } from "@/lib/utils";
 import { formatNumber, formatOdds, formatPct, formatSigned } from "@/lib/utils";
 
+export function pickThreshold(pick: WeeklyPick) {
+  // Include pushes so break-even and win probability use the same scale.
+  const breakEven =
+    pick.price != null && pick.push_probability != null
+      ? impliedProbability(pick.price) * (1 - pick.push_probability)
+      : null;
+  const probabilityEdge =
+    pick.win_probability != null && breakEven != null
+      ? (pick.win_probability - breakEven) * 100
+      : null;
+  return { breakEven, probabilityEdge };
+}
+
 export function FootballPickDetails({
   pick,
   league,
@@ -32,10 +45,10 @@ export function FootballPickDetails({
     <Dialog>
       <DialogTrigger
         aria-label={`View details for ${pickLabel(pick)} in ${pick.away_team} at ${pick.home_team}`}
-        className="group flex min-w-0 cursor-pointer flex-col gap-0.5 bg-background px-3 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="@container group flex min-w-0 cursor-pointer flex-col gap-2 bg-card px-4 py-4 sm:px-6 sm:py-5 text-left transition-colors hover:bg-muted/60 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {children}
-        <span className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground group-hover:text-foreground">
+        <span className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground group-hover:text-foreground print:hidden">
           Why this prediction <ArrowUpRight className="size-3" aria-hidden="true" />
         </span>
       </DialogTrigger>
@@ -67,15 +80,7 @@ function PickDetailsContent({
       : margin === 0
         ? "Even matchup"
         : `${margin > 0 ? pick.home_team : pick.away_team} by ${formatNumber(Math.abs(margin))}`;
-  // Include pushes so break-even and win probability use the same scale.
-  const breakEven =
-    pick.price != null && pick.push_probability != null
-      ? impliedProbability(pick.price) * (1 - pick.push_probability)
-      : null;
-  const probabilityEdge =
-    pick.win_probability != null && breakEven != null
-      ? (pick.win_probability - breakEven) * 100
-      : null;
+  const { breakEven, probabilityEdge } = pickThreshold(pick);
   const edgeColor =
     probabilityEdge != null && probabilityEdge > 0
       ? "text-positive"

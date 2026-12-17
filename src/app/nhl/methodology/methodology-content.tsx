@@ -1,21 +1,5 @@
+import { MethodologySection } from "@/components/methodology-section";
 import Link from "next/link";
-
-function Section({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section id={id} className="scroll-mt-6 space-y-3 pb-10">
-      <h2 className="type-section">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 const p = "text-sm leading-relaxed text-muted-foreground";
 const link = "underline underline-offset-2 hover:text-foreground";
@@ -23,8 +7,8 @@ const list = "list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foregr
 
 export function MethodologyContent() {
   return (
-    <div className="min-w-0">
-      <Section id="overview" title="Overview">
+    <div className="min-w-0 space-y-5">
+      <MethodologySection id="overview" title="Overview">
         <p className={p}>
           The NHL model is a Poisson goal model that started as a spreadsheet
           I ran by hand for a few seasons. Each team&apos;s recent goals and
@@ -41,9 +25,9 @@ export function MethodologyContent() {
           the market&apos;s and the total is blended halfway with the
           market&apos;s. None of it is wagering advice.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="data" title="Data">
+      <MethodologySection id="data" title="Data">
         <ul className={list}>
           <li>
             <a className={link} href="https://moneypuck.com/data.htm">MoneyPuck</a>&apos;s
@@ -83,9 +67,9 @@ export function MethodologyContent() {
             time-on-ice report for that game fills it.
           </li>
         </ul>
-      </Section>
+      </MethodologySection>
 
-      <Section id="windows" title="Windows">
+      <MethodologySection id="windows" title="Windows">
         <p className={p}>
           Each team has one window: its last 50 games, home and road together,
           with goals for and against (overtime included, shootout goals
@@ -95,9 +79,9 @@ export function MethodologyContent() {
           team with under ten games in its window is projected but not
           priced.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="matchup" title="Ratings and Matchup">
+      <MethodologySection id="matchup" title="Ratings and Matchup">
         <p className={p}>
           Attack strength averages two ratios to the league per-game average,
           goals for and expected goals for, each first padded with ten games
@@ -131,9 +115,9 @@ export function MethodologyContent() {
           Separate home and road windows, weighting recent games more heavily,
           and a rolling league scoring rate did not improve it.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="market" title="Market Blend">
+      <MethodologySection id="market" title="Market Blend">
         <p className={p}>
           On its own the model does not beat the sportsbook market on winners.
           Against opening lines for the backtest seasons, the model added no
@@ -171,9 +155,9 @@ export function MethodologyContent() {
           forecast is published the morning its game is played. The halfway
           total weight is my choice and was not fitted.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="picks" title="Pricing and Predictions">
+      <MethodologySection id="picks" title="Pricing and Predictions">
         <p className={p}>
           The fair price is one over the published win probability, shown in
           American odds with the spreadsheet&apos;s minimum acceptable price
@@ -246,9 +230,9 @@ export function MethodologyContent() {
             nhl-picks-v3.2 (current): the rules described above.
           </li>
         </ul>
-      </Section>
+      </MethodologySection>
 
-      <Section id="backtest" title="Backtest">
+      <MethodologySection id="backtest" title="Backtest">
         <p className={p}>
           A walk-forward replay of the 2022-23 through 2025-26 regular seasons
           prices each game from windows that end the day before it, with
@@ -273,9 +257,9 @@ export function MethodologyContent() {
           spreadsheet model&apos;s totals showed no edge at any threshold, and
           the current model&apos;s totals have not shown one either.
         </p>
-      </Section>
+      </MethodologySection>
 
-      <Section id="players" title="Player Grades">
+      <MethodologySection id="players" title="Player Grades">
         <p className={p}>
           The{" "}
           <Link className={link} href="/nhl/players">players page</Link> grades
@@ -361,9 +345,9 @@ export function MethodologyContent() {
             sees is not counted.
           </li>
         </ul>
-      </Section>
+      </MethodologySection>
 
-      <Section id="limits" title="Limits">
+      <MethodologySection id="limits" title="Limits">
         <ul className={list}>
           <li>Overtime and the shootout are treated as a coin flip on tied regulation scores.</li>
           <li>Home and away goals are independent, with no Dixon-Coles style correction for low scores.</li>
@@ -375,9 +359,9 @@ export function MethodologyContent() {
           <li>The total blend weight and the prediction thresholds are my choices and were not fitted.</li>
           <li>Games beyond the current day have no market price yet, so their forecast changes when the market is applied on game day.</li>
         </ul>
-      </Section>
+      </MethodologySection>
 
-      <Section id="stack" title="Tech Stack">
+      <MethodologySection id="stack" title="Tech Stack">
         <p className={p}>
           Python with pandas, numpy and scipy in the{" "}
           <a className={link} href="https://github.com/renenunezg/momentumnhl">momentumnhl</a>{" "}
@@ -387,7 +371,7 @@ export function MethodologyContent() {
           where triggers archive each pregame forecast and enforce the ledger
           rules. This site reads only that schema.
         </p>
-      </Section>
+      </MethodologySection>
     </div>
   );
 }

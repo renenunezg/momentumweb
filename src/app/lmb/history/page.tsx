@@ -1,3 +1,4 @@
+import { RouteTabs } from "@/components/route-tabs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -24,35 +25,10 @@ export const metadata: Metadata = {
 
 type View = "forecasts" | "picks";
 
-const VIEWS: { key: View; label: string }[] = [
-  { key: "forecasts", label: "Forecasts" },
-  { key: "picks", label: "Picks" },
-];
+const hrefs = { forecasts: "/lmb/history", picks: "/lmb/history?view=picks" };
 
 const num = "text-right tabular-nums";
 const FINAL = new Set(["Final", "Completed Early", "Game Over"]);
-
-function ViewLinks({ active }: { active: View }) {
-  return (
-    <nav aria-label="History view" className="type-eyebrow flex flex-wrap items-center">
-      {VIEWS.map((view) => (
-        <Link
-          key={view.key}
-          href={view.key === "forecasts" ? "/lmb/history" : "/lmb/history?view=picks"}
-          aria-current={view.key === active ? "page" : undefined}
-          className={cn(
-            "border-b-2 px-3 py-2 transition-colors",
-            view.key === active
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {view.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
 
 function ForecastTable({ games }: { games: LmbForecastGame[] }) {
   return (
@@ -196,7 +172,14 @@ export default async function HistoryPage({
           Performance
         </Link>
       </PageHeader>
-      <ViewLinks active={view} />
+      <RouteTabs
+        label="History view"
+        current={hrefs[view]}
+        sections={[
+          { href: hrefs.forecasts, label: "Forecasts" },
+          { href: hrefs.picks, label: "Picks" },
+        ]}
+      />
       {history.count === 0 ? (
         <Notice>
           {view === "picks" ? "No picks have been recorded yet." : "No forecasts have been recorded yet."} The LMB season

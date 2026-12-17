@@ -14,7 +14,7 @@ function Table({
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className="data-board relative w-full"
     >
       <table
         data-slot="table"
@@ -33,7 +33,6 @@ function Table({
 
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
-    // Booktabs: a rule above the header and one below it, none between rows.
     <thead
       data-slot="table-header"
       className={cn("border-y border-rule-strong", className)}

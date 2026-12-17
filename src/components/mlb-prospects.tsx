@@ -43,7 +43,8 @@ import { Notice } from "@/components/notice";
 import { PlayerCell } from "@/components/player-cell";
 import { ComparisonGrades, ComparisonMetrics, type ComparisonMetric } from "@/components/player-comparison";
 import { PlayerComparisonPicker, type ComparisonPlayer } from "@/components/player-comparison-picker";
-import { PlayerRowDisclosure, PlayerRowHeader } from "@/components/player-row-disclosure";
+import { MeasureBar } from "./measure-bar";
+import { GradeBrowser, PlayerReport } from "./grade-browser";
 import { SeasonStatsPanel } from "@/components/season-stats-panel";
 import { seasonStats } from "@/lib/season-stats";
 import { TeamLogo } from "@/components/team-logo";
@@ -55,7 +56,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 const CONTROL_YEARS = 6;
 const RISK_LABEL: Record<string, string> = { safe: "Safe", medium: "Medium", high: "High", extreme: "Extreme" };
-const SELECT = "h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm md:h-8 md:rounded-none md:bg-transparent md:font-mono md:text-xs";
+const SELECT = "w-full text-sm sm:w-auto";
 const PNG_LINK = "h-10 border border-input bg-background px-3 text-foreground md:h-8";
 
 function percent(value: number | null): string {
@@ -108,8 +109,8 @@ function ProspectCard({ row }: { row: ProspectRow }) {
   const form = formHeadline(row.form, row.position_group);
   const perYear = row.expected_control_war == null ? null : row.expected_control_war / CONTROL_YEARS;
   return (
-    <div className="min-w-0 space-y-4 py-3">
-      <div className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] text-muted-foreground">
+    <PlayerReport
+      facts={<>
         <span>{row.bats ?? "?"}/{row.throws ?? "?"}</span>
         {row.age != null && <span>Age {formatNumber(row.age, 1)}</span>}
         {(row.team || level) && <span>{[row.team, level].filter(Boolean).join(", ")}</span>}
@@ -124,7 +125,8 @@ function ProspectCard({ row }: { row: ProspectRow }) {
             <InfoTip text={SAMPLE_TIP} label="What is the sample?" />
           </span>
         )}
-      </div>
+      </>}
+    >
       {!graded ? (
         <p className="text-sm text-muted-foreground">
           <span className="font-medium text-foreground">Not yet graded.</span> {ungradedReason(row.grade_reason, row.position_group)}
@@ -182,9 +184,7 @@ function ProspectCard({ row }: { row: ProspectRow }) {
                           label={`What is ${trait.label}?`}
                         />
                       </span>
-                      <span className="h-1.5 overflow-hidden rounded-[1px] bg-grid">
-                        <span className="block h-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }} />
-                      </span>
+                      <MeasureBar percent={pct} />
                       <span className="text-right font-mono tabular-nums">{grade ?? EMPTY}</span>
                     </div>
                   );
@@ -210,7 +210,7 @@ function ProspectCard({ row }: { row: ProspectRow }) {
         </>
       )}
       {stats && <SeasonStatsPanel stats={stats} />}
-    </div>
+    </PlayerReport>
   );
 }
 
@@ -270,7 +270,7 @@ function ProspectHeadToHead({ rows }: { rows: [ProspectRow, ProspectRow] }) {
   const traits = prospectTraits(rows[0].position_group);
   const bothTraits = rows.every((row) => row.trait_grades.length > 0);
   return (
-    <section aria-label="Prospect comparison" className="space-y-4 rounded-lg border border-rule-strong p-4">
+    <section aria-label="Prospect comparison" className="forward-panel space-y-4 p-4">
       <div className="grid grid-cols-2 gap-4">
         {rows.map((row) => (
           <div key={row.player_id} className="min-w-0">
@@ -357,36 +357,21 @@ function ProspectComparison({ suggestions }: { suggestions: ProspectRow[] }) {
 
 type LoadState = "loading" | "failed";
 
-// One list of prospect rows: disclosure rows on phones, a table on wider
-// screens, and the card under whichever row is open.
 function ProspectList({ rows, sort, empty }: { rows: ProspectRow[]; sort: ProspectSort; empty: string }) {
   const [expanded, setExpanded] = useState<number | null>(null);
   return (
     <>
-      <div className="md:hidden">
-        <PlayerRowHeader />
-        {rows.map((row, i) => {
-          const open = expanded === row.player_id;
-          const name = row.player_name ?? String(row.player_id);
-          return (
-            <article key={row.player_id} aria-label={name} className="min-w-0 border-b border-border">
-              <PlayerRowDisclosure
-                name={name}
-                rank={i + 1}
-                identity={identity(row)}
-                grade={row.peak_grade == null ? EMPTY : formatNumber(row.peak_grade, 0)}
-                open={open}
-                panelId={`mlb-mobile-prospect-${row.player_id}`}
-                onToggle={() => setExpanded(open ? null : row.player_id)}
-              />
-              <div id={`mlb-mobile-prospect-${row.player_id}`} hidden={!open} className="border-t border-border px-3">
-                {open && <ProspectCard row={row} />}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-      <div className="hidden md:block">
+      {rows.length === 0 && <p className="text-sm text-muted-foreground md:hidden">{empty}</p>}
+      <GradeBrowser
+        rows={rows}
+        id={row => row.player_id}
+        identity={identity}
+        name={row => row.player_name ?? String(row.player_id)}
+        grade={row => row.peak_grade == null ? EMPTY : formatNumber(row.peak_grade, 0)}
+        metricLabel="Peak"
+        metricTitle="Peak grade"
+        detail={row => <ProspectCard row={row} />}
+      >
         <Table>
           <TableHeader>
             <TableRow className="type-eyebrow [&>th]:text-muted-foreground">
@@ -427,7 +412,12 @@ function ProspectList({ rows, sort, empty }: { rows: ProspectRow[]; sort: Prospe
                       className={cn("cursor-pointer", open && "bg-muted/40")}
                     >
                       <TableCell className="font-mono text-xs text-muted-foreground">{i + 1}</TableCell>
-                      <TableCell className="min-w-56 max-w-72">{identity(row)}</TableCell>
+                      <TableCell className="min-w-56 max-w-72">
+                        <button type="button" aria-expanded={open} className="block w-full cursor-pointer text-left"
+                          aria-label={`${open ? "Hide" : "Show"} full player card for ${row.player_name ?? row.player_id}`}>
+                          {identity(row)}
+                        </button>
+                      </TableCell>
                       <TableCell className="font-mono tabular-nums">{row.age == null ? EMPTY : formatNumber(row.age, 1)}</TableCell>
                       <TableCell className="whitespace-nowrap font-mono tabular-nums">
                         {graded ? (
@@ -460,7 +450,7 @@ function ProspectList({ rows, sort, empty }: { rows: ProspectRow[]; sort: Prospe
             )}
           </TableBody>
         </Table>
-      </div>
+      </GradeBrowser>
     </>
   );
 }
@@ -634,7 +624,7 @@ export default function MlbProspects({
         <ProspectComparison suggestions={rows} />
         <ViewTabs label="Prospect role" options={PROSPECT_ROLES} value={role} onValueChange={(next) => update({ role: next, position: null })}>
           <ViewTabPanel value={role} className="space-y-section">
-            <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+            <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap max-sm:[&>.poster-actions]:col-span-2">
               <select aria-label="Organization" value={filters.org ?? ""} onChange={(e) => update({ org: e.target.value || null })} className={SELECT}>
                 <option value="">All organizations</option>
                 {PROSPECT_ORGS.map((org) => (

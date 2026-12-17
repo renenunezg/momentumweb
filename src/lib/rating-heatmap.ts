@@ -38,10 +38,10 @@ export function ratingHeatmap(values: RatingValue[], options: Parameters<typeof 
   return (value: RatingValue): CSSProperties | undefined => {
     const strength = scale(value);
     if (strength == null) return undefined;
-    const color = strength >= 0 ? "--better" : "--worse";
+    const color = strength >= 0 ? "--primary" : "--negative";
     return {
-      backgroundColor: `color-mix(in oklab, var(${color}) ${(heatIntensity(strength) * 100).toFixed(1)}%, var(--cell-neutral))`,
-      color: "var(--on-fill)",
+      backgroundColor: `color-mix(in oklab, var(${color}) ${(heatIntensity(strength) * 30).toFixed(1)}%, var(--card))`,
+      color: "var(--foreground)",
     };
   };
 }

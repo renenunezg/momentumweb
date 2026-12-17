@@ -63,8 +63,8 @@ export function HeaderTip({ full, short, tip }: { full: string; short?: string |
     <InfoTip text={tip} label={`What is ${full}?`}>
       {short ? (
         <>
-          <span className="sm:hidden">{short}</span>
-          <span className="max-sm:hidden">{full}</span>
+          <span className="header-short sm:hidden">{short}</span>
+          <span className="header-full max-sm:hidden">{full}</span>
         </>
       ) : full}
     </InfoTip>

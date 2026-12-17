@@ -1,13 +1,7 @@
 import { MLB_PLAYER_EVALUATION } from "@/lib/mlb-player-evaluation";
-import type { ReactNode } from "react";
+import { MethodologySection, FormulaBlock } from "@/components/methodology-section";
 import Link from "next/link";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -32,38 +26,6 @@ export interface DistributionGameData {
   totalP10: number;
   totalP90: number;
   startTimeUtc: string | null;
-}
-
-function SectionCard({
-  id,
-  title,
-  subtitle,
-  children,
-}: {
-  id: string;
-  title: string;
-  subtitle: string;
-  children: ReactNode;
-}) {
-  return (
-    <section id={id} className="scroll-mt-6">
-      <Card>
-        <CardHeader className="border-b">
-          <CardTitle className="text-lg">{title}</CardTitle>
-          <CardDescription>{subtitle}</CardDescription>
-        </CardHeader>
-        <CardContent className="pt-4">{children}</CardContent>
-      </Card>
-    </section>
-  );
-}
-
-function FormulaBlock({ children }: { children: ReactNode }) {
-  return (
-    <div className="my-3 rounded-sm border border-border bg-muted px-4 py-3 font-mono text-sm leading-relaxed">
-      {children}
-    </div>
-  );
 }
 
 const flowNodes = [
@@ -147,7 +109,7 @@ export function MethodologyContent({
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <SectionCard
+      <MethodologySection
         id="overview"
         title="Project Overview"
         subtitle="Hierarchical Bayesian skill model + per-PA Monte Carlo simulator for probabilistic run prediction"
@@ -189,9 +151,9 @@ export function MethodologyContent({
             ))}
           </div>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
-      <SectionCard
+      <MethodologySection
         id="example"
         title="Example Output: Today's Featured Game"
         subtitle="Per-team simulated run distributions, win probability band, and total runs percentiles"
@@ -216,9 +178,9 @@ export function MethodologyContent({
             daily pipeline runs.
           </p>
         )}
-      </SectionCard>
+      </MethodologySection>
 
-      <SectionCard
+      <MethodologySection
         id="changelog"
         title="Model Changelog"
         subtitle="Significant changes to model behavior, most recent first"
@@ -339,9 +301,9 @@ export function MethodologyContent({
             </div>
           </details>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
-      <SectionCard
+      <MethodologySection
         id="flow"
         title="Architecture & Daily Pipeline"
         subtitle="From pitch-level data to market probabilities: morning refit and scoring, intraday lineup re-scoring"
@@ -437,9 +399,9 @@ export function MethodologyContent({
             Next.js site reads.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
-      <SectionCard
+      <MethodologySection
         id="skill"
         title="Bayesian Skill Layer"
         subtitle="Hierarchical multinomial-logit per actor, fit with NUTS in numpyro/JAX"
@@ -527,9 +489,9 @@ export function MethodologyContent({
             chains are worth. The gate is R-hat ≤ 1.01 and minimum ESS &gt; 400.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
-      <SectionCard
+      <MethodologySection
         id="simulator"
         title="Per-PA Monte Carlo Simulator"
         subtitle="30 posterior draws × ~333 sims per draw, so parameter uncertainty reaches each game"
@@ -612,9 +574,9 @@ export function MethodologyContent({
             they should, and that is one reason totals are switched off.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
-      <SectionCard
+      <MethodologySection
         id="markets"
         title="From Simulated Runs to Market Probabilities"
         subtitle="Weighted frequencies over the simulated games, reconciled with the market, and one flat-stake pick per game"
@@ -699,9 +661,9 @@ export function MethodologyContent({
             two feeds are counted separately.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
-      <SectionCard
+      <MethodologySection
         id="players"
         title="Player Grades"
         subtitle="A projected grade, a trade value in dollars, and last season's impact for every 40-man player"
@@ -773,9 +735,9 @@ export function MethodologyContent({
             ))}
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
-      <SectionCard
+      <MethodologySection
         id="backtest"
         title="Head-to-Head Backtest vs Frozen v1"
         subtitle="542 games, March 26 to May 9, 2026, scored in sample for v2 against v1's live picks."
@@ -834,9 +796,9 @@ export function MethodologyContent({
             .
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
-      <SectionCard
+      <MethodologySection
         id="legacy-v1"
         title="Legacy: v1 XGBoost Model (pre-2026-05-12)"
         subtitle="Predictions on the History and Performance tabs before the dashed v2 cutover line come from this model"
@@ -859,7 +821,7 @@ export function MethodologyContent({
             marks the cutover.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
     </div>
   );
 }

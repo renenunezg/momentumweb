@@ -113,6 +113,7 @@ export const WEEKLY_PICK_COLUMNS =
 // team_id) and NFL rows (keyed by team_abbr) both satisfy it, and small
 // enough to serialize for every game of a 120 game week.
 export type TeamBadge = {
+  team_abbr?: string | null;
   logo_light: string | null;
   logo_dark: string | null;
   color: string | null;
@@ -217,6 +218,7 @@ export function selectedPickMetric(
 export function teamBadge(team: TeamBadge | undefined): TeamBadge | null {
   return team
     ? {
+        team_abbr: team.team_abbr,
         logo_light: team.logo_light,
         logo_dark: team.logo_dark,
         color: team.color,

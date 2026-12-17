@@ -20,7 +20,7 @@ export function HeatValue({
       className={cn(
         "inline-flex min-w-[3.25rem] items-center justify-center rounded-md px-2 py-1 tabular-nums",
         !style && "text-muted-foreground",
-        compact && "max-sm:w-full max-sm:min-w-0 max-sm:rounded-sm max-sm:px-0.5 max-sm:py-1",
+        compact && "rating-value max-sm:w-full max-sm:min-w-0 max-sm:rounded-sm max-sm:px-0.5 max-sm:py-1",
         className,
       )}
       style={style}

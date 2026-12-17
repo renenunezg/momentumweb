@@ -43,7 +43,7 @@ export async function NhlForecastHistory() {
   );
   return (
     <LocalKickoffs>
-      <Table>
+      <Table className="results-table">
         <TableCaption className="sr-only">Graded NHL forecasts</TableCaption>
         <TableHeader>
           <TableRow>

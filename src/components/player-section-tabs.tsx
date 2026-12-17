@@ -1,9 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { NavigationLink as Link } from "@/components/navigation-link";
-import { cn } from "@/lib/utils";
-import { TAB_ITEM, TAB_LIST, TAB_OFF, TAB_ON } from "@/lib/tab-styles";
+import { RouteTabs } from "./route-tabs";
 
 // The player pages under one Players nav entry. Links rather than a tablist:
 // each is its own route with its own data and metadata.
@@ -54,24 +52,5 @@ export function PlayerSectionTabs({
   const current = sections
     .filter((section) => pathname === section.href || pathname.startsWith(`${section.href}/`))
     .reduce<string | null>((best, section) => (best == null || section.href.length > best.length ? section.href : best), null);
-  return (
-    <nav
-      aria-label={label}
-      className={cn(TAB_LIST, className)}
-    >
-      {sections.map((section) => {
-        const active = section.href === current;
-        return (
-          <Link
-            key={section.href}
-            href={section.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(TAB_ITEM, active ? TAB_ON : TAB_OFF)}
-          >
-            {section.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
+  return <RouteTabs label={label} sections={sections} current={current} className={className} />;
 }

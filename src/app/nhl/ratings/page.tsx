@@ -71,7 +71,7 @@ export default async function RatingsPage() {
             </HowGraded>
           </div>
         </div>
-        <DownloadCardLink href="/nhl/ratings/card/all" filename={`nhl-model-ratings-${asOf}.png`} />
+        <DownloadCardLink href="/nhl/ratings/card/all" landscapeHref="/nhl/ratings/card/wide-all" filename={`nhl-model-ratings-${asOf}.png`} />
       </PageHeader>
       <NhlRatingsViews
         table={<NhlRatingsTable ratings={ratings} teams={teams} previous={previous} />}

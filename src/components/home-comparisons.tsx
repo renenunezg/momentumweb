@@ -20,11 +20,11 @@ const SIGN_ONLY: Record<Verdict, string> = {
 // measures, so every row names its own and the bar's extent is set per row.
 export function HomeComparisons({ rows }: { rows: ComparisonRow[] }) {
   return (
-    <Table className="type-label">
+    <Table className="type-label max-sm:table-fixed">
       <TableCaption className="sr-only">Each model compared with its benchmark</TableCaption>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="pl-0">Model</TableHead>
+          <TableHead className="pl-0 max-sm:w-[55%]">Model</TableHead>
           <TableHead className="hidden md:table-cell">Compared with</TableHead>
           <TableHead className="hidden text-right md:table-cell">Model</TableHead>
           <TableHead className="hidden text-right md:table-cell">Benchmark</TableHead>
@@ -47,10 +47,11 @@ export function HomeComparisons({ rows }: { rows: ComparisonRow[] }) {
             <TableCell className="hidden whitespace-normal text-muted-foreground md:table-cell">{row.benchmark}</TableCell>
             <TableCell className="hidden text-right md:table-cell">{row.ours}</TableCell>
             <TableCell className="hidden text-right text-muted-foreground md:table-cell">{row.theirs}</TableCell>
-            <TableCell className="py-2.5">
+            <TableCell className="py-2.5 whitespace-normal max-sm:pr-0">
               <SignedBar
                 value={row.edge}
                 extent={row.extent}
+                compact="fill"
                 digits={row.digits}
                 tone={row.verdict === "noise" ? "neutral" : "semantic"}
               />

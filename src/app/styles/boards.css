@@ -1,0 +1,121 @@
+:root {
+  --panel-radius: 20px 10px;
+  --panel-header: color-mix(in srgb, var(--muted) 65%, var(--card));
+  --panel-active: color-mix(in srgb, var(--primary) 9%, var(--card));
+  --panel-rule: color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+.forward-panel,
+.record-metrics,
+.data-board {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+}
+
+.data-board {
+  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A table inside an existing card shares the card's outside edge. */
+:where(.forward-panel, [data-slot=card], .data-board) [data-slot=table-container].data-board {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.board-heading,
+.data-board > table > thead {
+  background: var(--panel-header);
+  border-top: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.data-board > table > tbody { border-bottom: 0; }
+.data-board > table > tbody > tr + tr,
+.board-list > * + * { border-top: 1px solid var(--panel-rule); }
+.data-board > table > tbody > tr[aria-expanded=true],
+.board-list [aria-expanded=true] { background: var(--panel-active); }
+.data-board > table > tbody > tr:hover { background-color: var(--muted); }
+.data-board > table > thead > tr:hover { background-color: transparent; }
+:where(.data-board > table > :is(thead,tbody) > tr) > :is(td,th):first-child {
+  padding-inline-start: max(var(--table-cell-x, 0px), .65rem);
+}
+:where(.data-board > table > :is(thead,tbody) > tr) > :is(td,th):last-child {
+  padding-inline-end: max(var(--table-cell-x, 0px), .65rem);
+}
+
+[data-slot=page-header] > a {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.25rem;
+  padding-inline: .875rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 600;
+}
+[data-slot=page-header] > a:hover { color: var(--primary); }
+
+.board-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem;
+}
+:where([data-slot=page], [role=dialog]) :is(select, input[type=search]) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: var(--card);
+  padding-inline: .8rem;
+  color: var(--foreground);
+}
+/* Native iOS menus keep their picker but otherwise ignore rounded edges. */
+:where([data-slot=page], [role=dialog]) select:not([multiple], [size]) {
+  appearance: none;
+  cursor: pointer;
+  padding-inline-end: 1.9rem;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  background-position: right 16px center, right 11px center;
+}
+@media (forced-colors: active) {
+  :where([data-slot=page], [role=dialog]) select:not([multiple], [size]) {
+    appearance: auto;
+    background-image: none;
+  }
+}
+:where([data-slot=page], [role=dialog]) :is(select, input[type=search]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.board-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+}
+.board-metrics > div { min-width: 0; padding: .85rem 1rem; }
+.board-metrics > div + div { border-left: 1px solid var(--border); }
+.board-metrics dd { overflow-wrap: anywhere; }
+@media (max-width: 47.99rem) {
+  .board-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board-metrics > div { padding: .65rem .75rem; }
+  .board-metrics > div:nth-child(odd) { border-left: 0; }
+  .board-metrics > div:nth-child(n+3) { border-top: 1px solid var(--border); }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .board-list > * > a { transition: background-color 170ms ease; }
+  .board-list > * > a:hover svg { translate: 2px 0; }
+  .board-list > * > a svg { transition: translate 170ms ease; }
+}

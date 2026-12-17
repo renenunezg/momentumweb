@@ -7,7 +7,8 @@ import { Headline } from "@/components/card-headline";
 import { DownloadCardLink } from "@/components/download-card-link";
 import { formHeadline } from "@/lib/player-values";
 import { PlayerCell } from "@/components/player-cell";
-import { PlayerRowDisclosure, PlayerRowHeader } from "@/components/player-row-disclosure";
+import { MeasureBar } from "./measure-bar";
+import { GradeBrowser, PlayerReport } from "./grade-browser";
 import { SeasonStatsPanel } from "@/components/season-stats-panel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ViewTabPanel, ViewTabs } from "@/components/view-tabs";
@@ -100,8 +101,8 @@ function LmbProspectCard({ row, details }: { row: LmbProspectRow; details: LmbPr
       : `${formatSigned(details.ageRel, 1)} yrs vs level`;
 
   return (
-    <div className="min-w-0 space-y-4 py-3">
-      <div className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] text-muted-foreground">
+    <PlayerReport
+      facts={<>
         {details?.position && <span>{details.position}</span>}
         {details?.throws && <span>Throws {details.throws}</span>}
         <span>
@@ -118,7 +119,8 @@ function LmbProspectCard({ row, details }: { row: LmbProspectRow; details: LmbPr
             <InfoTip text={SAMPLE_TIP} label="What is the sample?" />
           </span>
         )}
-      </div>
+      </>}
+    >
 
       {form && (
         <div className="grid grid-cols-1 py-1">
@@ -149,12 +151,7 @@ function LmbProspectCard({ row, details }: { row: LmbProspectRow; details: LmbPr
                       label={`What is ${metric.label}?`}
                     />
                   </span>
-                  <span className="h-1.5 overflow-hidden rounded-[1px] bg-grid">
-                    <span
-                      className="block h-full bg-primary"
-                      style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%` }}
-                    />
-                  </span>
+                  <MeasureBar percent={pct} />
                   <span className="text-right font-mono tabular-nums">{pct == null ? EMPTY : ordinal(pct)}</span>
                 </div>
               );
@@ -186,7 +183,7 @@ function LmbProspectCard({ row, details }: { row: LmbProspectRow; details: LmbPr
           No {row.snapshot_season} {row.role === "P" ? "pitching" : "batting"} line recorded in this role.
         </p>
       )}
-    </div>
+    </PlayerReport>
   );
 }
 
@@ -225,32 +222,17 @@ function ProspectRanks({ rows, noun }: { rows: LmbProspectRow[]; noun: string })
         )}
       </div>
 
-      <div className="md:hidden">
-        <PlayerRowHeader metricLabel="Age" />
-        {visible.map((row) => {
-          const open = expanded === row.player_id;
-          const details = parseProspectDetails(row.details);
-          const panelId = `lmb-mobile-prospect-${row.player_id}`;
-          return (
-            <article key={row.player_id} aria-label={row.name} className="min-w-0 border-b border-border">
-              <PlayerRowDisclosure
-                name={row.name}
-                rank={row.role_rank}
-                identity={<ProspectIdentity row={row} position={details?.position ?? null} />}
-                grade={formatNumber(row.age, 1)}
-                open={open}
-                panelId={panelId}
-                onToggle={() => setExpanded(open ? null : row.player_id)}
-              />
-              <div id={panelId} hidden={!open} className="border-t border-border px-3">
-                {open && <LmbProspectCard row={row} details={details} />}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      <div className="hidden md:block">
+      <GradeBrowser
+        rows={visible}
+        id={row => row.player_id}
+        rank={row => row.role_rank}
+        name={row => row.name}
+        identity={row => <ProspectIdentity row={row} position={parseProspectDetails(row.details)?.position ?? null} />}
+        grade={row => formatNumber(row.age, 1)}
+        metricLabel="Age"
+        metricTitle="Age"
+        detail={row => <LmbProspectCard row={row} details={parseProspectDetails(row.details)} />}
+      >
         <Table>
           <TableHeader>
             <TableRow className="type-eyebrow [&>th]:text-muted-foreground">
@@ -311,7 +293,7 @@ function ProspectRanks({ rows, noun }: { rows: LmbProspectRow[]; noun: string })
             })}
           </TableBody>
         </Table>
-      </div>
+      </GradeBrowser>
 
       {shown < rows.length && (
         <button

@@ -2,6 +2,7 @@
 
 import { Tabs } from "@base-ui/react/tabs";
 import type { ReactNode } from "react";
+import { useTabMotion } from "./use-tab-motion";
 import { cn } from "@/lib/utils";
 import { TAB_ITEM, TAB_LIST, TAB_OFF } from "@/lib/tab-styles";
 
@@ -25,6 +26,7 @@ export function ViewTabs<K extends string>({
   className?: string;
   children: ReactNode;
 }) {
+  const tabs = useTabMotion<HTMLDivElement>(value);
   return (
     <Tabs.Root
       value={value}
@@ -32,9 +34,9 @@ export function ViewTabs<K extends string>({
       className={cn("space-y-section", className)}
     >
       {/* The row carries the baseline too, so it runs on under the action instead of stopping short of it. */}
-      <div className="flex items-center gap-3 shadow-[inset_0_-1px_0_var(--border)]">
+      <div className="view-tab-row flex items-center gap-3 shadow-[inset_0_-1px_0_var(--border)]">
         <Tabs.List
-          aria-label={label}
+          aria-label={label} ref={tabs}
           className={cn(TAB_LIST, "min-w-0 flex-1")}
         >
           {options.map((option) => (

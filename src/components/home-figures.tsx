@@ -1,3 +1,4 @@
+import { ReportTools } from "./report-tools";
 import type { ReactNode } from "react";
 import { cn, formatSigned } from "@/lib/utils";
 import type { CarryPuzzle, PositionGap, SystemComparison } from "@/lib/home-research.server";
@@ -34,12 +35,13 @@ export function Gridlines({ ticks, at, zero }: { ticks: number[]; at: (v: number
 
 export function Axis({ ticks, at, format }: { ticks: number[]; at: (v: number) => number; format: (v: number) => string }) {
   return (
-    <span aria-hidden="true" className="relative block h-5">
+    <span aria-hidden="true" className="@container relative block h-5">
       {ticks.map((t, i) => (
         <span
           key={t}
           className={cn(
             "absolute top-1 type-meta tabular-nums text-muted-foreground",
+            i > 0 && i < ticks.length - 1 && "@max-[10rem]:hidden",
             i === 0 ? "" : i === ticks.length - 1 ? "-translate-x-full" : "-translate-x-1/2",
           )}
           style={{ left: `${at(t)}%` }}
@@ -83,48 +85,56 @@ function Figure({ n, caption, children }: { n: number; caption: ReactNode; child
   );
 }
 
-export function SystemComparisonFigure({ rows, n, caption }: { rows: SystemComparison[]; n: number; caption: ReactNode }) {
+export function SystemComparisonFigure({ rows, n, context, caption }: { rows: SystemComparison[]; n: number; context: string; caption: ReactNode }) {
   const { at, ticks } = scale(rows.flatMap((r) => [r.grade, r.benchmark]), 0.01, 0.02);
   return (
-    <Figure n={n} caption={caption}>
-      <div className={cn(ROW, "mb-2 type-meta text-muted-foreground")} aria-hidden="true">
-        <span />
-        <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-chart-primary" />Grade</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 border-2 border-chart-comparison" />System</span>
-        </span>
-        <span className="text-right">Difference</span>
+    <div className="forward-panel p-3 sm:p-6" data-report>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+        <h3 className="type-subsection">Hitter value</h3>
+        <ReportTools title="MLB hitter grades" data={{
+          kind: "study", context, ticks, rows,
+          note: "Spearman rank correlation with rest-of-season value. These seasons informed model development.",
+        }} />
       </div>
-      {rows.map((r) => (
-        <div key={r.system} className={ROW}>
-          <span className="self-center type-label font-semibold">{r.system}</span>
-          <span className="relative h-12">
-            <Gridlines ticks={ticks} at={at} />
-            <span
-              aria-hidden="true"
-              className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-rule-strong"
-              style={{ left: `${Math.min(at(r.grade), at(r.benchmark))}%`, width: `${Math.abs(at(r.grade) - at(r.benchmark))}%` }}
-            />
-            <Square left={at(r.benchmark)} />
-            <Dot left={at(r.grade)} />
-            <span className="sr-only">
-              Grade {r.grade.toFixed(2)}, {r.system} {r.benchmark.toFixed(2)}.
-            </span>
+      <Figure n={n} caption={caption}>
+        <div className="mb-2 flex justify-between gap-2 type-meta text-muted-foreground" aria-hidden="true">
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-chart-primary" />Grade</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 border-2 border-chart-comparison" />System</span>
           </span>
-          <span className="self-center text-right">
-            <span className="block type-label font-semibold tabular-nums">{formatSigned(r.diff, 2)}</span>
-            <span className="block type-meta tabular-nums text-muted-foreground">
-              {formatSigned(r.ci[0], 2)} to {formatSigned(r.ci[1], 2)}
-            </span>
-          </span>
+          <span className="text-right">Difference</span>
         </div>
-      ))}
-      <div className={ROW}>
-        <span />
-        <Axis ticks={ticks} at={at} format={(v) => v.toFixed(2)} />
-        <span />
-      </div>
-    </Figure>
+        {rows.map((r) => (
+          <div key={r.system} className={ROW}>
+            <span className="self-center type-label font-semibold">{r.system}</span>
+            <span className="relative h-12">
+              <Gridlines ticks={ticks} at={at} />
+              <span
+                aria-hidden="true"
+                className="measure-fill absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-rule-strong"
+                style={{ left: `${Math.min(at(r.grade), at(r.benchmark))}%`, width: `${Math.abs(at(r.grade) - at(r.benchmark))}%` }}
+              />
+              <Square left={at(r.benchmark)} />
+              <Dot left={at(r.grade)} />
+              <span className="sr-only">
+                Grade {r.grade.toFixed(2)}, {r.system} {r.benchmark.toFixed(2)}.
+              </span>
+            </span>
+            <span className="self-center text-right">
+              <span className="block type-label font-semibold tabular-nums">{formatSigned(r.diff, 2)}</span>
+              <span className="block type-meta tabular-nums text-muted-foreground">
+                {formatSigned(r.ci[0], 2)} to {formatSigned(r.ci[1], 2)}
+              </span>
+            </span>
+          </div>
+        ))}
+        <div className={ROW}>
+          <span />
+          <Axis ticks={ticks} at={at} format={(v) => v.toFixed(2)} />
+          <span />
+        </div>
+      </Figure>
+    </div>
   );
 }
 

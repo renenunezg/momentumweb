@@ -6,7 +6,6 @@ import { formatGrade, type GradedPlayer, type GradedPlayerTrait, type PlayerInde
 import {
   CFB_EFFICIENCY_TIP,
   CFB_SCOUTS_TIP,
-  NFL_POSITION_RANK_TIP,
   NFL_SURPLUS_TIP,
   NFL_VALUE_TIP,
   RATING_LABELS,
@@ -111,13 +110,17 @@ export function nilLine(player: GradedPlayer): string {
 
 export type PositionRank = { rank: number; of: number };
 
+type RankRow = Pick<PlayerIndexRow, "athleteId" | "positionGroup" | "grade">;
+
 // Each graded player's place by grade at his position across the whole index,
 // so a filter or search does not move it; tied grades share a place.
-export function rankByPosition(index: PlayerIndexRow[]): Map<string, PositionRank> {
-  const groups = new Map<string, PlayerIndexRow[]>();
+export function rankByPosition(index: RankRow[]): Map<string, PositionRank> {
+  const groups = new Map<string, RankRow[]>();
   for (const row of index) {
     if (row.grade == null) continue;
-    groups.set(row.positionGroup, [...(groups.get(row.positionGroup) ?? []), row]);
+    const group = groups.get(row.positionGroup);
+    if (group) group.push(row);
+    else groups.set(row.positionGroup, [row]);
   }
   const ranks = new Map<string, PositionRank>();
   for (const rows of groups.values()) {
@@ -185,6 +188,17 @@ export interface CardHeadline {
   tone?: string;
 }
 
+export function rankHeadline(position: string, place: PositionRank): CardHeadline {
+  return {
+    key: "rank",
+    label: "Position rank",
+    tip: `Ranked by grade among all ${place.of} graded players at this position before filters. Tied grades share a rank.`,
+    tipLabel: "What is the position rank?",
+    value: `${position} #${place.rank}`,
+    sub: `of ${place.of} graded`,
+  };
+}
+
 // The headline numbers of a player's card, in card order. `failed` words the
 // WAR line of a player whose full rows could not be loaded.
 export function cardHeadlines({
@@ -199,22 +213,24 @@ export function cardHeadlines({
   player: GradedPlayer | undefined;
   positionRank: PositionRank | undefined;
   failed?: boolean;
-}): CardHeadline[] {
+}) {
   const copy = SPORT_COPY[sport];
   const rating = RATING_LABELS[row.positionGroup];
   const cfb = sport === "cfb";
-  const out: CardHeadline[] = [
-    {
-      key: "grade",
-      label: "Grade",
-      tip: copy.gradeTip,
-      tipLabel: "What is the grade?",
-      value: formatGrade(player?.grade ?? row.grade),
-      sub: gradeSub(player, row.percentile),
-    },
-  ];
+  const grade: CardHeadline = {
+    key: "grade",
+    label: "Grade",
+    tip: copy.gradeTip,
+    tipLabel: "What is the grade?",
+    value: formatGrade(player?.grade ?? row.grade),
+    sub: row.percentile == null ? "" : `Position pct ${row.percentile}`,
+  };
+  const primary: CardHeadline[] = [];
+  const secondary: CardHeadline[] = [];
   if (rating != null && player?.rating != null) {
-    out.push({
+    // Hockey uses impact in the spot football reserves for WAR.
+    const ratings = sport === "nhl" ? primary : secondary;
+    ratings.push({
       key: "rating",
       label: rating.label,
       tip: rating.tip,
@@ -225,7 +241,7 @@ export function cardHeadlines({
     });
   }
   if (copy.warTip != null) {
-    out.push({
+    primary.push({
       key: "war",
       label: "WAR",
       tip: copy.warTip,
@@ -243,18 +259,8 @@ export function cardHeadlines({
       tone: player?.war != null && player.war > 0 ? "text-positive" : undefined,
     });
   }
-  if (sport === "nfl" && positionRank != null) {
-    out.push({
-      key: "rank",
-      label: "Position rank",
-      tip: NFL_POSITION_RANK_TIP,
-      tipLabel: "What is the position rank?",
-      value: `${row.positionGroup} #${positionRank.rank}`,
-      sub: `of ${positionRank.of} graded`,
-    });
-  }
   if (cfb && player?.scoutRank != null) {
-    out.push({
+    secondary.push({
       key: "scouts",
       label: "Scouts",
       tip: CFB_SCOUTS_TIP,
@@ -264,7 +270,7 @@ export function cardHeadlines({
     });
   }
   if (cfb && player?.efficiency != null) {
-    out.push({
+    secondary.push({
       key: "efficiency",
       label: "Efficiency",
       tip: CFB_EFFICIENCY_TIP,
@@ -278,7 +284,7 @@ export function cardHeadlines({
   }
   if (copy.form != null && player?.form != null) {
     const form = copy.form(row.positionGroup);
-    out.push({
+    primary.push({
       key: "form",
       label: "Form",
       tip: form.tip,
@@ -288,8 +294,9 @@ export function cardHeadlines({
       tone: signTone(player.form),
     });
   }
+  if (positionRank) primary.push(rankHeadline(row.positionGroup, positionRank));
   if (copy.spreadTip != null && player?.spreadValue != null) {
-    out.push({
+    secondary.push({
       key: "psr",
       label: "PSR",
       tip: copy.spreadTip,
@@ -299,7 +306,7 @@ export function cardHeadlines({
     });
   }
   if (sport === "nfl" && player?.playerValue != null) {
-    out.push(
+    secondary.push(
       {
         key: "value",
         label: "Contract value",
@@ -319,7 +326,9 @@ export function cardHeadlines({
       },
     );
   }
-  return out;
+  // Keep every published headline above the stat sheet on screen and in exports.
+  const rows = [primary, secondary].filter(group => group.length > 0);
+  return { grade, rows };
 }
 
 export interface CompareHeadline {
@@ -366,9 +375,6 @@ export function compareHeadlines({
       : []),
     ...(sport === "cfb" && player?.efficiency != null
       ? [{ label: "Efficiency", value: formatSigned(player.efficiency, 2), sub: "EPA per play" }]
-      : []),
-    ...(sport === "cfb" && player?.form != null
-      ? [{ label: "Form", value: formatSigned(player.form, 1), sub: "EPA/g last 3 vs season", tone: signTone(player.form) }]
       : []),
     ...(sport === "cfb" && player?.nilPrice != null
       ? [{ label: "NIL price", value: formatPay(player.nilPrice), sub: paySub(player) }]

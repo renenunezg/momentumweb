@@ -9,7 +9,7 @@ export function Notice({
   ...props
 }: React.ComponentProps<"div">) {
   return (
-    <Card size="sm" className={cn("bg-muted/30", className)} {...props}>
+    <Card size="sm" className={cn("border-s-4 border-s-primary/60 bg-card leading-relaxed", className)} {...props}>
       <CardContent>{children}</CardContent>
     </Card>
   );

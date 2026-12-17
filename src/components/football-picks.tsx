@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PerformanceRate, PerformanceTable, WeekLabel } from "./performance-table";
 import { PageSection } from "@/components/page-layout";
 import { HowGraded } from "@/components/how-graded";
 import Link from "next/link";
@@ -84,7 +85,7 @@ export function PickKpis({
     (metric?.wins ?? 0) + (metric?.losses ?? 0) + (metric?.pushes ?? 0);
   const missing = unavailable ? "Unavailable" : "–";
   return (
-    <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-rule-strong py-5 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="record-metrics grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
       <KpiCard
         label="Record"
         value={
@@ -148,7 +149,7 @@ export function PickTable({
   }
   return (
     <LocalKickoffs>
-      <Table>
+      <Table className="results-table">
         <TableCaption className="sr-only">{caption}</TableCaption>
         <TableHeader>
           <TableRow>
@@ -353,6 +354,16 @@ export function PickTable({
   );
 }
 
+function WeeklyReturn({ value, percent = false }: { value: number | null; percent?: boolean }) {
+  if (value == null) return "–";
+  const shown = formatSigned(percent ? value * 100 : value, percent ? 1 : 2);
+  return (
+    <span className={cn("weekly-value", Number(shown) > 0 && "text-positive", Number(shown) < 0 && "text-negative")}>
+      {shown}{percent ? "%" : "u"}
+    </span>
+  );
+}
+
 export function PickBreakdown({
   title,
   rows,
@@ -361,63 +372,46 @@ export function PickBreakdown({
   rows: FootballPickMetric[];
 }) {
   if (!rows.length) return null;
+  const weekly = rows[0].segment_kind === "week";
+  const ordered = weekly ? [...rows].reverse() : rows;
+  const latest = weekly ? ordered.find(row => (row.staked_units ?? 0) > 0) : undefined;
+
   return (
     <PageSection>
-      <h2 className="type-section">{title}</h2>
-      <Table>
-        <TableCaption className="sr-only">{title}</TableCaption>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Segment</TableHead>
-            <TableHead className="text-right">Predictions</TableHead>
-            <TableHead className="text-right">W-L-P</TableHead>
-            <TableHead className="text-right">Win rate</TableHead>
-            <TableHead className="text-right">Pending</TableHead>
-            <TableHead className="text-right">Profit</TableHead>
-            <TableHead className="text-right">ROI</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow key={row.segment}>
-              <TableCell
-                className={
-                  row.segment_kind === "side" ? "pl-6" : "font-semibold"
-                }
-              >
-                {row.segment_kind === "side"
-                  ? (SIDE_LABELS[row.segment?.split(":")[1] ?? ""] ??
-                    row.segment)
-                  : (QUALIFICATION_LABELS[row.segment ?? ""] ?? MARKET_LABELS[row.segment as keyof typeof MARKET_LABELS] ??
-                    row.segment)}
-                <span className="ml-2 text-xs text-muted-foreground">
-                  {row.thin_sample ? "Small sample" : ""}
-                </span>
-              </TableCell>
-              <TableCell className="text-right font-mono">
-                {row.picks}
-              </TableCell>
-              <TableCell className="text-right font-mono">
-                {row.wins}-{row.losses}-{row.pushes}
-              </TableCell>
-              <TableCell className="text-right font-mono">
-                {formatPct(row.win_rate)}
-              </TableCell>
-              <TableCell className="text-right font-mono">
-                {row.pending}
-              </TableCell>
-              <TableCell className="text-right font-mono">
-                {row.staked_units
-                  ? `${formatSigned(row.profit_units, 2)}u`
-                  : "–"}
-              </TableCell>
-              <TableCell className="text-right font-mono">
-                {formatPct(row.roi)}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="type-subsection study-label">{title}</h2>
+        {weekly && <span className="type-meta text-muted-foreground">
+          {rows.some(row => row.thin_sample) && "† Small sample. "}Profit and ROI use settled predictions only.
+        </span>}
+      </div>
+      <PerformanceTable
+        caption={title}
+        rows={ordered}
+        weekly={weekly}
+        featured={latest}
+        rowKey={row => `${row.segment_kind}-${row.segment}`}
+        columns={[
+          { label: weekly ? "Week" : "Segment", cell: row => weekly ? (
+            <WeekLabel label={row.segment ?? "–"} latest={row === latest} thin={!!row.thin_sample} />
+          ) : (
+            <span className={row.segment_kind === "side" ? "pl-2 font-normal" : undefined}>
+              {row.segment_kind === "side"
+                ? (SIDE_LABELS[row.segment?.split(":")[1] ?? ""] ?? row.segment)
+                : (QUALIFICATION_LABELS[row.segment ?? ""] ?? MARKET_LABELS[row.segment as keyof typeof MARKET_LABELS] ?? row.segment)}
+              {row.thin_sample && <span className="sample-tag">Small sample</span>}
+            </span>
+          ) },
+          { label: "Predictions", short: weekly ? "Picks" : undefined, cell: row => row.picks },
+          { label: "W-L-P", cell: row => `${row.wins}-${row.losses}-${row.pushes}` },
+          { label: "Win rate", cell: row => <PerformanceRate value={row.win_rate} /> },
+          { label: "Pending", short: weekly ? "Pend." : undefined, cell: row => weekly && row.pending
+            ? <span className="font-semibold text-accent-amber">{row.pending}</span> : row.pending },
+          { label: "Profit", cell: row => weekly
+            ? <WeeklyReturn value={row.staked_units ? row.profit_units : null} />
+            : row.staked_units ? `${formatSigned(row.profit_units, 2)}u` : "–" },
+          { label: "ROI", cell: row => weekly ? <WeeklyReturn value={row.staked_units ? row.roi : null} percent /> : formatPct(row.roi) },
+        ]}
+      />
     </PageSection>
   );
 }

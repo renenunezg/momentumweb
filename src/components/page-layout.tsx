@@ -1,6 +1,10 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
+// Momentum web styling starts here. Compose PageHeader and PageSection inside
+// PageShell. Card, Table and Notice share the surfaces in styles/boards.css.
+// RouteTabs, ViewTabs and ToggleGroup cover navigation, panels and filters.
+// GradeBrowser owns player lists. Charts use chart-theme and ReportTools.
 export function PageShell({
   width = "default",
   className,

@@ -1,7 +1,7 @@
-// Outlined lowercase wordmark with the custom m (brand book direction 01).
+// Outlined lowercase wordmark with the Forward monogram.
 // Glyphs are font-unit outlines; the m repeats at each of its three positions.
 const GLYPHS = {
-  G0: "M62 0V511H165V473C197 503 237 519 282 519C350 519 393 493 420 451C455 496 505 519 570 519C691 519 758 450 758 329V0H645V311C645 384 610 417 553 417C495 417 461 381 461 311V0H348V311C348 384 313 417 256 417C203 417 175 383 175 311V0Z",
+  G0: "M0 0V296C0 435 76 519 209 519C276 519 327 494 360 449C392 494 443 519 511 519C644 519 720 435 720 296V0H588V301C588 366 559 401 509 401C459 401 426 366 426 301V88L294 0V301C294 366 261 401 211 401C161 401 132 366 132 301V0Z",
   G1: "M64 143Q47 197 47 257Q47 321 63 371Q86 441 143.0 480.0Q200 519 280 519Q356 519 411.5 480.0Q467 441 490 372Q508 324 508 258Q508 195 491 144Q468 73 412.0 32.5Q356 -8 279 -8Q200 -8 143.5 32.0Q87 72 64 143ZM381 172Q391 205 391 256Q391 310 381 340Q370 378 343.0 398.5Q316 419 277 419Q240 419 213.0 398.5Q186 378 174 340Q164 305 164 256Q164 207 174 172Q185 134 212.5 113.0Q240 92 279 92Q316 92 342.5 113.0Q369 134 381 172Z",
   G2: "M497 257 496 226Q496 214 484 214H171Q166 214 166 209Q169 176 175 164Q199 92 292 91Q360 91 400 147Q404 153 410 153Q414 153 417 150L479 99Q488 92 482 83Q451 39 399.5 15.0Q348 -9 285 -9Q207 -9 152.5 26.0Q98 61 73 124Q50 178 50 274Q50 332 62 368Q82 438 137.5 478.5Q193 519 271 519Q468 519 493 313Q497 288 497 257ZM175 349Q169 332 167 305Q165 300 171 300H374Q379 300 379 305Q377 330 373 343Q364 379 337.5 399.0Q311 419 271 419Q234 419 209.5 400.5Q185 382 175 349Z",
   G3: "M485 340V12Q485 7 481.5 3.5Q478 0 473 0H381Q376 0 372.5 3.5Q369 7 369 12V316Q369 362 343.0 390.5Q317 419 274 419Q231 419 204.5 391.0Q178 363 178 317V12Q178 7 174.5 3.5Q171 0 166 0H74Q69 0 65.5 3.5Q62 7 62 12V499Q62 504 65.5 507.5Q69 511 74 511H166Q171 511 174.5 507.5Q178 504 178 499V467Q178 464 180.0 463.0Q182 462 183 465Q224 519 307 519Q388 519 436.5 471.0Q485 423 485 340Z",
@@ -10,7 +10,7 @@ const GLYPHS = {
 } as const;
 
 const LAYOUT: [keyof typeof GLYPHS, number][] = [
-  ["G0", 0], ["G1", 821], ["G0", 1369], ["G2", 2190], ["G3", 2723], ["G4", 3259], ["G5", 3625], ["G0", 4158],
+  ["G0", 0], ["G1", 755], ["G0", 1346], ["G2", 2102], ["G3", 2617], ["G4", 3162], ["G5", 3515], ["G0", 4075],
 ];
 
 // The share card's image renderer ignores classes and needs pixel dimensions,
@@ -18,16 +18,16 @@ const LAYOUT: [keyof typeof GLYPHS, number][] = [
 export function MomentumWordmark({ className, height }: { className?: string; height?: number }) {
   return (
     <svg
-      viewBox="7.2 47.29 724.27 101.04"
+      viewBox="-10 -655 4874 674"
       role="img"
       aria-label="momentum"
       className={className ?? "h-[19px] w-auto"}
-      width={height === undefined ? undefined : (height * 724.27) / 101.04}
+      width={height === undefined ? undefined : (height * 4874) / 674}
       height={height}
     >
-      <g fill="currentColor" transform="translate(0 145) scale(0.148386 -0.148386)">
+      <g fill="currentColor" transform="matrix(1 0 .18 -1 0 0)">
         {LAYOUT.map(([glyph, x]) => (
-          <path key={x} d={GLYPHS[glyph]} transform={`translate(${x} 0)`} />
+          <path key={x} d={GLYPHS[glyph]} stroke="currentColor" strokeWidth={glyph === "G0" ? 0 : 18} strokeLinejoin="round" transform={`translate(${x} 0)`} />
         ))}
       </g>
     </svg>

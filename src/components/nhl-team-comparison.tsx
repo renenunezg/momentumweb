@@ -4,11 +4,10 @@ import { useMemo } from "react";
 import type { NhlComparisonGame } from "@/lib/nhl";
 import type { NhlTeamIdentity, NhlTeamRating } from "@/lib/types";
 import { replaceLocation, useLocationSearch } from "@/lib/use-location-search";
-import { teamColor } from "@/lib/team-colors";
-import { cn, formatDate, formatNumber, formatPct } from "@/lib/utils";
-import { TeamLogo } from "@/components/team-logo";
+import { RatingComparison } from "./rating-focus";
+import { formatDate, formatNumber, formatPct } from "@/lib/utils";
 import { Kickoff } from "@/components/kickoff-cells";
-import { AwayHomePickers, RatingBars } from "@/components/team-comparison-parts";
+import { AwayHomePickers } from "@/components/team-comparison-parts";
 
 const rowKey = (row: NhlTeamRating) => row.team_abbr;
 
@@ -16,10 +15,6 @@ const rowKey = (row: NhlTeamRating) => row.team_abbr;
 // average so both bars read higher-is-better: a 0.90 defense allows 10% fewer.
 const attackPct = (row: NhlTeamRating) => (row.home_attack - 1) * 100;
 const defensePct = (row: NhlTeamRating) => (1 - row.home_defense) * 100;
-
-function roundUp(value: number, step: number, floor: number) {
-  return Math.max(floor, Math.ceil(value / step) * step);
-}
 
 export function NhlTeamComparison({
   ratings,
@@ -58,21 +53,6 @@ export function NhlTeamComparison({
     replaceLocation(url);
   }
 
-  const color = (row: NhlTeamRating, fallback: string) => teamColor(teamByAbbr.get(row.team_abbr)) ?? fallback;
-  const awayColor = color(away, "var(--chart-1)");
-  const homeColor = color(home, "var(--chart-2)");
-  const ratingExtent = roundUp(Math.max(Math.abs(away.rating), Math.abs(home.rating)), 0.5, 0.5);
-  const strengthExtent = roundUp(
-    Math.max(...[away, home].flatMap((row) => [Math.abs(attackPct(row)), Math.abs(defensePct(row))])),
-    10,
-    10,
-  );
-  const metrics = [
-    { label: "Rating", value: (row: NhlTeamRating) => row.rating, extent: ratingExtent, digits: 2, unit: "" },
-    { label: "Attack", value: attackPct, extent: strengthExtent, digits: 1, unit: "%" },
-    { label: "Defense", value: defensePct, extent: strengthExtent, digits: 1, unit: "%" },
-  ];
-
   return (
     <div className="space-y-section">
       {games.length > 0 && (
@@ -109,52 +89,18 @@ export function NhlTeamComparison({
         <RatingsMatchup away={away} home={home} />
       )}
 
-      <section aria-label="Team ratings comparison" className="overflow-hidden rounded-lg border border-border">
-        <div className="grid grid-cols-2">
-          {[away, home].map((row, index) => {
-            const tint = index === 0 ? awayColor : homeColor;
-            return (
-              <div
-                key={row.team_abbr}
-                className={cn("min-w-0 border-t-4 p-4 sm:p-5", index === 1 && "border-l border-l-border text-right")}
-                style={{
-                  borderTopColor: tint,
-                  background: `linear-gradient(${index === 0 ? 120 : 240}deg, color-mix(in srgb, ${tint} 12%, transparent), transparent)`,
-                }}
-              >
-                <div className={cn("mb-2 flex items-center gap-2", index === 1 && "justify-end")}>
-                  <TeamLogo team={teamByAbbr.get(row.team_abbr)} name={row.team} className="size-9 sm:size-11" />
-                  <h2 className="type-section">{row.team}</h2>
-                </div>
-                <p className="font-mono text-xs text-muted-foreground">#{ratings.indexOf(row) + 1} NHL rating</p>
-                {row.insufficient_window && (
-                  <p className="mt-1 text-xs text-accent-amber">Fewer than ten games in the window</p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <div className="grid gap-5 border-t border-border p-4 sm:grid-cols-3 sm:p-5">
-          {metrics.map((metric) => (
-            <div key={metric.label} className="space-y-3">
-              <h3 className="type-subsection">{metric.label}</h3>
-              <RatingBars
-                compact
-                extent={metric.extent}
-                digits={metric.digits}
-                unit={metric.unit}
-                entries={[
-                  { team: away.team_abbr, value: metric.value(away), color: awayColor },
-                  { team: home.team_abbr, value: metric.value(home), color: homeColor },
-                ]}
-              />
-            </div>
-          ))}
-        </div>
-        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground sm:px-5">
-          Attack and defense in percent better than league average · Higher is better, including defense
-        </p>
-      </section>
+      <RatingComparison rows={ratings} pair={[away, home]} logoFor={row => teamByAbbr.get(row.team_abbr)}
+        label="NHL · Attack and defense relative to league average"
+        warning={row => row.insufficient_window ? "Fewer than ten games in the window" : null}
+        metrics={[
+          { label: "Rating", get: row => row.rating, digits: 3 },
+          { label: "Attack", get: attackPct, suffix: "%" },
+          { label: "Defense", get: defensePct, suffix: "%" },
+          { label: "Home xGF", get: row => row.home_xgf, digits: 2 },
+          { label: "Home xGA", get: row => row.home_xga, digits: 2, lower: true },
+          { label: "Away xGF", get: row => row.away_xgf, digits: 2 },
+          { label: "Away xGA", get: row => row.away_xga, digits: 2, lower: true },
+        ]} />
     </div>
   );
 }

@@ -11,21 +11,23 @@ export function CoverageTargets({
   note: ReactNode;
 }) {
   return (
-    <div className="max-w-xl space-y-3">
+    <div className="flex flex-1 flex-col justify-evenly gap-5">
+      <div className="type-eyebrow flex justify-between text-muted-foreground">
+        <span>Target</span><span>Observed</span>
+      </div>
       {rows.map((row) => (
         <div key={row.nominal} className="grid grid-cols-[3rem_minmax(0,1fr)_3.5rem] items-center gap-3">
           <span className="type-label font-semibold tabular-nums">{formatPct(row.nominal, 0)}</span>
           <span aria-hidden="true" className="relative h-4">
-            <span className="absolute inset-x-0 top-1/2 h-px bg-grid" />
+            <span className="absolute inset-x-0 top-1 h-2 rounded-full bg-muted" />
             <span
-              className="absolute top-0 h-4 w-0 border-l border-dashed border-chart-comparison"
+              className="absolute -top-1 z-10 h-6 w-0 border-l border-dashed border-foreground"
               style={{ left: `${row.nominal * 100}%` }}
             />
             {row.observed != null && (
-              <span
-                className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-chart-primary"
-                style={{ left: `${row.observed * 100}%` }}
-              />
+              <span className="measure-fill absolute top-1 h-2 rounded-full bg-primary/35" style={{ width: `${row.observed * 100}%` }}>
+                <span className="absolute top-1/2 right-0 size-3.5 translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary" />
+              </span>
             )}
           </span>
           <span className="text-right type-label tabular-nums">{formatPct(row.observed, 0)}</span>

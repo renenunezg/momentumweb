@@ -49,6 +49,7 @@ export function ScheduleFilters<K extends string>({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<K>(defaultView);
+  const [layout, setLayout] = useState<"games" | "table">("games");
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(initialShown);
   const clock = useVisitorKickoffs(container, children);
@@ -98,6 +99,7 @@ export function ScheduleFilters<K extends string>({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <ToggleGroup
+          variant="chip"
           label="Schedule view"
           options={views}
           value={view}
@@ -110,7 +112,7 @@ export function ScheduleFilters<K extends string>({
           onChange={(e) => apply(view, e.target.value)}
           placeholder="Find a team"
           aria-label="Find a team"
-          className="w-56 rounded-md border border-border bg-transparent px-3 py-1.5 font-mono text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="w-full sm:w-56 rounded-full border border-border bg-card px-3 py-1.5 font-mono text-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
 
         {narrowed && (
@@ -121,13 +123,16 @@ export function ScheduleFilters<K extends string>({
             {shown} of {total} games
           </span>
         )}
+        <ToggleGroup variant="pill" className="ml-auto max-md:hidden" label="Schedule layout"
+          options={[{ key: "games", label: "Game cards" }, { key: "table", label: "Full table" }]}
+          value={layout} onChange={setLayout} />
       </div>
 
       <p className="text-xs text-muted-foreground">
         Times shown in {clock.zone()}.
       </p>
 
-      <div ref={container} onClick={openProbability}>{children}</div>
+      <div ref={container} data-layout={layout} className="schedule-board" onClick={openProbability}>{children}</div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         {open && probability && (

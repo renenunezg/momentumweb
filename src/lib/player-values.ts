@@ -1,5 +1,5 @@
-import { formatSigned } from "./utils";
-import { signTone } from "./player-card";
+import { EMPTY, formatNumber, formatSigned } from "./utils";
+import { rankHeadline, signTone, type PositionRank } from "./player-card";
 // Display vocabulary for the MLB player valuation tables. The trait and input
 // keys are mlbmodel's (v2/players/inputs.py and features.py) and must stay in
 // step with them. Every number on the page explains itself from here; the
@@ -231,14 +231,6 @@ export function valueTone(row: ValuedPlayer): string {
   return (row.trade_value_musd ?? 0) >= 0 ? "text-positive" : "text-destructive";
 }
 
-// The line under his headline value.
-export function valueSub(row: CardPlayer): string {
-  if (row.grade == null) return "Not enough data";
-  return headlineValue(row).label === "Trade value" && row.trade_value_low != null
-    ? `${formatMillions(row.trade_value_low)} to ${formatMillions(row.trade_value_high)} · ${row.control_years} yrs`
-    : `${row.projected_war == null ? "–" : row.projected_war.toFixed(1)} projected WAR`;
-}
-
 const signed = (value: number, digits: number) => {
   const rounded = Number(value.toFixed(digits));
   const text = Math.abs(rounded).toFixed(digits);
@@ -246,9 +238,37 @@ const signed = (value: number, digits: number) => {
 };
 
 // The line under his impact: last season's runs, or why there are none.
-export function impactSub(row: CardPlayer, pitcher: boolean): string {
+function impactSub(row: CardPlayer, pitcher: boolean): string {
   if (row.impact_runs == null) return pitcher ? `no batters faced in ${row.season - 1}` : `no plate appearances in ${row.season - 1}`;
   return `${signed(row.impact_runs, 1)} runs · ${row.season - 1} season`;
+}
+
+export function mlbCardHeadlines(row: CardPlayer & { position_group: string }, rank: PositionRank | undefined) {
+  const head = headlineValue(row);
+  const form = formHeadline(row.form, row.position_group);
+  const projection = `${formatNumber(row.projected_war, 1)} projected WAR`;
+  const range = head.label === "Trade value" && row.trade_value_low != null
+    ? `${formatMillions(row.trade_value_low)} to ${formatMillions(row.trade_value_high)} · ${row.control_years} yrs`
+    : null;
+  const metrics = [
+    {
+      label: head.label,
+      tip: `${head.tip} ${PRICE_TIP}`,
+      value: row.grade == null ? EMPTY : formatMillions(head.value),
+      sub: row.grade == null ? "Not enough data" : range ?? projection,
+      tone: valueTone(row),
+    },
+    {
+      label: "Impact",
+      tip: IMPACT_TIP,
+      value: formatSigned(row.impact_war, 1),
+      sub: impactSub(row, PITCHER_GROUPS.has(row.position_group)),
+    },
+    ...(form ? [form] : []),
+    ...(rank ? [rankHeadline(row.position_group, rank)] : []),
+  ];
+  const projectionNote = (range || row.grade == null) && row.projected_war != null ? projection : "";
+  return { metrics, projectionNote };
 }
 
 // The trait panels of a card, in order.

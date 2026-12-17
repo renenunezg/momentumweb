@@ -1,13 +1,7 @@
-import type { ReactNode } from "react";
+import { MethodologySection, FormulaBlock } from "@/components/methodology-section";
 import { Notice } from "@/components/notice";
 import Link from "next/link";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -19,38 +13,6 @@ import {
 } from "@/components/ui/table";
 import { FootballPickExample } from "@/components/football-pick-example";
 import type { PickExample } from "@/lib/football-pick-example";
-
-function SectionCard({
-  id,
-  title,
-  subtitle,
-  children,
-}: {
-  id: string;
-  title: string;
-  subtitle: string;
-  children: ReactNode;
-}) {
-  return (
-    <section id={id} className="scroll-mt-6">
-      <Card>
-        <CardHeader className="border-b">
-          <CardTitle className="text-lg">{title}</CardTitle>
-          <CardDescription>{subtitle}</CardDescription>
-        </CardHeader>
-        <CardContent className="pt-4">{children}</CardContent>
-      </Card>
-    </section>
-  );
-}
-
-function FormulaBlock({ children }: { children: ReactNode }) {
-  return (
-    <div className="my-3 overflow-x-auto rounded-sm border border-border bg-muted px-4 py-3 font-mono text-sm leading-relaxed">
-      {children}
-    </div>
-  );
-}
 
 const flowNodes = [
   {
@@ -174,7 +136,7 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
   return (
     <div className="flex flex-col gap-6">
       {/* Overview */}
-      <SectionCard
+      <MethodologySection
         id="overview"
         title="Overview"
         subtitle="Possession-based power ratings, calibrated score distributions, and an in-game win probability model anchored on the published pregame line"
@@ -237,10 +199,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             ))}
           </div>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Example pick */}
-      <SectionCard
+      <MethodologySection
         id="example"
         title="Example: How a Prediction Is Priced"
         subtitle="The next prediction on the slate, rebuilt from its frozen row"
@@ -253,10 +215,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             update publishes a slate with a qualifying edge.
           </p>
         )}
-      </SectionCard>
+      </MethodologySection>
 
       {/* Architecture */}
-      <SectionCard
+      <MethodologySection
         id="flow"
         title="System Architecture"
         subtitle="From raw play-by-play to a live win probability, in four layers"
@@ -348,10 +310,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             </div>
           </div>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Rating engine */}
-      <SectionCard
+      <MethodologySection
         id="engine"
         title="Rating Engine"
         subtitle="A Bayesian linear model over points per possession, blended with a points-only rating"
@@ -412,10 +374,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             down-weight its early games.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Unit ratings */}
-      <SectionCard
+      <MethodologySection
         id="units"
         title="Unit Ratings"
         subtitle="Six opponent-adjusted companions that describe how each team produced its results"
@@ -440,10 +402,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             kicks.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Preseason */}
-      <SectionCard
+      <MethodologySection
         id="preseason"
         title="Preseason Prior"
         subtitle="Last season's final fit plus offseason signals, each weighted in points per standard deviation"
@@ -499,10 +461,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             engine takes over after week 1.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Projections */}
-      <SectionCard
+      <MethodologySection
         id="projections"
         title="From Ratings to a Line"
         subtitle="Margin and total as a joint Student-t distribution, compared against every priced offer"
@@ -591,10 +553,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             usually involve FCS opponents with thin data.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Picks */}
-      <SectionCard
+      <MethodologySection
         id="picks"
         title="Predictions"
         subtitle="A versioned policy that shrinks toward the market before it measures an edge, graded at a flat unit"
@@ -664,10 +626,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             .
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Backtest */}
-      <SectionCard
+      <MethodologySection
         id="backtest"
         title="Backtest vs the Closing Line"
         subtitle={`Walk-forward of the current model core (${coreVersion}), FBS vs FBS, 2020 to 2025. The market is better every season.`}
@@ -733,10 +695,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             .
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* In-game */}
-      <SectionCard
+      <MethodologySection
         id="ingame"
         title="In-Game Win Probability"
         subtitle="A Gaussian on the final margin with partial lead reversion, using only pre-snap information"
@@ -802,10 +764,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             keeps the baseline.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Market anchor */}
-      <SectionCard
+      <MethodologySection
         id="anchor"
         title="The Market Anchor"
         subtitle="A research test of a market pregame anchor, and what the live model anchors on"
@@ -867,10 +829,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             line falls back to the model&apos;s own projection.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Momentum */}
-      <SectionCard
+      <MethodologySection
         id="momentum"
         title="Momentum: Tested and Rejected"
         subtitle="Two momentum layers, tested on the validation seasons and shelved"
@@ -893,10 +855,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             different formulation.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Players */}
-      <SectionCard
+      <MethodologySection
         id="players"
         title="Player Values and the Heisman Board"
         subtitle="Opponent-adjusted value above replacement, and a conditional-logit vote-share model"
@@ -949,10 +911,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             not been calibrated as win probabilities.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Limits */}
-      <SectionCard
+      <MethodologySection
         id="limits"
         title="What the Model Does Not Do"
         subtitle="Inputs left out, and the limits of what the numbers claim"
@@ -989,10 +951,10 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             model-market gaps.
           </p>
         </div>
-      </SectionCard>
+      </MethodologySection>
 
       {/* Tech Stack */}
-      <SectionCard
+      <MethodologySection
         id="stack"
         title="Tech Stack"
         subtitle="Python, closed-form linear algebra and parquet files"
@@ -1022,7 +984,7 @@ export function MethodologyContent({ example, backtestVersion }: { example: Pick
             complexity has to improve seasons it was not fit on.
           </Notice>
         </div>
-      </SectionCard>
+      </MethodologySection>
     </div>
   );
 }

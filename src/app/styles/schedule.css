@@ -1,0 +1,174 @@
+.fixture-market { grid-column: 1 / -1; }
+.fixture-market thead { background: transparent; }
+.fixture-market th { font-weight: 500; white-space: nowrap; }
+.fixture-market :is(th,td) { padding-block: .2rem; }
+.fixture-market :is(th,td):not(:first-child) { padding-left: clamp(.4rem, 2vw, 2rem); }
+.fixture-market tr > :last-child { width: 43%; text-wrap: balance; }
+.fixture-market tbody tr + tr { border-top: 1px solid var(--border); }
+.fixture-market strong { color: var(--primary); font-weight: 650; }
+.schedule-board :is(h2,th[scope=rowgroup]) { color: var(--foreground); }
+@media (max-width: 47.999rem) {
+  .slate-cards .fixture-clock { padding-block: .375rem; }
+  .slate-cards .fixture-clock [data-live-block] {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    gap: .25rem .75rem;
+    padding-block: 0;
+  }
+  .slate-cards [data-live-part=detail] { white-space: nowrap; font-size: .8125rem; font-weight: 600; }
+  .slate-cards [data-live-part=situation] { text-align: right; font-size: .875rem; font-weight: 500; }
+  .slate-cards [data-live-part=field] {
+    grid-column: 1 / -1;
+    width: min(100% - 7rem, 8.25rem);
+    height: 1rem;
+    align-content: center;
+  }
+  .slate-cards [data-team-cell] { padding-block: .375rem; }
+  .slate-cards .fixture-market { padding-block: .25rem; }
+  .slate-cards .fixture-market :is(th,td) { padding-block: .125rem; }
+  .slate-cards [data-team-cell] .fixture-line {
+    grid-area: 2 / 1;
+    text-align: left;
+    padding-left: calc(2.25rem + 3px);
+    font-size: .75rem;
+    color: var(--muted-foreground);
+  }
+  .slate-cards [data-team-cell] > [data-live-score],
+  .slate-cards [data-team-cell] .fixture-points {
+    grid-row: 1 / 3;
+    justify-self: end;
+  }
+  .slate-cards [data-team-cell] > [data-live-score] { font-size: 1.25rem; }
+}
+@media (width < 34rem) {
+  /* The field and score labels share the second line on a narrow phone. */
+  .fixture-clock:has([data-live-part=field]:not([hidden])) .fixture-column {
+    grid-row: 1;
+    align-self: end;
+  }
+  .slate-cards .fixture-clock [data-live-block]:has([data-live-part=situation][hidden]):has([data-live-part=field][hidden]) {
+    grid-column: 1;
+  }
+}
+@media (34rem <= width < 48rem) {
+  .slate-cards .fixture-clock [data-live-block] {
+    grid-column: 1;
+    display: flex;
+    flex-flow: row wrap;
+  }
+  .slate-cards .fixture-clock [data-live-part=field] { width: 8.25rem; }
+  .slate-cards [data-team-cell] {
+    grid-template-columns: minmax(0,1fr) 7rem 3.5rem 2.75rem;
+  }
+  .slate-cards [data-team-cell] .fixture-line {
+    grid-area: 1 / 2;
+    text-align: right;
+    padding-left: 0;
+  }
+  .slate-cards [data-team-cell] > [data-live-score] { grid-area: 1 / 3; }
+  .slate-cards [data-team-cell] .fixture-points { grid-area: 1 / 4; }
+}
+@media (min-width: 48rem) {
+  .schedule-board [data-slot="table-container"] {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius);
+  }
+  .schedule-board table { --table-cell-x: .375rem; }
+  .schedule-board thead th { white-space: normal; }
+  .schedule-board th[scope=rowgroup] {
+    background: color-mix(in srgb,var(--muted) 35%,var(--card));
+    padding-block: .5rem;
+    border-block: 1px solid var(--border);
+  }
+  .schedule-board [data-game] td:nth-child(7) { font-weight: 600; }
+  .schedule-board [data-game] td:first-child { white-space: nowrap; }
+}
+
+@media (min-width: 48rem) {
+  .schedule-board[data-layout=games] [data-slot=table-container],
+  .schedule-board[data-layout=table] .slate-cards { display: none; }
+  .slate-cards article:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 8rem minmax(0,1fr);
+    grid-template-areas: "away clock home";
+  }
+  .slate-cards article:has([data-live-part=situation]:not([hidden])) {
+    grid-template-columns: minmax(0,1fr) 12rem minmax(0,1fr);
+  }
+  .slate-cards .fixture-clock {
+    grid-area: clock;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    gap: .2rem;
+    padding-inline: .25rem;
+  }
+  .slate-cards .fixture-column { display: none; }
+  .slate-cards .fixture-clock [data-live-block] {
+    flex-direction: column;
+    gap: .25rem;
+  }
+  .slate-cards .fixture-clock [data-live-part=field] { height: auto; width: 7rem; }
+  .slate-cards .fixture-clock [data-live-part=situation] { margin-inline: auto; }
+  .slate-cards [data-team-cell] {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-areas: "team score" "line score";
+    grid-area: away;
+    gap: .125rem .75rem;
+    padding: .875rem 0 .875rem 1rem;
+    border-top: 0;
+  }
+  .slate-cards [data-team-cell=home] {
+    grid-area: home;
+    grid-template-columns: auto minmax(0,1fr);
+    grid-template-areas: "score team" "score line";
+    padding-inline: 0 1rem;
+    text-align: right;
+  }
+  .slate-cards .fixture-team {
+    grid-area: team;
+    padding-left: .75rem;
+    font-size: clamp(.9375rem, 1.5vw, 1.125rem);
+    line-height: 1.2;
+  }
+  .slate-cards [data-team-cell=home] .fixture-team {
+    flex-direction: row-reverse;
+    border-width: 0 3px 0 0;
+    padding-inline: 0 .75rem;
+  }
+  .slate-cards .fixture-team > span:first-child { width: 2rem; height: 2rem; }
+  .slate-cards .fixture-team > .font-medium { font-weight: 600; }
+  .slate-cards .fixture-line {
+    grid-area: line;
+    text-align: inherit;
+    padding-inline: calc(3.25rem + 3px) 0;
+    color: var(--muted-foreground);
+    font-size: .75rem;
+  }
+  .slate-cards [data-team-cell=home] .fixture-line { padding-inline: 0 calc(3.25rem + 3px); }
+  .slate-cards .fixture-points, .slate-cards [data-team-cell] > [data-live-score] {
+    grid-area: score;
+    margin: 0;
+    padding: 0;
+    font-size: 1.875rem;
+    line-height: 1;
+    font-weight: 600;
+  }
+  .slate-cards [data-team-cell]:has([data-live-score]) .fixture-points {
+    grid-area: 2 / 2;
+    font-size: .75rem;
+    font-weight: 400;
+  }
+  .slate-cards [data-team-cell=home]:has([data-live-score]) .fixture-points { grid-column: 1; text-align: left; }
+  .slate-cards [data-team-cell] > [data-live-score] { grid-row: 1; justify-self: end; }
+  .slate-cards [data-team-cell=home] > [data-live-score] { justify-self: start; flex-direction: row-reverse; }
+  .slate-cards :is(ul,[data-live-probability]) {
+    grid-column: 1 / -1;
+    justify-content: center;
+    text-align: center;
+  }
+}

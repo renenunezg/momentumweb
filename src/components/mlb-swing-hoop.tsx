@@ -24,8 +24,8 @@ const BAT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="40"
 const BAT_GIRTH_PX = 12;
 const VIEWS: { label: string; az: number; el: number }[] = [
   { label: "3/4 view", az: 34, el: 22 },
-  { label: "Behind the catcher", az: 0, el: 4 },
-  { label: "From the side", az: 90, el: 4 },
+  { label: "Catcher", az: 0, el: 4 },
+  { label: "Side", az: 90, el: 4 },
   { label: "Overhead", az: 0, el: 86 },
 ];
 
@@ -35,9 +35,11 @@ export function SwingHoop({ hoops, height = 340, label }: { hoops: Hoop[]; heigh
   const [view, setView] = useState({ az: 34, el: 22 });
   const viewRef = useRef(view);
   const hoopsRef = useRef(hoops);
+  const redraw = useRef<(() => void) | null>(null);
   useEffect(() => {
     viewRef.current = view;
     hoopsRef.current = hoops;
+    redraw.current?.();
   }, [view, hoops]);
 
   useEffect(() => {
@@ -47,14 +49,21 @@ export function SwingHoop({ hoops, height = 340, label }: { hoops: Hoop[]; heigh
     const batImage = new Image();
     batImage.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(BAT_SVG)}`;
     let frame = 0;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    const schedule = () => {
+      if (!frame && visible) frame = requestAnimationFrame(draw);
+    };
     const start = performance.now();
     const draw = (now: number) => {
+      frame = 0;
+      if (!visible) return;
       const dpr = window.devicePixelRatio || 1;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
-      if (canvas.width !== w * dpr) {
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
@@ -104,7 +113,7 @@ export function SwingHoop({ hoops, height = 340, label }: { hoops: Hoop[]; heigh
       ctx.fillStyle = theme["muted-foreground"];
       ctx.fill();
       const phase = ((now - start) / 1000) % 1.6;
-      const angle = STROKE[0] + (phase / 1.6) * (STROKE[1] - STROKE[0]);
+      const angle = motion.matches ? 0 : STROKE[0] + (phase / 1.6) * (STROKE[1] - STROKE[0]);
       // One figure holds one bat: it swings the solid hoop, and a dashed (comparison) hoop shows only its sweet spot.
       const batter = hoopsRef.current.find((hoop) => !hoop.dashed) ?? hoopsRef.current[0];
       for (const hoop of hoopsRef.current) {
@@ -141,10 +150,26 @@ export function SwingHoop({ hoops, height = 340, label }: { hoops: Hoop[]; heigh
       ctx.fillStyle = theme["muted-foreground"];
       ctx.font = "11px var(--font-sans), sans-serif";
       ctx.fillText("contact", cx + 8, cy + 14);
-      frame = requestAnimationFrame(draw);
+      if (!motion.matches) schedule();
     };
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      schedule();
+    });
+    const size = new ResizeObserver(schedule);
+    visibility.observe(canvas);
+    size.observe(canvas);
+    motion.addEventListener("change", schedule);
+    batImage.onload = schedule;
+    redraw.current = schedule;
+    return () => {
+      visibility.disconnect();
+      size.disconnect();
+      motion.removeEventListener("change", schedule);
+      batImage.onload = null;
+      redraw.current = null;
+      cancelAnimationFrame(frame);
+    };
   }, [theme]);
 
   const drag = useRef<{ x: number; y: number; az: number; el: number } | null>(null);
@@ -158,7 +183,7 @@ export function SwingHoop({ hoops, height = 340, label }: { hoops: Hoop[]; heigh
             type="button"
             aria-pressed={view.az === v.az && view.el === v.el}
             onClick={() => setView({ az: v.az, el: v.el })}
-            className="rounded border border-border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground aria-pressed:border-foreground/50 aria-pressed:text-foreground"
+            className="rounded-full border px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
           >
             {v.label}
           </button>
@@ -169,7 +194,7 @@ export function SwingHoop({ hoops, height = 340, label }: { hoops: Hoop[]; heigh
         role="img"
         aria-label={label}
         style={{ height }}
-        className="w-full cursor-grab touch-none rounded-md bg-muted/30"
+        className="w-full cursor-grab touch-none rounded-2xl border bg-background"
         onPointerDown={(e) => {
           drag.current = { x: e.clientX, y: e.clientY, ...view };
           e.currentTarget.setPointerCapture(e.pointerId);

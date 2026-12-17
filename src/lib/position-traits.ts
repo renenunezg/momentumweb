@@ -75,9 +75,6 @@ const GOALIE_FORM: FormCopy = {
 export const CFB_NIL_SURPLUS_TIP =
   "Worth minus price. Positive means his projected wins are worth more than the market's read of him would cost.";
 
-export const NFL_POSITION_RANK_TIP =
-  "His place by grade among every graded player at his position this week, across the league and whatever filter is on.";
-
 export const CFB_SPREAD_TIP =
   "Point spread rating: the points the model's line moves against his team if he is ruled out of a regular-season game. 0.36 plus 0.72 for each point per game his play adds over a replacement, times his share of the team's games, fit to closing lines on 2020 to 2023 starter absences. Each team's starting quarterback only: the market did not move on other positions' absences.";
 

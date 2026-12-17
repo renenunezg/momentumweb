@@ -1,5 +1,6 @@
 "use client";
 import { TeamLogo, type TeamLogoSource } from "@/components/team-logo";
+import { Table } from "@/components/ui/table";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { cfbPlayerHeadshotUrl } from "@/lib/player-headshots";
 import type { CollegePlayer, PlayerComparison } from "@/lib/draft";
@@ -29,8 +30,8 @@ export function DraftPlayerTable({
   const high = Math.max(1, ...measured);
   const x = (value: number) => (100 * (value - low)) / (high - low);
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.playerTable}>
+    <div className="my-4 min-w-0">
+      <Table className={styles.playerTable}>
         <caption className="sr-only">
           College players, impact scores, and current mock selections
         </caption>
@@ -124,7 +125,7 @@ export function DraftPlayerTable({
             </tr>
           )}
         </tbody>
-      </table>
+      </Table>
     </div>
   );
 }
@@ -147,7 +148,7 @@ export function DraftComparison({
     12 + 476 * Math.max(0, Math.min(1, (value - low) / (high - low)));
   const peak = Math.max(1, ...bins);
   return (
-    <figure className={styles.comparison}>
+    <figure className={`forward-panel ${styles.comparison}`}>
       <figcaption>
         <h3>Position comparison</h3>
         <p>

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { renderShareFrame, ShareLogo, SHARE_COLORS as C } from "@/components/share-card";
 import type { TeamLogoSource } from "@/components/team-logo";
 import { resolveMlbHeadshotPath } from "@/lib/mlb-headshots";
@@ -36,24 +35,9 @@ export function heatFill(strength: number | null): string {
   return blend(C.cellNeutral, strength >= 0 ? C.better : C.worse, heatIntensity(strength));
 }
 
-function HeatCell({ strength, width, fontSize, children }: { strength: number | null; width: number; fontSize: number; children: ReactNode }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        width,
-        justifyContent: "center",
-        padding: "4px 0",
-        borderRadius: 6,
-        background: heatFill(strength),
-        color: C.onFill,
-        fontSize,
-        fontWeight: 600,
-      }}
-    >
-      {children}
-    </div>
-  );
+export function leaderColor(strength: number | null) {
+  if (strength == null || strength === 0) return C.white;
+  return blend(C.white, strength > 0 ? C.green : C.negative, .45 + .55 * Math.min(1, Math.abs(strength)));
 }
 
 export function PosterTitle({ title, context }: { title: string; context: string }) {
@@ -229,7 +213,8 @@ export function renderRatingsPoster({
   context,
   note,
   columns,
-  layout,
+  layout: original,
+  landscape = false,
 }: {
   league: string;
   title: string;
@@ -238,7 +223,15 @@ export function renderRatingsPoster({
   note: string;
   columns: PosterColumn[];
   layout: PosterBlock[][];
+  landscape?: boolean;
 }) {
+  // Split long rankings at the midpoint without re-ranking either half.
+  const single = original.length === 1 && original[0].length === 1 ? original[0][0] : null;
+  const half = single ? Math.ceil(single.rows.length / 2) : 0;
+  const layout = landscape && single && !single.title && half >= 6
+    ? [[{ rows: single.rows.slice(0, half) }], [{ rows: single.rows.slice(half) }]]
+    : original;
+  const frameWidth = landscape ? (layout.length > 1 ? 2048 : 1440) : POSTER_SIZE.width;
   const rows = layout.flat().flatMap((block) => block.rows);
   if (rows.length === 0) return NOT_FOUND();
   const wide = layout.length === 1;
@@ -247,7 +240,7 @@ export function renderRatingsPoster({
   );
   const rowHeight = Math.min(64, Math.floor(TABLE_HEIGHT / lines));
   const labelSize = wide ? 15 : 14;
-  const tableWidth = (POSTER_SIZE.width - FRAME_PADDING * 2 - TABLE_GAP * (layout.length - 1)) / layout.length;
+  const tableWidth = (frameWidth - FRAME_PADDING * 2 - TABLE_GAP * (layout.length - 1)) / layout.length;
   const longestName = Math.max(...rows.map((row) => row.team.length));
   // Everything that scales with the type size, and the width it takes.
   const sized = (size: number) => {
@@ -258,7 +251,7 @@ export function renderRatingsPoster({
     const cells = columns.map((column, at) => {
       const chars = Math.max(...rows.map((row) => row.cells[at].text.length));
       const label = textWidth(column.label.length, labelSize) + column.label.length * LABEL_SPACING + 4;
-      return Math.max(label, column.kind === "heat" ? textWidth(chars, size) + 18 : textWidth(chars, size - 2));
+      return Math.max(label, column.kind === "heat" ? textWidth(chars, size) + 18 : textWidth(chars, size - 2) + (column.kind === "change" ? size : 0));
     });
     const taken = rankWidth + logo + textWidth(longestName, size) + 8 + gap * (columns.length + 2) + cells.reduce((sum, width) => sum + width, 0);
     return { size, gap, logo, rankWidth, cells, taken };
@@ -276,7 +269,7 @@ export function renderRatingsPoster({
   const widths = cells.map((width, at) => (columns[at].kind === "heat" ? Math.min(slots[at], Math.round(width * 1.4)) : width));
   // A short table is a shorter image, so a small conference does not float in
   // an empty frame.
-  const posterSize = { width: POSTER_SIZE.width, height: Math.min(POSTER_SIZE.height, TABLE_CHROME + Math.ceil(lines * rowHeight)) };
+  const posterSize = { width: frameWidth, height: Math.min(POSTER_SIZE.height, TABLE_CHROME + Math.ceil(lines * rowHeight)) };
   return renderShareFrame({
     eyebrow: league,
     size: posterSize,
@@ -339,8 +332,8 @@ export function renderRatingsPoster({
                     <div style={{ flex: 1, fontSize: size, fontWeight: 600, ...ELLIPSIS }}>{row.team}</div>
                     {columns.map((column, i) => {
                       const cell = row.cells[i];
-                      const tone =
-                        column.kind === "plain" ? C.gray : cell.text.startsWith("+") ? C.better : cell.text.startsWith("-") ? C.worse : C.gray;
+                      const direction = column.kind === "change" ? cell.text[0] : null;
+                      const tone = direction === "+" ? C.positive : direction === "-" ? C.negative : C.gray;
                       return (
                         <div key={column.label} style={{ display: "flex", width: slots[i], justifyContent: "center" }}>
                           {column.kind === "heat" ? (
@@ -361,7 +354,12 @@ export function renderRatingsPoster({
                               {cell.text}
                             </div>
                           ) : (
-                            <div style={{ display: "flex", width: widths[i], justifyContent: "flex-end", fontSize: size - 2, color: tone, whiteSpace: "nowrap" }}>
+                            <div style={{ display: "flex", width: widths[i], alignItems: "center", justifyContent: "flex-end", fontSize: size - 2, color: tone, whiteSpace: "nowrap" }}>
+                              {(direction === "+" || direction === "-") && (
+                                <svg width={size} height={size} viewBox="0 0 20 20" fill="none">
+                                  <path d={direction === "+" ? "M10 17V3M5 8L10 3L15 8" : "M10 3V17M5 12L10 17L15 12"} stroke={tone} strokeWidth="2" strokeLinecap="round" />
+                                </svg>
+                              )}
                               {cell.text}
                             </div>
                           )}
@@ -420,7 +418,7 @@ export interface LeaderRow {
 
 // A 20 to 80 grade as a leader row's value and the footer of a grade ranking.
 export const gradeValue = (grade: number, text: string) => ({ value: text, strength: gradeStrength(grade) });
-export const gradeFooter = (count: number) => `Top ${count} by grade on a 20 to 80 scale; 50 is average`;
+export const gradeFooter = (count: number) => `Top ${count} by grade · 20 to 80 scale · 50 is average`;
 
 // The leaders of one ranking, ten to an image.
 export async function renderLeadersPoster({
@@ -445,7 +443,8 @@ export async function renderLeadersPoster({
     body: (
       <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
         <PosterTitle title={title} context={context} />
-        <div style={{ display: "flex", flexDirection: "column" }}>
+        <div style={{ display: "flex", flexDirection: "column", padding: "4px 22px", borderRadius: 22,
+          border: `2px solid ${C.rule}`, background: C.card }}>
           {rows.map((row, i) => (
             <LeaderLine key={row.key} rank={i + 1} row={row} portrait={portraits[i]} />
           ))}
@@ -627,8 +626,8 @@ export function renderGradesPoster({
 
 function LeaderLine({ rank, row, portrait }: { rank: number; row: LeaderRow; portrait: string | null }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 18, height: 90, borderTop: `1.5px solid ${C.rule}` }}>
-      <div style={{ display: "flex", width: 34, fontSize: 26, color: C.gray, justifyContent: "flex-end" }}>{rank}</div>
+    <div style={{ display: "flex", alignItems: "center", gap: 18, height: 90, borderTop: `${rank > 1 ? 1.5 : 0}px solid ${C.rule}` }}>
+      <div style={{ display: "flex", width: 34, fontSize: 26, color: C.gray, justifyContent: "flex-end" }}>{String(rank).padStart(2, "0")}</div>
       {portrait ? (
         <div
           style={{
@@ -654,9 +653,10 @@ function LeaderLine({ rank, row, portrait }: { rank: number; row: LeaderRow; por
         </div>
       </div>
       {row.value != null && (
-        <HeatCell strength={row.strength} width={Math.max(116, textWidth(row.value.length, 32) + 24)} fontSize={32}>
+        <div style={{ display: "flex", justifyContent: "flex-end", color: leaderColor(row.strength),
+          fontSize: 36, fontWeight: 600, whiteSpace: "nowrap" }}>
           {row.value}
-        </HeatCell>
+        </div>
       )}
     </div>
   );

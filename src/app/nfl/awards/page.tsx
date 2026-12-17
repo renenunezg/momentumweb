@@ -82,6 +82,7 @@ export default async function AwardsPage({ searchParams }: {
           : meta.status === "insufficient_history" ? "There is not enough eligible historical data to fit this award model yet."
           : "Waiting for completed regular-season games before building this award board."}</p>
           : <>
+            <NflAwardsTrajectory publishable={meta.validation.probabilities_publishable} points={trajectory} leaders={board.slice(0, TRAJECTORY_LINES)} />
             <div className="grid grid-cols-2 gap-4 border-y border-rule-strong py-4 sm:grid-cols-3">
               <div className="flex min-w-0 items-center gap-3">
                 {leader && <PlayerHeadshot name={leader.candidate_name} src={leader.headshot_url} className="h-12 w-12" />}
@@ -94,7 +95,6 @@ export default async function AwardsPage({ searchParams }: {
                 sub={meta.validation.probabilities_publishable ? "win probabilities shown" : "win probabilities withheld"}
                 tooltip="Win probabilities appear once the model passes its validation checks; until then the board is a ranking." />
             </div>
-            <NflAwardsTrajectory points={trajectory} leaders={board.slice(0, TRAJECTORY_LINES)} />
             <NflAwardsBoard rows={board} award={award} teams={teams} />
           </>}
         {history.length > 0 && <PageSection>
