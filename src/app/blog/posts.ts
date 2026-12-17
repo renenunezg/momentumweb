@@ -115,7 +115,7 @@ Scoring the first 13 weeks of 2026 (193 games) with the frozen 2015 to 2021 mode
     date: "2026-05-27",
     title: "The Totals Problem",
     summary: "In an in-sample backtest v2 scored ahead of v1 on moneyline and run line, but totals kept bleeding. I tried three fixes from inside the same modeling frame, none of them moved the number, and that raised a question I probably should have asked earlier.",
-    body: `*Editor's note, October 29, 2026: the v1 vs v2 table below scored v2 in sample (its skill model had been fit on data that included these games) against v1's live picks, so it shows how well v2 fit the season. The out-of-sample record, live since May 12, is on the [performance page](/mlb/performance). The numbers are quoted to more decimals than 542 games support.*
+    body: `*Editor's note, October 29, 2026: the v1 vs v2 table below scored v2 in sample (its skill model had been fit on data that included these games) against v1's live predictions, so it shows how well v2 fit the season. The out-of-sample record, live since May 12, is on the [performance page](/mlb/performance). The numbers are quoted to more decimals than 542 games support.*
 
 When I built v1, I wrapped the whole thing around one output: expected runs per team. The reasoning was that expected runs gives you all three markets at once, which is clean if it works. If team A projects to 6.5 and team B to 3.5, a distribution over those gives you win probabilities for moneyline, the spread of the distributions gives you the runline (a moneyline derivative), and the sum gives you totals. 6.5 + 3.5 = 10, total line is 8, that's two runs of edge, flag the over. That way one number covers all three markets.
 

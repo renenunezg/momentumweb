@@ -82,14 +82,24 @@ export function OutcomeTrack({ win, push = 0, loss = 1 - win - push }: { win: nu
   );
 }
 
-export function GameForecasts({ games, label }: {
-  games: (Match & { scores: [number, number]; chances: [number, number] })[];
-  label: string;
-}) {
+type Forecast = Match & { scores: [number, number]; chances: [number, number] };
+
+export function GameForecasts({ games, label }: { games: Forecast[]; label: string }) {
   return <MatchupList games={games} render={game => (
-    <section data-report className="forward-panel mb-4 overflow-hidden">
-      <div className="flex items-center justify-between gap-2 p-3">
-        <span className="type-meta">{game.time}</span>
+    <div className="mb-4"><GameForecast game={game} label={label} /></div>
+  )} />;
+}
+
+export function GameForecast({ game, label, status, children }: {
+  game: Forecast;
+  label: string;
+  status?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <section data-report aria-label={`${game.away.name} at ${game.home.name}`} className="forward-panel overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 [&>button]:shrink-0">
+        {status ?? <span className="type-meta">{game.time}</span>}
         <ReportTools title={`${game.away.name} at ${game.home.name}`} data={{
           kind: "game", context: game.time, note: "Pregame win probabilities. Team order follows the matchup.",
           score: {
@@ -103,8 +113,8 @@ export function GameForecasts({ games, label }: {
       <div className="space-y-3 p-5">
         <h3 className="type-subsection">Pregame win probability</h3>
         <div className="flex justify-between gap-4 text-sm tabular-nums">
-          <span>{game.away.name} <strong>{formatPct(game.chances[0])}</strong></span>
-          <span className="text-right">{game.home.name} <strong>{formatPct(game.chances[1])}</strong></span>
+          <span>{game.away.short ?? game.away.name} <strong>{formatPct(game.chances[0])}</strong></span>
+          <span className="text-right">{game.home.short ?? game.home.name} <strong>{formatPct(game.chances[1])}</strong></span>
         </div>
         <OutcomeTrack win={game.chances[0]} loss={game.chances[1]} />
         {game.away.pricing && game.home.pricing && (
@@ -117,7 +127,8 @@ export function GameForecasts({ games, label }: {
             ))}
           </div>
         )}
+        {children}
       </div>
     </section>
-  )} />;
+  );
 }

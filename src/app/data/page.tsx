@@ -22,7 +22,7 @@ const EXPORTS: { sport: string; items: { href: string; table: string; schema: st
         table: "bet_ledger_v",
         schema: "mlb",
         recomputes:
-          "Prediction results: ROI, P&L, records by market and by model version. One row per graded prediction at the best pregame price published. Picks from November 2, 2026 on are staked at a flat 1 unit. Earlier rows keep the quarter-Kelly stake and the 4.5 percent (6.5 percent on totals) edge gate they were flagged under.",
+          "Prediction results: ROI, P&L, records by market and by model version. One row per graded prediction at the best pregame price published. Predictions from November 2, 2026 on are staked at a flat 1 unit. Earlier rows keep the quarter-Kelly stake and the 4.5 percent (6.5 percent on totals) edge gate they were flagged under.",
       },
       {
         href: "/mlb/api/export/predictions.csv",
@@ -86,7 +86,7 @@ const EXPORTS: { sport: string; items: { href: string; table: string; schema: st
         href: "/lmb/api/export/ledger.csv",
         table: "bet_ledger_v",
         schema: "lmb",
-        recomputes: "Pick results: one row per moneyline pick with its tier, the frozen Kalshi ask and fee it was priced at, and its result at one unit.",
+        recomputes: "Prediction results: one row per moneyline prediction with its tier, the frozen Kalshi ask and fee it was priced at, and its result at one unit.",
       },
       {
         href: "/lmb/api/export/forecasts.csv",

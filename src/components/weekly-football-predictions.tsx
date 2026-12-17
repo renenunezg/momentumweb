@@ -448,9 +448,9 @@ function GamePredictions({
 function OutcomeSummary({ pricing, report }: Pick<ReturnType<typeof presentPick>, "pricing" | "report">) {
   const { win, push, metrics } = report;
   const outcomes = [
-    ["Pick wins", win],
+    ["Win", win],
     ["Push", push],
-    ["Pick loses", win == null || push == null ? null : Math.max(0, 1 - win - push)],
+    ["Loss", win == null || push == null ? null : Math.max(0, 1 - win - push)],
   ] as const;
   return (
     <>

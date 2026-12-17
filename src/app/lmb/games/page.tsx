@@ -201,7 +201,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
                 yes contract (its ask) in cents. xR is expected runs with the 10th to 90th percentile of simulated runs.
               </p>
               <p>
-                A pick names at most one team per game, priced at the Kalshi ask plus its fee, and is graded at one
+                A prediction names at most one team per game, priced at the Kalshi ask plus its fee, and is graded at one
                 unit. A forecast can change until first pitch; the one frozen then is the one shown and graded.
               </p>
             </HowGraded>
@@ -212,7 +212,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
         <SlateSummary
           stats={[
             { label: "Games", value: matchups.length + unforecast.length },
-            { label: "Picks", value: matchups.filter((m) => m.pick != null).length },
+            { label: "Predictions", value: matchups.filter((m) => m.pick != null).length },
           ]}
         />
       )}

@@ -6,7 +6,7 @@ import { PageDescription, PageHeader, PageShell, PageTitle } from "@/components/
 export const metadata: Metadata = {
   title: "LMB Model Methodology",
   description:
-    "How the LMB forecast works: hierarchical Bayesian batter and pitcher skills from LMB play-by-play since 2021, park effects pooled toward altitude, a lineup Monte Carlo simulation, a 50/50 log-odds blend with the Kalshi midpoint, and picks priced at the Kalshi ask plus fee.",
+    "How the LMB forecast works: hierarchical Bayesian batter and pitcher skills from LMB play-by-play since 2021, park effects pooled toward altitude, a lineup Monte Carlo simulation, a 50/50 log-odds blend with the Kalshi midpoint, and predictions priced at the Kalshi ask plus fee.",
 };
 
 const p = "text-sm leading-relaxed text-muted-foreground";
@@ -61,17 +61,17 @@ export default function Page() {
         </p>
       </MethodologySection>
 
-      <MethodologySection title="Picks">
+      <MethodologySection title="Predictions">
         <p className={p}>
-          A game gets at most one moneyline pick: the team with the highest expected value at its Kalshi ask plus the
-          trading fee. Value picks have a non-negative expected value and leans a small negative one. Each day also
+          A game gets at most one moneyline prediction: the team with the highest expected value at its Kalshi ask plus the
+          trading fee. Value predictions have a non-negative expected value and leans a small negative one. Each day also
           has a minimum of three games, ranked an hour before the day&apos;s first pitch. The ask sits above the
-          midpoint, so most picks carry a small negative expected value, and the record is a benchmark of the forecast
+          midpoint, so most predictions carry a small negative expected value, and the record is a benchmark of the forecast
           against the market rather than a claim of profit.
         </p>
         <p className={p}>
-          Every pick is graded at one unit at its frozen ask plus fee. The full record is in the{" "}
-          <Link href="/lmb/history?view=picks" className={link}>pick history</Link>.
+          Every prediction is graded at one unit at its frozen ask plus fee. The full record is in the{" "}
+          <Link href="/lmb/history?view=picks" className={link}>prediction history</Link>.
         </p>
       </MethodologySection>
 

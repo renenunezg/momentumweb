@@ -190,7 +190,7 @@ export function MethodologyContent() {
         <p className={p}>
           The{" "}
           <Link className={link} href="/nhl/performance">performance page</Link>{" "}
-          has the record by market, month, edge and pick rule, how the recorded
+          has the record by market, month, edge and selection rule, how the recorded
           prices compare with the closing line, and the forecast&apos;s log
           loss and total error against the market, for the live season and the
           backtest. On the{" "}
@@ -198,7 +198,7 @@ export function MethodologyContent() {
           in progress opens its live win probability and how it is computed.
         </p>
         <p className={p}>
-          Earlier pick rules, kept apart on the performance page:
+          Earlier selection rules, kept apart on the performance page:
         </p>
         <ul className={list}>
           <li>

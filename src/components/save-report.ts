@@ -202,11 +202,11 @@ function drawGame(surface: ReportSurface, data: Extract<Report, { kind: "game" }
     if (win == null || push == null) return;
     const track = y + (single ? (metrics ? 164 : 200) : 84);
     if (single && metrics) {
-      text("Pick wins   " + formatPct(win), 92, track - 22, 27, 315, accent);
+      text("Win   " + formatPct(win), 92, track - 22, 27, 315, accent);
       ctx.textAlign = "center";
       text("Push   " + formatPct(push), 600, track - 22, 27, 315, muted);
       ctx.textAlign = "right";
-      text("Pick loses   " + formatPct(Math.max(0, 1 - win - push)), 1108, track - 22, 27, 315);
+      text("Loss   " + formatPct(Math.max(0, 1 - win - push)), 1108, track - 22, 27, 315);
       ctx.textAlign = "left";
       metrics.forEach(([name, value], i) => {
         const x = 92 + 352 * i;

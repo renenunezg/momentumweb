@@ -396,7 +396,7 @@ export function PerformanceTabs({
                       v1 through May 11 and v2 from May 12. Predictions through November 1 are staked at
                       quarter-Kelly and count only if they clear the edge gate (4.5 percent on moneyline and run
                       line, 6.5 percent on totals), so some plays shown on the day are not counted. From November
-                      2 every published pick counts at a flat 1 unit. Prices are the best pregame line published.
+                      2 every published prediction counts at a flat 1 unit. Prices are the best pregame line published.
                       {(liveKpis.n_written_after_start > 0 || liveKpis.n_rewritten > 0) && (
                         <> {liveKpis.n_written_after_start} predictions were written after first pitch and {liveKpis.n_rewritten} belong to a day whose predictions were later rewritten; both stay in the record and are flagged in the export.</>
                       )}{" "}
@@ -463,7 +463,7 @@ export function PerformanceTabs({
                     </Table>
                   </Section>
                 )}
-                <Section title="By market" details={<p>Picks through November 1 are sized at quarter-Kelly, and later picks at 1 unit.</p>}>
+                <Section title="By market" details={<p>Predictions through November 1 are sized at quarter-Kelly, and later predictions at 1 unit.</p>}>
                   <div className="grid gap-6 md:grid-cols-2">
                     {[
                       { title: `v2, current model, since ${formatDate(V2_CUTOVER_DATE)}`, kpis: eraKpis?.v2 ?? liveKpis, row: current },

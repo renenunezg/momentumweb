@@ -126,7 +126,7 @@ export function PickKpis({
         sub={unavailable || !ruleEv ? undefined : `Current rule · ${ruleEv.picks} predictions`}
         tooltip={
           ruleEv
-            ? `Average expected profit per unit when published, on the predictions made under the current pick rule (since ${formatDate(ruleEv.first_decision_at)}), including pending ones. Earlier rules priced expected value differently and are listed under Record by pick rule. Expected profit is a forecast.`
+            ? `Average expected profit per unit when published, on the predictions made under the current selection rule (since ${formatDate(ruleEv.first_decision_at)}), including pending ones. Earlier rules priced expected value differently and are listed under Record by selection rule. Expected profit is a forecast.`
             : "Average expected profit per unit when published, including pending predictions. Expected profit is a forecast."
         }
       />
@@ -401,7 +401,7 @@ export function PickBreakdown({
               {row.thin_sample && <span className="sample-tag">Small sample</span>}
             </span>
           ) },
-          { label: "Predictions", short: weekly ? "Picks" : undefined, cell: row => row.picks },
+          { label: "Predictions", short: weekly ? "Pred." : undefined, cell: row => row.picks },
           { label: "W-L-P", cell: row => `${row.wins}-${row.losses}-${row.pushes}` },
           { label: "Win rate", cell: row => <PerformanceRate value={row.win_rate} /> },
           { label: "Pending", short: weekly ? "Pend." : undefined, cell: row => weekly && row.pending
@@ -539,7 +539,7 @@ export function PickPolicy({
           decision into a No Play does not remove it. On October 12, 2026 the
           week 7 slate published under v8 was replaced by v11 decisions before
           any game started. The 15 original predictions are archived in the
-          model repository&apos;s pick ledger as superseded and would have
+          model repository&apos;s prediction ledger as superseded and would have
           scored +1.96u against the +1.23u of their replacements.
         </p>
       )}

@@ -52,7 +52,7 @@ export async function fetchHistorySummary(
   const metric: FootballPickMetric = {
     season: filters.season,
     segment_kind: filters.market === "all" ? "overall" : "market",
-    segment: filters.market === "all" ? "All picks" : filters.market,
+    segment: filters.market === "all" ? "All predictions" : filters.market,
     picks: 0,
     no_plays: 0,
     pending: 0,

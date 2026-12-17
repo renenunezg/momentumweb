@@ -20,7 +20,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "LMB Forecast History",
   description:
-    "Every LMB forecast frozen at first pitch next to the final score, and every moneyline pick with its Kalshi price, tier and result.",
+    "Every LMB forecast frozen at first pitch next to the final score, and every moneyline prediction with its Kalshi price, tier and result.",
 };
 
 type View = "forecasts" | "picks";
@@ -82,12 +82,12 @@ function ForecastTable({ games }: { games: LmbForecastGame[] }) {
 function PickTable({ picks }: { picks: LmbLedgerEntry[] }) {
   return (
     <Table>
-      <TableCaption className="sr-only">LMB moneyline picks with their frozen Kalshi prices and results</TableCaption>
+      <TableCaption className="sr-only">LMB moneyline predictions with their frozen Kalshi prices and results</TableCaption>
       <TableHeader>
         <TableRow>
           <TableHead>Date</TableHead>
           <TableHead>Game</TableHead>
-          <TableHead>Pick</TableHead>
+          <TableHead>Prediction</TableHead>
           <TableHead>Tier</TableHead>
           <TableHead className="text-right">Price</TableHead>
           <TableHead className="text-right">Prob.</TableHead>
@@ -164,7 +164,7 @@ export default async function HistoryPage({
           <PageTitle>LMB Forecast History</PageTitle>
           <PageDescription>
             {view === "picks"
-              ? "Each moneyline pick with the Kalshi ask and fee frozen at first pitch, graded at one unit."
+              ? "Each moneyline prediction with the Kalshi ask and fee frozen at first pitch, graded at one unit."
               : "Each game's forecast frozen at first pitch, beside the final score. Home win is the published probability."}
           </PageDescription>
         </div>
@@ -177,19 +177,19 @@ export default async function HistoryPage({
         current={hrefs[view]}
         sections={[
           { href: hrefs.forecasts, label: "Forecasts" },
-          { href: hrefs.picks, label: "Picks" },
+          { href: hrefs.picks, label: "Predictions" },
         ]}
       />
       {history.count === 0 ? (
         <Notice>
-          {view === "picks" ? "No picks have been recorded yet." : "No forecasts have been recorded yet."} The LMB season
+          {view === "picks" ? "No predictions have been recorded yet." : "No forecasts have been recorded yet."} The LMB season
           runs from April to September, and forecasts appear here once its games start.
         </Notice>
       ) : (
         <>
           {"games" in history ? <ForecastTable games={history.games} /> : <PickTable picks={history.picks} />}
           <p className="type-meta text-muted-foreground">
-            {history.total} {view === "picks" ? "picks" : "games"}, newest first.
+            {history.total} {view === "picks" ? "predictions" : "games"}, newest first.
           </p>
           <HistoryPager page={page} totalPages={totalPages} pageUrl={pageUrl} />
         </>

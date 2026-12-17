@@ -16,7 +16,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "LMB Model Performance",
   description:
-    "How the LMB forecast scores: log loss, Brier score and accuracy on every graded game, the same forecasts against the Kalshi close on the games Kalshi priced, calibration, and the record of its moneyline picks at one unit.",
+    "How the LMB forecast scores: log loss, Brier score and accuracy on every graded game, the same forecasts against the Kalshi close on the games Kalshi priced, calibration, and the record of its moneyline predictions at one unit.",
 };
 
 const WINDOWS: { key: string; label: string }[] = [
@@ -84,7 +84,7 @@ export default async function PerformancePage() {
 
       {!performance.published || rows.length === 0 ? (
         <Notice>
-          No LMB games have been graded yet. Accuracy, calibration and pick results appear here once the season&apos;s
+          No LMB games have been graded yet. Accuracy, calibration and prediction results appear here once the season&apos;s
           first forecasts are final; the LMB season runs from April to September.
         </Notice>
       ) : (
@@ -176,17 +176,17 @@ export default async function PerformancePage() {
           </PageSection>
 
           <PageSection aria-labelledby="picks-heading">
-            <h2 id="picks-heading" className="type-section">Moneyline picks</h2>
+            <h2 id="picks-heading" className="type-section">Moneyline predictions</h2>
             <p className="max-w-3xl text-sm text-muted-foreground">
               At most one team per game, priced at the frozen Kalshi ask plus fee and graded at one unit. ROI is units
-              per pick. {settled < 30 && "The sample is too small to establish an edge."}
+              per prediction. {settled < 30 && "The sample is too small to establish an edge."}
             </p>
             <Table>
-              <TableCaption className="sr-only">Pick results by window</TableCaption>
+              <TableCaption className="sr-only">Prediction results by window</TableCaption>
               <TableHeader>
                 <TableRow>
                   <TableHead>Window</TableHead>
-                  <TableHead className="text-right">Picks</TableHead>
+                  <TableHead className="text-right">Predictions</TableHead>
                   <TableHead className="text-right">Record</TableHead>
                   <TableHead className="text-right">Units</TableHead>
                   <TableHead className="text-right">ROI</TableHead>
@@ -208,11 +208,11 @@ export default async function PerformancePage() {
             </Table>
             {tiers.length > 0 && (
               <Table>
-                <TableCaption className="sr-only">Graded picks this season by tier</TableCaption>
+                <TableCaption className="sr-only">Graded predictions this season by tier</TableCaption>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{performance.season} by tier</TableHead>
-                    <TableHead className="text-right">Picks</TableHead>
+                    <TableHead className="text-right">Predictions</TableHead>
                     <TableHead className="text-right">Record</TableHead>
                     <TableHead className="text-right">Units</TableHead>
                     <TableHead className="text-right">ROI</TableHead>
@@ -236,10 +236,10 @@ export default async function PerformancePage() {
               </Table>
             )}
             <p className="type-meta text-muted-foreground">
-              Value picks have a non-negative expected value at the ask plus fee and leans a small negative one; the
+              Value predictions have a non-negative expected value at the ask plus fee and leans a small negative one; the
               daily minimum adds three games a day, ranked an hour before the first pitch. The ask sits above the
-              midpoint, so most picks carry a small negative expected value. Avg cost is the ask plus fee. Every graded
-              pick is in the <Link href="/lmb/history?view=picks" className="underline underline-offset-4">pick history</Link>.
+              midpoint, so most predictions carry a small negative expected value. Avg cost is the ask plus fee. Every graded
+              prediction is in the <Link href="/lmb/history?view=picks" className="underline underline-offset-4">prediction history</Link>.
             </p>
           </PageSection>
         </>

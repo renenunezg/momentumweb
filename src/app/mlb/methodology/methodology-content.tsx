@@ -69,8 +69,8 @@ const flowNodes = [
     items: [
       { label: "Market reconciliation", sub: "Sims reweighted to match ML, RL and total targets" },
       { label: "One score distribution", sub: "Win, RL, totals and percentiles share the weights" },
-      { label: "One pick per game", sub: "Highest expected value at the best price" },
-      { label: "Flat stakes", sub: "1 unit per pick, totals switched off" },
+      { label: "One prediction per game", sub: "Highest expected value at the best price" },
+      { label: "Flat stakes", sub: "1 unit per prediction, totals switched off" },
     ],
   },
 ];
@@ -80,7 +80,7 @@ const pipelineSteps = [
   { num: "02", name: "Lineups, Odds & Weather", desc: "Stats API lineups and weather, ML/RL/totals from The Odds API" },
   { num: "03", name: "Posterior Refit", desc: "Morning NUTS run in season: pitcher, batter, park (about 15 min)" },
   { num: "04", name: "Score Games", desc: "30 posterior draws × ~333 sims, ~10,000 per matchup" },
-  { num: "05", name: "Derive Markets", desc: "Sims reweighted to the market targets, then one pick per game" },
+  { num: "05", name: "Derive Markets", desc: "Sims reweighted to the market targets, then one prediction per game" },
   { num: "06", name: "Verify & Publish", desc: "Pairing, range, anti-correlation and posterior-age checks, then a write to Supabase" },
 ];
 
@@ -131,7 +131,7 @@ export function MethodologyContent({
             empirical baserunner-advancement table, weather effects, and per-game
             posterior draws that carry parameter uncertainty through. It replaced an
             XGBoost regressor (v1) after a 542-game comparison against v1&apos;s live
-            picks. v2 was scored in sample there, because its skill model had been fit
+            predictions. v2 was scored in sample there, because its skill model had been fit
             on data that included those games. The live record since May 12 is the
             out-of-sample evidence.
           </p>
@@ -142,7 +142,7 @@ export function MethodologyContent({
               { label: "Training data", val: "~480k PAs across 2024, 2025 and 2026 to date, growing nightly" },
               { label: "Simulator", val: "30 posterior draws × ~333 sims each (~10,000 per matchup)" },
               { label: "Probability output", val: "Sim reconciled with the market consensus, with p10/p90 bands" },
-              { label: "Picks", val: "At most one ML or RL pick per game at 1 unit, totals off" },
+              { label: "Predictions", val: "At most one ML or RL prediction per game at 1 unit, totals off" },
             ].map(({ label, val }) => (
               <Card key={label} size="sm"><CardContent>
                 <p className="type-eyebrow text-muted-foreground">{label}</p>
@@ -188,13 +188,13 @@ export function MethodologyContent({
         <div className="space-y-section text-sm">
           <ChangelogEntry
             date="November 2, 2026"
-            title="One market-priced pick per game at a flat unit"
+            title="One market-priced prediction per game at a flat unit"
           >
-            On the 2026 games, 327 replayed moneyline picks over the 4.5-point bar won
+            On the 2026 games, 327 replayed moneyline predictions over the 4.5-point bar won
             42%, against a claimed 51% and a market-implied 42%, so the sim&apos;s edge
-            was noise. Each game now publishes at most one pick, priced from the market
+            was noise. Each game now publishes at most one prediction, priced from the market
             consensus and staked at 1 unit in place of quarter-Kelly sizing. Earlier
-            picks keep the thresholds they were flagged under.
+            predictions keep the thresholds they were flagged under.
           </ChangelogEntry>
 
           <ChangelogEntry
@@ -277,7 +277,7 @@ export function MethodologyContent({
                 accent="brand"
               >
                 Replaced the v1 XGBoost regressor after a 542-game comparison (Mar 26 to May 9,
-                2026), scored in sample for v2 against v1&apos;s live picks: Brier and log
+                2026), scored in sample for v2 against v1&apos;s live predictions: Brier and log
                 loss about 7% lower, max calibration gap from 42% to 3%, ROI higher on each
                 market on paper. Totals then kept losing live.
               </ChangelogEntry>
@@ -313,7 +313,7 @@ export function MethodologyContent({
             The skill layer learns slow-moving parameters from years of Statcast data and
             is refit each morning of the season. The simulator turns them into per-game
             run distributions, and the markets layer reconciles those with the betting
-            market and picks at most one bet per game.
+            market and selects at most one bet per game.
           </p>
           <div className="mt-4 flex flex-col gap-2 md:flex-row md:items-stretch md:gap-0">
             {flowNodes.map((node, i) => (
@@ -355,11 +355,11 @@ export function MethodologyContent({
           <p className="leading-relaxed text-muted-foreground">
             Predictions track lineups, scratches and late odds up to first pitch. Once a
             game starts its row is frozen, the database refuses any later write to it,
-            and that final pregame version is what gets graded. A pick shown in the
+            and that final pregame version is what gets graded. A prediction shown in the
             morning can change or disappear after a re-score. Earlier versions and all
-            odds quotes stay in an append-only history. A pick also requires a known
+            odds quotes stay in an append-only history. A prediction also requires a known
             starter, a fully posted lineup and enough pitching-usage evidence, so a game
-            scored on a fallback lineup gets no pick.
+            scored on a fallback lineup gets no prediction.
           </p>
 
           <div className="mt-4 flex flex-col gap-2 md:flex-row md:items-start md:gap-0">
@@ -579,7 +579,7 @@ export function MethodologyContent({
       <MethodologySection
         id="markets"
         title="From Simulated Runs to Market Probabilities"
-        subtitle="Weighted frequencies over the simulated games, reconciled with the market, and one flat-stake pick per game"
+        subtitle="Weighted frequencies over the simulated games, reconciled with the market, and one flat-stake prediction per game"
       >
         <div className="space-y-4 text-sm leading-relaxed">
           <p>
@@ -622,7 +622,7 @@ export function MethodologyContent({
             numbers on a game describe one score distribution. If matching the market
             would lean on too few simulated games, the reweighting is rejected. The game
             then shows the moneyline blend, the plain sim for everything else, and no
-            pick. A game with no paired moneyline shows the shifted sim probability.
+            prediction. A game with no paired moneyline shows the shifted sim probability.
           </p>
 
           <p>
@@ -635,18 +635,18 @@ export function MethodologyContent({
           </p>
 
           <p>
-            Each game publishes at most one pick, the moneyline or run-line side with
-            the highest expected value at the best available price. The pick probability
+            Each game publishes at most one prediction, the moneyline or run-line side with
+            the highest expected value at the best available price. The probability
             behind that expected value is the de-vigged
             consensus, nudged toward the sim at a weight of 0.07 on moneylines and not
             at all on run lines, because on the 2026 games the sim added almost nothing
-            the market did not already know. A pick at or above zero expected value is
+            the market did not already know. A prediction at or above zero expected value is
             tier value, one slightly below it a lean, and each date&apos;s three
-            best-priced games publish a minimum pick even below that floor so every
-            slate has picks. Every pick is staked at 1 unit. Totals stay switched off.
+            best-priced games publish a minimum prediction even below that floor so every
+            slate has predictions. Every prediction is staked at 1 unit. Totals stay switched off.
           </p>
           <p className="text-muted-foreground">
-            Picks published before November 2, 2026 were flagged when the modeled
+            Predictions published before November 2, 2026 were flagged when the modeled
             probability beat the best price&apos;s implied probability by 4.5 points
             (6.5 for totals), sized at quarter-Kelly, and are still graded that way. A
             high-variance flag marks games where a team&apos;s simulated runs stdev
@@ -740,14 +740,14 @@ export function MethodologyContent({
       <MethodologySection
         id="backtest"
         title="Head-to-Head Backtest vs Frozen v1"
-        subtitle="542 games, March 26 to May 9, 2026, scored in sample for v2 against v1's live picks."
+        subtitle="542 games, March 26 to May 9, 2026, scored in sample for v2 against v1's live predictions."
       >
         <div className="space-y-4 text-sm leading-relaxed">
           <p>
             Before cutover, v2 was benchmarked against a pinned copy of the v1 XGBoost
             baseline on every completed 2026 game where both models had a prediction.
             v2&apos;s skill model had been fit on 2024 to 2026 data that included these
-            games, so its side is in sample. v1&apos;s side is its live picks. The table
+            games, so its side is in sample. v1&apos;s side is its live predictions. The table
             shows that v2 fit the season better. Whether it forecasts better out of
             sample is a question for the live record since May 12.
           </p>

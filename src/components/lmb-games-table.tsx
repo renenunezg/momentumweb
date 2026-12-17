@@ -132,7 +132,7 @@ export function LmbGamesTable({ matchups }: { matchups: LmbMatchup[] }) {
           <TableHead className="text-right">Win</TableHead>
           <TableHead className="text-right">Sim</TableHead>
           <TableHead className="text-right">Kalshi</TableHead>
-          <TableHead className="text-right">Pick</TableHead>
+          <TableHead className="text-right">Prediction</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

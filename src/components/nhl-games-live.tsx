@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { NhlGamesTable, type NhlMatchup } from "@/components/nhl-games-table";
+import { NhlGameCards, NhlGamesTable, type NhlMatchup } from "@/components/nhl-games-table";
+import { ToggleGroup } from "@/components/toggle-group";
 import { NHL_POLL_MS, type NhlLiveGame } from "@/lib/nhl-live";
 
 function merge(matchups: NhlMatchup[], games: NhlLiveGame[]): NhlMatchup[] {
@@ -27,6 +28,7 @@ export function NhlGamesLive({
   date: string;
 }) {
   const [matchups, setMatchups] = useState<NhlMatchup[]>(initial);
+  const [layout, setLayout] = useState<"cards" | "table">("cards");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const done = allFinal(matchups);
 
@@ -78,5 +80,16 @@ export function NhlGamesLive({
     };
   }, [date, done]);
 
-  return <NhlGamesTable matchups={matchups} />;
+  return (
+    <div className="space-y-3">
+      <ToggleGroup
+        label="Games layout"
+        variant="pill"
+        options={[{ key: "cards", label: "Game cards" }, { key: "table", label: "Full table" }]}
+        value={layout}
+        onChange={setLayout}
+      />
+      {layout === "cards" ? <NhlGameCards matchups={matchups} /> : <NhlGamesTable matchups={matchups} />}
+    </div>
+  );
 }

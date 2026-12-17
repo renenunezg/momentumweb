@@ -1,5 +1,5 @@
 import { teamColor } from "@/lib/team-colors";
-import { GameForecasts } from "./matchup";
+import { GameForecast } from "./matchup";
 import { SITE_TIME_ZONE } from "@/lib/site-time";
 import { Fragment } from "react";
 import { TeamLogo } from "@/components/team-logo";
@@ -181,55 +181,100 @@ function TeamRow({
   );
 }
 
-export function NhlGamesTable({ matchups }: { matchups: NhlMatchup[] }) {
+function GameStatus({ matchup, showScore = false }: { matchup: NhlMatchup; showScore?: boolean }) {
+  const { projection, live } = matchup;
+  if (!live || live.state === "pre") return null;
   return (
     <>
-    <GameForecasts label="Expected goals" games={matchups.map(match => {
-      const p = match.projection;
-      function side(key: "home" | "away") {
-        const { price, provider } = pregameQuote(match, key);
-        return {
-          name: p[`${key}_team`], logo: match[key], color: teamColor(match[key]),
-          pricing: { fair: p[`${key}_fair_price`], price, provider },
-        };
-      }
-      return {
+      <span aria-live={showScore ? "polite" : undefined} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className={cn("type-eyebrow", live.state === "in" ? "text-primary" : "text-muted-foreground")}>
+          {live.detail}
+        </span>
+        {showScore && live.away_score != null && live.home_score != null && (
+          <strong className="whitespace-nowrap text-sm tabular-nums">
+            {projection.away_team_abbr} {live.away_score} – {live.home_score} {projection.home_team_abbr}
+          </strong>
+        )}
+      </span>
+      <LiveProbabilityDialog
+        league="nhl"
+        awayLogo={matchup.away}
+        homeLogo={matchup.home}
+        gameId={projection.game_id}
+        away={projection.away_team}
+        home={projection.home_team}
+      />
+    </>
+  );
+}
+
+function NhlGameCard({ matchup }: { matchup: NhlMatchup }) {
+  const { projection: p, live, moneyline, total } = matchup;
+  const mlPick = moneyline?.status === "recommended";
+  const totalPick = total?.status === "recommended";
+  function side(key: "home" | "away") {
+    const { price, provider } = pregameQuote(matchup, key);
+    return {
+      name: p[`${key}_team`], short: p[`${key}_team_abbr`], logo: matchup[key], color: teamColor(matchup[key]),
+      pricing: { fair: p[`${key}_fair_price`], price, provider },
+    };
+  }
+  return (
+    <GameForecast
+      label="Expected goals"
+      game={{
         id: p.game_id, time: startLabel(p.start_date),
         away: side("away"), home: side("home"),
         scores: [p.away_lambda, p.home_lambda], chances: [p.away_win_prob, p.home_win_prob],
-      };
-    })} />
+      }}
+      status={live && live.state !== "pre" ? <GameStatus matchup={matchup} showScore /> : null}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3 text-sm font-semibold tabular-nums">
+        <span className="type-eyebrow text-muted-foreground">{mlPick && totalPick ? "Predictions" : "Prediction"}</span>
+        {mlPick && (
+          <span className="text-primary">
+            {moneyline.side === "home" ? p.home_team_abbr : p.away_team_abbr} ML {formatOdds(moneyline.price)}
+          </span>
+        )}
+        {totalPick && (
+          <span className="text-accent-amber">
+            {total.side === "over" ? "Over" : "Under"} {formatNumber(total.point, 1)} {formatOdds(total.price)}
+          </span>
+        )}
+        {!mlPick && !totalPick && (
+          <span className="font-normal text-muted-foreground">
+            {matchup.decisionsUnavailable ? "Unavailable" : moneyline && total ? "No play" : "Pending"}
+          </span>
+        )}
+      </div>
+    </GameForecast>
+  );
+}
+
+export function NhlGameCards({ matchups }: { matchups: NhlMatchup[] }) {
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {matchups.map(matchup => <NhlGameCard key={matchup.projection.game_id} matchup={matchup} />)}
+    </div>
+  );
+}
+
+export function NhlGamesTable({ matchups }: { matchups: NhlMatchup[] }) {
+  return (
     <GamesTableLayout
       caption="Today's NHL games with model prices, partner-book prices, and live scores"
       projectionLabel="xG"
       showTotals
     >
       {matchups.map((matchup) => {
-        const { projection, live } = matchup;
+        const { projection } = matchup;
         return (
           <Fragment key={projection.game_id}>
             <GameMatchupHeader
               away={projection.away_team}
               home={projection.home_team}
               columnCount={8}
-              status={live && live.state !== "pre" && (
-                <>
-                  <span className={cn(
-                    "type-eyebrow",
-                    live.state === "in" ? "text-primary" : "text-muted-foreground",
-                  )}>
-                    {live.detail}
-                  </span>
-                  <LiveProbabilityDialog
-                    league="nhl"
-                    awayLogo={matchup.away}
-                    homeLogo={matchup.home}
-                    gameId={projection.game_id}
-                    away={projection.away_team}
-                    home={projection.home_team}
-                  />
-                </>
-              )}
+              status={<GameStatus matchup={matchup} />}
               detail={startLabel(projection.start_date)}
             />
             <TeamRow matchup={matchup} side="away" />
@@ -238,6 +283,5 @@ export function NhlGamesTable({ matchups }: { matchups: NhlMatchup[] }) {
         );
       })}
     </GamesTableLayout>
-    </>
   );
 }

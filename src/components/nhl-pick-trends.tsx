@@ -151,7 +151,7 @@ function RuleRecord({ rules }: { rules: NhlPickRule[] }) {
   return (
     <PageSection>
       <div className="space-y-2">
-        <h2 className="type-section">Record by pick rule</h2>
+        <h2 className="type-section">Record by selection rule</h2>
         <p className="text-sm text-muted-foreground">
           The rule that turns a forecast into a prediction has changed during
           the record. Each row counts only the predictions that rule made.
@@ -160,7 +160,7 @@ function RuleRecord({ rules }: { rules: NhlPickRule[] }) {
         </p>
       </div>
       <Table>
-        <TableCaption className="sr-only">Prediction record by pick rule</TableCaption>
+        <TableCaption className="sr-only">Prediction record by selection rule</TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead>Rule</TableHead>
