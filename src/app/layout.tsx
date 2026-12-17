@@ -18,10 +18,6 @@ const barlow = Barlow({
 export const viewport: Viewport = {
   width: "device-width",
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f4f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#101114" },
-  ],
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
@@ -76,7 +72,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+          <div className="flex min-w-0 flex-1 flex-col bg-background">{children}</div>
           <ResumeRefresh />
           <SiteAnalytics />
           <SpeedInsights />

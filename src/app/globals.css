@@ -267,10 +267,11 @@ html.dark {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
   }
   html {
-    background-color: var(--background);
+    /* Safari samples the canvas above the page for the status bar. */
+    background-color: var(--nav-surface);
     @apply font-sans;
   }
   h1, h2, h3 {

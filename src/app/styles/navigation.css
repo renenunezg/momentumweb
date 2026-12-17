@@ -145,7 +145,7 @@ html.dark {
 }
 @media (width < 48rem) {
   .site-masthead { border: none; }
-  .site-masthead:not(:has(+ .section-nav)) { background: var(--background); }
+  html:not(:has(.section-nav)) { --nav-surface: var(--background); }
   .site-masthead:has(+ .section-nav) .primary-tabs { box-shadow: inset 0 -1px var(--panel-rule); }
   .primary-tabs { padding-bottom: 4px; }
   .primary-tabs a { padding-inline: 6px; min-width: 12.5%; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { NavigationLink as Link } from "@/components/navigation-link";
 import { useTabMotion } from "./use-tab-motion";
@@ -17,6 +18,29 @@ const links = [
 export function SiteHeader() {
   const pathname = usePathname();
   const primary = useTabMotion<HTMLElement>(pathname);
+
+  // Browsers that use theme-color should follow the actual masthead, including
+  // a saved theme that differs from the system preference.
+  useEffect(() => {
+    const root = document.documentElement;
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    const sync = () => {
+      meta.content = getComputedStyle(root).backgroundColor;
+    };
+    sync();
+    document.head.append(meta);
+    const theme = new MutationObserver(sync);
+    theme.observe(root, { attributes: true, attributeFilter: ["class"] });
+    const mobile = window.matchMedia("(width < 48rem)");
+    mobile.addEventListener("change", sync);
+    return () => {
+      theme.disconnect();
+      mobile.removeEventListener("change", sync);
+      meta.remove();
+    };
+  }, []);
+
   return (
     <header className="site-masthead relative z-10">
       <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-1 px-page-gutter pt-3 md:flex-row md:items-center md:justify-between md:gap-6 md:py-2.5">
