@@ -49,6 +49,19 @@
   background: var(--muted);
 }
 .outcome-track > :last-child { box-shadow: -2px 0 var(--card); }
+
+.football-prediction .forecast-score { padding-block: .75rem 1.125rem; }
+.football-prediction .team-orbit { max-width: 5rem; max-height: 4.25rem; }
+.football-prediction .outcome-track { height: .625rem; margin-block: .25rem .5rem; }
+
+@media (min-width: 40rem) {
+  .football-prediction .forecast-score { padding-block: .5rem .875rem; }
+  .football-prediction .team-orbit { width: 3.75rem; height: 3.125rem; }
+  .football-prediction .forecast-team { margin-top: .25rem; font-size: 1rem; }
+  .football-prediction .forecast-points { font-size: 2.25rem; }
+  .football-prediction .outcome-track { height: .5rem; margin-block: .125rem .25rem; }
+}
+
 @media screen and (prefers-reduced-motion: no-preference) {
   .outcome-track { animation: draw-series 480ms ease-out; }
   .forecast-score .team-orbit { animation: team-entry 300ms ease-out; }

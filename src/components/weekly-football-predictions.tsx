@@ -124,7 +124,7 @@ export function WeeklyFootballPredictions({
 
   return (
     <div className="space-y-3">
-      <div className="grid items-center gap-2 border-b pb-3 md:grid-cols-[1fr_auto]">
+      <div className="grid items-center gap-2 border-b pb-3 md:grid-cols-[1fr_auto] md:[&_input]:w-40">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <ToggleGroup
             label="Prediction market"
@@ -276,9 +276,9 @@ function GamePredictions({
       role="article"
       aria-label={`${game.away_team} at ${game.home_team}`}
       size="sm"
-      className="data-[size=sm]:gap-0 data-[size=sm]:py-0"
+      className="football-prediction data-[size=sm]:gap-0 data-[size=sm]:py-0"
     >
-      <CardHeader className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-muted/35 sm:gap-x-5 py-2">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-muted/35 py-1 sm:gap-x-5 sm:py-0">
         <h3
           className={cn(
             "type-subsection flex min-w-0 flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2",
@@ -396,9 +396,14 @@ function GamePredictions({
       >
         {ordered.map(({ pick, label, odds, pricing, qualification, report }) => (
           <FootballPickDetails key={pick.market} pick={pick} league={league} game={game} label={label}>
-            <span className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-lg leading-tight font-semibold tracking-tight sm:text-xl">
+            <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <span className="text-lg leading-tight font-semibold tracking-tight">
                 {label} <span className="ml-1 text-primary">{odds}</span>
+              </span>
+              <span className="type-meta order-last w-full text-muted-foreground @min-[36rem]:order-none @min-[36rem]:mr-auto @min-[36rem]:w-auto">
+                {[MARKET_LABELS[pick.market as keyof typeof MARKET_LABELS], pick.provider, "American odds"]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
               {qualification && <QualificationBadge>{qualification}</QualificationBadge>}
               {pick.outcome !== "pending" && (
@@ -413,11 +418,6 @@ function GamePredictions({
                   {pick.profit_units != null ? ` · ${formatSigned(pick.profit_units, 2)}u` : ""}
                 </span>
               )}
-            </span>
-            <span className="type-meta text-muted-foreground">
-              {[MARKET_LABELS[pick.market as keyof typeof MARKET_LABELS], pick.provider, "American odds"]
-                .filter(Boolean)
-                .join(" · ")}
             </span>
             <OutcomeSummary pricing={pricing} report={report} />
           </FootballPickDetails>
@@ -441,7 +441,7 @@ function OutcomeSummary({ pricing, report }: Pick<ReturnType<typeof presentPick>
           {pricing.probabilityLabel} · {pricing.summary}
         </span>
       )}
-      <span className="mt-2 flex justify-between gap-1 text-xs text-muted-foreground">
+      <span className="mt-1 flex justify-between gap-1 text-xs text-muted-foreground">
         {outcomes.map(([label, prob], i) => (
           <span key={label} className={i === 0 ? "text-left" : i === 1 ? "text-center" : "text-right"}>
             {label}{" "}
@@ -454,11 +454,11 @@ function OutcomeSummary({ pricing, report }: Pick<ReturnType<typeof presentPick>
         ))}
       </span>
       {win != null && push != null && <OutcomeTrack win={win} push={push} />}
-      <span className="grid grid-cols-3 divide-x border-t pt-3">
+      <span className="grid grid-cols-3 divide-x border-t pt-2">
         {metrics.map(([label, value]) => (
-          <span key={label} className="px-2 first:pl-0 @min-[29rem]:px-5">
+          <span key={label} className="px-2 first:pl-0 @min-[29rem]:px-5 @min-[36rem]:flex @min-[36rem]:items-baseline @min-[36rem]:gap-2">
             <span className="block type-meta text-muted-foreground">{label}</span>
-            <strong className="mt-1 block font-semibold tabular-nums sm:text-lg">{value}</strong>
+            <strong className="block font-semibold tabular-nums sm:text-base">{value}</strong>
           </span>
         ))}
       </span>

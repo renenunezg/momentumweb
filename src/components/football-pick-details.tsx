@@ -26,7 +26,7 @@ export function FootballPickDetails({ children, ...props }: DetailsProps & { chi
       description={`${pickLabel(pick)} · ${pick.away_team} at ${pick.home_team}`}
       title={props.league === "cfb" ? "Research prediction" : "Recorded prediction"}
       trigger={children}
-      className="@container gap-2 bg-card px-4 py-4 sm:px-6 sm:py-5 transition-colors hover:bg-muted/60 focus-visible:z-10 focus-visible:-outline-offset-2"
+      className="@container gap-1 bg-card px-4 py-3 sm:px-5 transition-colors hover:bg-muted/60 focus-visible:z-10 focus-visible:-outline-offset-2"
     >
       <PickDetailsContent {...props} />
     </PredictionDialog>

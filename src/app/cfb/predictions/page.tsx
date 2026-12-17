@@ -29,7 +29,7 @@ export default async function PredictionsPage() {
   );
 
   return (
-    <PageShell>
+    <PageShell width="reading">
       <PageHeader>
         <div>
           <p className="type-eyebrow mb-2 text-muted-foreground">
