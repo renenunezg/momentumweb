@@ -62,7 +62,7 @@ export default async function AwardsPage({ searchParams }: {
         className={cn(TAB_ITEM, award === key ? TAB_ON : TAB_OFF)}>{key}</NavigationLink>)}
     </nav>
 
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-2">
       <h2 className="type-section">{AWARDS[award]}</h2>
       {!unavailable && meta?.status === "ready" && (
         <DownloadCardLink href={`/nfl/awards/card/${award.toLowerCase()}`} filename={`nfl-${award.toLowerCase()}-top-10.png`} label="Top 10 PNG" />

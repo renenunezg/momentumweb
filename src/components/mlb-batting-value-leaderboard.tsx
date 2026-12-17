@@ -629,7 +629,7 @@ export function BattingValueLeaderboard({
           {rows.length} hitters, {season}
         </span>
         {view === "hitters" && (
-          <DownloadCardLink href="/mlb/batting-value/card" filename="mlb-batting-value-top-10.png" label="Top 10 PNG" className="border border-border bg-background px-2 py-1.5 text-foreground" />
+          <DownloadCardLink href="/mlb/batting-value/card" filename="mlb-batting-value-top-10.png" label="Top 10 PNG" />
         )}
         <Pager page={current} totalPages={totalPages} onPage={setPage} />
       </div>

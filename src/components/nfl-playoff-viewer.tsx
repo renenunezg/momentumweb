@@ -186,10 +186,7 @@ export function NflPlayoffViewer({
         <ViewTabPanel value="bracket" className="min-w-0 space-y-6">
           <NflPlayoffBracket payload={payload} byId={byId} identities={identities} onTeam={setSelected}
             action={<DownloadCardLink
-                compact
-                className="shrink-0"
                 href="/nfl/playoffs/card"
-                landscapeHref="/nfl/playoffs/card/landscape"
                 filename={`nfl-projected-bracket-${payload.results_as_of.slice(0, 10)}.png`}
               />} />
           <div className="grid grid-cols-2 gap-3 border-y border-rule-strong sm:gap-4">

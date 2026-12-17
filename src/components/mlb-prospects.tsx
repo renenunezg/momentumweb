@@ -57,7 +57,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 const CONTROL_YEARS = 6;
 const RISK_LABEL: Record<string, string> = { safe: "Safe", medium: "Medium", high: "High", extreme: "Extreme" };
 const SELECT = "w-full text-sm sm:w-auto";
-const PNG_LINK = "h-10 border border-input bg-background px-3 text-foreground md:h-8";
 
 function percent(value: number | null): string {
   return value == null ? EMPTY : `${Math.round(value * 100)}%`;
@@ -596,22 +595,20 @@ export default function MlbProspects({
   };
 
   return (
-    <ViewTabs label="Prospect view" options={PROSPECT_VIEWS} value={view} onValueChange={setView}>
+    <ViewTabs label="Prospect view" options={PROSPECT_VIEWS} value={view} onValueChange={setView}
+      aside={view === "top" ? (
+        <DownloadCardLink href="/mlb/prospects/card/top" filename="mlb-prospects-top-10.png" label="Top 10 PNG" />
+      ) : view === "farms" && farms.length > 0 && (
+        <DownloadCardLink href="/mlb/prospects/card/farm" filename="mlb-farm-systems-top-10.png" label="Top 10 PNG" />
+      )}
+    >
       <ViewTabPanel value="top" className="min-w-0 space-y-section">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-4xl text-sm text-muted-foreground leading-relaxed">
-            The {top.length} best prospects, batters and pitchers together, ranked by peak grade with trade value breaking ties.
-          </p>
-          <DownloadCardLink href="/mlb/prospects/card/top" filename="mlb-prospects-top-10.png" label="Top 10 PNG" className={PNG_LINK} />
-        </div>
+        <p className="max-w-4xl text-sm text-muted-foreground leading-relaxed">
+          The {top.length} best prospects, batters and pitchers together, ranked by peak grade with trade value breaking ties.
+        </p>
         <ProspectList rows={top} sort="grade" empty="No prospects have been graded yet." />
       </ViewTabPanel>
       <ViewTabPanel value="farms" className="min-w-0 space-y-section">
-        {farms.length > 0 && (
-          <div className="flex justify-end">
-            <DownloadCardLink href="/mlb/prospects/card/farm" filename="mlb-farm-systems-top-10.png" label="Top 10 PNG" className={PNG_LINK} />
-          </div>
-        )}
         <MlbFarmSystems rows={farms} onSelectOrg={chooseOrg} />
       </ViewTabPanel>
       <ViewTabPanel value="players" className="min-w-0 space-y-section">
@@ -622,9 +619,17 @@ export default function MlbProspects({
           <PositionLeaderTabs label="Position" options={leaderOptions} value={filters.search ? null : filters.position} onChange={choosePosition} />
         </div>
         <ProspectComparison suggestions={rows} />
-        <ViewTabs label="Prospect role" options={PROSPECT_ROLES} value={role} onValueChange={(next) => update({ role: next, position: null })}>
+        <ViewTabs label="Prospect role" options={PROSPECT_ROLES} value={role} onValueChange={(next) => update({ role: next, position: null })}
+          aside={
+            <DownloadCardLink
+              href={`/mlb/prospects/card/${filters.position ? filters.position.toLowerCase() : "top"}`}
+              filename={`mlb-prospects-${filters.position ? filters.position.toLowerCase() : "overall"}-top-10.png`}
+              label={filters.position ? `${filters.position} top 10 PNG` : "Top 10 PNG"}
+            />
+          }
+        >
           <ViewTabPanel value={role} className="space-y-section">
-            <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap max-sm:[&>.poster-actions]:col-span-2">
+            <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
               <select aria-label="Organization" value={filters.org ?? ""} onChange={(e) => update({ org: e.target.value || null })} className={SELECT}>
                 <option value="">All organizations</option>
                 {PROSPECT_ORGS.map((org) => (
@@ -648,13 +653,6 @@ export default function MlbProspects({
                   <option key={sort.key} value={sort.key}>{sort.label}</option>
                 ))}
               </select>
-              {/* The position's ten most valuable, or the Top 100's head when no position is chosen. */}
-              <DownloadCardLink
-                href={`/mlb/prospects/card/${filters.position ? filters.position.toLowerCase() : "top"}`}
-                filename={`mlb-prospects-${filters.position ? filters.position.toLowerCase() : "overall"}-top-10.png`}
-                label={filters.position ? `${filters.position} top 10 PNG` : "Top 10 PNG"}
-                className={PNG_LINK}
-              />
               <input
                 type="search"
                 value={query}

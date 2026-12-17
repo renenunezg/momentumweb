@@ -19,9 +19,7 @@ export const revalidate = 604800;
 export const generateStaticParams = () => [];
 
 export async function GET(_request: Request, { params }: { params: Promise<{ stage: string }> }) {
-  const { stage: key } = await params;
-  const landscape = key.startsWith("wide-");
-  const stage = landscape ? key.slice(5) : key;
+  const { stage } = await params;
   const edition = (await fetchPlayoffEditions()).find((e) => e.stage.toLowerCase() === stage.toLowerCase());
   if (!edition) return NOT_FOUND();
   const { forecast } = edition;
@@ -46,7 +44,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sta
     };
   };
   return renderBracketPoster({
-    landscape,
     league: "MLB",
     title: "MLB Projected Bracket",
     context: `${forecast.season} · Before the ${PLAYOFF_STAGE_NAMES[edition.stage]}`,

@@ -34,13 +34,12 @@ export function MlbPlayoffEditions({
       {editions.map(({ stage: key, forecast }) => (
         <ViewTabPanel key={key} value={key} className="space-y-section">
           <div className="space-y-heading">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="type-section">
                 Before the {PLAYOFF_STAGE_NAMES[key]}
               </h2>
               <DownloadCardLink
                 href={`/mlb/playoffs/card/${key.toLowerCase()}`}
-                landscapeHref={`/mlb/playoffs/card/wide-${key.toLowerCase()}`}
                 filename={`mlb-projected-bracket-${forecast.season}-${key.toLowerCase()}.png`}
               />
             </div>

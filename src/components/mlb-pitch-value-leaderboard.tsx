@@ -473,7 +473,7 @@ export function PitchValueLeaderboard({
           {rows.length} {view === "pitchers" ? "pitchers" : pitchType ? `${pitchName(pitchType).toLowerCase()}s` : "pitch types"}, {season}
         </span>
         {view === "pitchers" && (
-          <DownloadCardLink href="/mlb/pitching-value/card" filename="mlb-pitching-value-top-10.png" label="Top 10 PNG" className="border border-border bg-background px-2 py-1.5 text-foreground" />
+          <DownloadCardLink href="/mlb/pitching-value/card" filename="mlb-pitching-value-top-10.png" label="Top 10 PNG" />
         )}
         <Pager page={current} totalPages={totalPages} onPage={setPage} />
       </div>

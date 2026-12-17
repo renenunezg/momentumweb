@@ -199,12 +199,15 @@ function PlayerCard({ row, detail, failed, onRetry, links, preview, positionRank
   const content = (
     <div className="min-w-0 space-y-4 py-3">
       {(!preview || !graded) && headlines}
-      <div className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] text-muted-foreground">
-        {graded && row.grade_low != null && row.grade_high != null && <span>Grade range {formatNumber(row.grade_low, 0)}–{formatNumber(row.grade_high, 0)}</span>}
-        {projectionNote && <span>{projectionNote}</span>}
-        {playerFacts(row).map((fact) => (
-          <span key={fact}>{fact}</span>
-        ))}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-[11px] text-muted-foreground">
+          {graded && row.grade_low != null && row.grade_high != null && <span>Grade range {formatNumber(row.grade_low, 0)}–{formatNumber(row.grade_high, 0)}</span>}
+          {projectionNote && <span>{projectionNote}</span>}
+          {playerFacts(row).map((fact) => (
+            <span key={fact}>{fact}</span>
+          ))}
+        </div>
+        {(!preview || !graded) && download}
       </div>
       {stats && <SeasonStatsPanel stats={stats} />}
       <div className="space-y-4 lg:space-y-5">
@@ -243,7 +246,6 @@ function PlayerCard({ row, detail, failed, onRetry, links, preview, positionRank
           </div>
         </div>
       )}
-      {(!preview || !graded) && download}
       {links.length > 0 && (
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
           {links.map((link) => (
@@ -297,7 +299,6 @@ function MlbComparison({
       <div className="flex items-center justify-between gap-2">
         <span className="type-eyebrow text-muted-foreground">Comparison</span>
         <DownloadCardLink
-          compact
           href={`/mlb/players/card/vs/${rows[0].player_id}/${rows[1].player_id}`}
           filename={`mlb-${slug(rows[0].player_name ?? String(rows[0].player_id))}-vs-${slug(rows[1].player_name ?? String(rows[1].player_id))}.png`}
         />
@@ -479,8 +480,7 @@ export default function MlbPlayerValues({
         <div className="grade-controls flex flex-wrap items-center gap-2">
           {/* Phones sort from the menu above the list, which covers both presets. */}
           <ToggleGroup label="Sort" options={PRESETS} value={preset} onChange={choosePreset} variant="pill" className="hidden md:inline-flex" />
-          {/* Capped on phones so the download link keeps its place beside it. */}
-          <select aria-label="Team" value={team} onChange={(e) => { setTeam(e.target.value); setPage(0); }} className="h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm max-sm:max-w-[12rem]">
+          <select aria-label="Team" value={team} onChange={(e) => { setTeam(e.target.value); setPage(0); }} className="h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm">
             {teams.map((option) => (
               <option key={option.key} value={option.key}>{option.label}</option>
             ))}

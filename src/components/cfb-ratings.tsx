@@ -139,7 +139,6 @@ export default function CfbRatings({
   const { season, week } = ratings[0];
   const card = (name: string) => ({
     href: `/cfb/ratings/card/${name}`,
-    landscapeHref: `/cfb/ratings/card/wide-${name}`,
     filename: `cfb-ratings-${name}-${season}-week-${week}.png`,
   });
 
@@ -177,7 +176,7 @@ export default function CfbRatings({
             overallRankLabel="D1 Rk"
             initialGroup={initialConference}
             onSelect={selectConference}
-            action={(conference) => <DownloadCardLink compact {...card(slug(conference))} />}
+            action={(conference) => <DownloadCardLink {...card(slug(conference))} />}
             market={marketStrength}
             limited={LIMITED}
             change={change}
@@ -224,7 +223,7 @@ function CfbUnitRatings({
   units: CfbTeamUnitRating[];
   ratings: CfbTeamRating[];
   logo: (r: { team_id: number }) => CfbTeamIdentity | undefined;
-  card: (name: string) => { href: string; landscapeHref: string; filename: string };
+  card: (name: string) => { href: string; filename: string };
 }) {
   const [classification, setClassification] = useState<ClassKey>("fbs");
   const powerRank = useMemo(
@@ -279,10 +278,12 @@ function CfbUnitRatings({
       }
       action={(key) => (
         <>
+          Rank
           <DownloadCardLink
             {...card(`${key}-${classification}`)}
             label={`${UNIT_COLUMNS.find((column) => column.key === key)?.label} ranking`}
           />
+          Top 5
           <DownloadCardLink {...card("units")} label="FBS top 5 by unit" />
         </>
       )}

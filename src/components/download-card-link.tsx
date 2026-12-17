@@ -2,155 +2,110 @@
 
 import { useState, type MouseEvent } from "react";
 import { Download, LoaderCircle, Share2 } from "lucide-react";
-import { ExportLayout } from "./export-layout";
-import { downloadGraphic, type ReportLayout } from "./export-file";
 import { cn } from "@/lib/utils";
 
-// A touch device that can hand a file to its share sheet. Read on the tap, so
-// the server and the first client render agree.
-function sharesFiles(): boolean {
-  if (!window.matchMedia("(pointer: coarse)").matches) return false;
-  try {
-    return navigator.canShare?.({ files: [new File([], "card.png", { type: "image/png" })] }) ?? false;
-  } catch {
-    return false;
-  }
-}
-
-// The image fetched for one href, and whether a tap is still loading it or the
-// share sheet is waiting on a second tap.
-type Shared = { href: string; file: File | null; phase: "idle" | "loading" | "ready" };
-
-// Saves the page's post-sized PNG (share-poster) under a name that says what
-// it shows. A plain anchor: next/link would prefetch the image. On a phone a
-// download lands in the files app, out of a post's photo picker, so there the
-// tap opens the share sheet with the image instead: save to photos or post it.
-export function DownloadCardLink({
-  href: original,
-  landscapeHref,
-  filename: originalName,
-  label = "Download PNG",
-  compact = false,
-  className,
-}: {
-  href: string;
-  landscapeHref?: string;
+type PngProps = {
   filename: string;
   label?: string;
-  // Icon only on phones, where the link shares a row with the view tabs.
-  compact?: boolean;
-  className?: string;
-}) {
-  const [layout, setLayout] = useState<ReportLayout>("portrait");
-  const wide = layout === "landscape" ? landscapeHref : undefined;
-  const href = wide ?? original;
-  const filename = wide ? originalName.replace(/\.png$/, "-landscape.png") : originalName;
-  const [shared, setShared] = useState<Shared | null>(null);
-  // The href follows the view, position or unit on screen; an image fetched
-  // for another one is not this link's.
-  const current = shared?.href === href ? shared : null;
-  const phase = current?.phase ?? "idle";
+};
+type PngSource =
+  | { href: string; render?: never }
+  | { href?: never; render: (button: HTMLElement) => Promise<Blob> };
 
-  async function share(event: MouseEvent<HTMLAnchorElement>) {
-    if (!sharesFiles()) return;
+function mobileShareAvailable() {
+  return typeof navigator.share === "function" && typeof navigator.canShare === "function"
+    && (navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches);
+}
+
+function saveFile(file: File) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+async function fetchCard(href: string) {
+  const response = await fetch(href);
+  if (!response.ok) throw new Error(`Card image returned ${response.status}`);
+  return response.blob();
+}
+
+// Key each export by the selected view so a second tap never shares an old image.
+export function DownloadCardLink(props: PngProps & { href: string }) {
+  return <PngDownload key={props.href} {...props} />;
+}
+
+export function PngDownload({ href, render, filename, label = "Download PNG" }: PngProps & PngSource) {
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState<File | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  async function download(event: MouseEvent<HTMLButtonElement | HTMLAnchorElement>) {
+    const share = mobileShareAvailable();
+    // Keep the original link and native download on desktop and without JS.
+    if (href && !share) return;
     event.preventDefault();
-    if (phase === "loading") return;
-    let file = current?.file ?? null;
+    if (busy) return;
+    const button = event.currentTarget;
+    setBusy(true);
+    setFailed(false);
     try {
+      let file = ready;
       if (!file) {
-        setShared({ href, file: null, phase: "loading" });
-        const response = await fetch(href);
-        if (!response.ok) throw new Error(`Card image returned ${response.status}`);
-        file = new File([await response.blob()], filename, { type: "image/png" });
+        const blob = render ? await render(button) : await fetchCard(href);
+        if (!button.isConnected) return;
+        if (!blob.size || blob.type !== "image/png") throw new Error("Invalid PNG");
+        file = new File([blob], filename, { type: "image/png" });
       }
-      await navigator.share({ files: [file] });
-      setShared({ href, file, phase: "idle" });
-    } catch (error) {
-      const reason = error instanceof DOMException ? error.name : null;
-      if (reason === "AbortError") {
-        // The sheet was dismissed.
-        setShared({ href, file, phase: "idle" });
-      } else if (reason === "NotAllowedError" && file) {
-        // The browser lets a tap open the sheet only briefly, and the image
-        // took longer to load. It is in hand now, so the next tap shares it.
-        setShared({ href, file, phase: "ready" });
-      } else {
-        setShared(null);
-        window.location.assign(href);
+      setReady(null);
+      if (share) {
+        try {
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file] });
+            return;
+          }
+        } catch (error) {
+          const reason = error instanceof DOMException || error instanceof Error ? error.name : null;
+          if (reason === "AbortError") return;
+          // iOS can expire the tap while a cold image loads. On the next tap
+          // call share synchronously, without repeating the fetch or render.
+          if (reason === "NotAllowedError" && !ready) {
+            setReady(file);
+            return;
+          }
+        }
       }
-    }
-  }
-
-  const [printing, setPrinting] = useState(false);
-  async function downloadPdf() {
-    setPrinting(true);
-    try {
-      let image: Blob | null = current?.file ?? null;
-      if (!image) {
-        const response = await fetch(href);
-        if (!response.ok) throw Error("Card unavailable");
-        image = await response.blob();
-      }
-      await downloadGraphic(image, filename.replace(/\.png$/, ""), "pdf");
+      saveFile(file);
     } catch {
-      await printCard();
+      setFailed(true);
     } finally {
-      setPrinting(false);
+      setBusy(false);
     }
   }
 
-  async function printCard() {
-    const frame = document.createElement("iframe");
-    frame.title = "Print " + filename;
-    frame.style.cssText = "position:fixed;width:1px;height:1px;right:0;bottom:0;border:0;opacity:0";
-    document.body.append(frame);
-    setPrinting(true);
-    try {
-      const win = frame.contentWindow;
-      if (!win) throw Error("Print frame unavailable");
-      const doc = win.document;
-      const style = doc.createElement("style");
-      const image = doc.createElement("img");
-      doc.body.append(image);
-      image.src = href;
-      await image.decode();
-      const orientation = image.naturalWidth > image.naturalHeight ? "landscape" : "portrait";
-      style.textContent = `@page { size: ${orientation}; margin: 0; } body { margin:0; } img { display:block; width:100%; height:99vh; object-fit:contain; }`;
-      doc.head.append(style);
-      win.addEventListener("afterprint", () => frame.remove(), { once: true });
-      win.print();
-    } catch {
-      frame.remove();
-      window.location.assign(href);
-    } finally {
-      setPrinting(false);
-    }
-  }
-
-  const Icon = phase === "loading" ? LoaderCircle : phase === "ready" ? Share2 : Download;
+  const Icon = busy ? LoaderCircle : ready ? Share2 : Download;
+  const name = ready ? "Tap to share" : label;
+  const props = {
+    onClick: download,
+    "aria-busy": busy,
+    "aria-label": name,
+    title: name,
+    className: "inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+  };
+  const icon = <Icon aria-hidden="true" className={cn("size-4", busy && "animate-spin")} />;
   return (
-    <span className="poster-actions inline-flex min-w-0 items-stretch justify-center gap-1">
-      {landscapeHref && <ExportLayout original layout={layout} onChange={setLayout}
-        disabled={printing || phase === "loading"} onPrint={printCard} />}
-      <a
-        href={href}
-        download={filename}
-        rel="nofollow"
-        onClick={share}
-        aria-busy={phase === "loading"}
-        className={cn(
-          "inline-flex flex-1 items-center justify-center gap-2 rounded-full whitespace-nowrap border bg-card px-3 py-1.5 type-label font-semibold text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-          className,
-        )}
-      >
-        <Icon aria-hidden="true" className={cn("h-4 w-4", phase === "loading" && "animate-spin")} />
-        <span className={cn(compact && "max-sm:sr-only")}>{phase === "ready" ? "Tap to share" : label}</span>
-      </a>
-      <button type="button" disabled={printing} onClick={downloadPdf}
-        aria-label={`Download ${filename.replace(/\.png$/, "")} PDF`}
-        className="rounded-full border bg-card px-2.5 text-xs font-semibold hover:text-primary print:hidden">
-        {printing ? "…" : "PDF"}
-      </button>
+    <span className="poster-actions relative inline-flex shrink-0 items-center print:hidden">
+      {href ? (
+        <a {...props} href={href} download={filename} rel="nofollow">{icon}</a>
+      ) : (
+        <button {...props} type="button" disabled={busy}>{icon}</button>
+      )}
+      {(ready || failed) && (
+        <span role="status" className="absolute right-0 top-full z-10 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-xs font-semibold text-popover-foreground shadow-sm">
+          {ready ? "Tap to share" : "PNG unavailable. Try again."}
+        </span>
+      )}
     </span>
   );
 }

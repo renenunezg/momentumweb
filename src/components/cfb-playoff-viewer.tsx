@@ -271,10 +271,7 @@ export function CfbPlayoffViewer({
             onTeam={setSelected}
             action={
               <DownloadCardLink
-                compact
-                className="shrink-0"
                 href="/cfb/playoffs/card"
-                landscapeHref="/cfb/playoffs/card/landscape"
                 filename={`cfb-${selectedField ? "" : "projected-"}bracket-${payload.results_as_of.slice(0, 10)}.png`}
               />
             }

@@ -80,7 +80,16 @@ function LmbPlayerCard({ row, model, positionRank }: { row: LmbPlayerRatingRow; 
         ...(form ? [form] : []),
         ...(positionRank ? [rankHeadline(row.pos, positionRank)] : []),
       ]} />
-      <PlayerReport facts={lmbFacts(row).map(fact => <span key={fact}>{fact}</span>)}>
+      <PlayerReport facts={<>
+        <span className="flex flex-wrap gap-x-4 gap-y-1">
+          {lmbFacts(row).map(fact => <span key={fact}>{fact}</span>)}
+        </span>
+        <DownloadCardLink
+          href={`/lmb/players/card/${row.pos.toLowerCase()}/${row.player_id}`}
+          filename={`lmb-${slug(row.name)}-card.png`}
+          label="Download card"
+        />
+      </>}>
         <div className="space-y-4 lg:space-y-5">
           {stats && <SeasonStatsPanel stats={stats} />}
           <SeasonStatsPanel
@@ -91,13 +100,6 @@ function LmbPlayerCard({ row, model, positionRank }: { row: LmbPlayerRatingRow; 
               tiers: [{ label: "Runs", stats: lmbLedger(row, model) }],
               note: "Runs are rounded to the nearest run; the total divided by the season's runs per win is his WAR.",
             }}
-          />
-        </div>
-        <div className="flex justify-end">
-          <DownloadCardLink
-            href={`/lmb/players/card/${row.pos.toLowerCase()}/${row.player_id}`}
-            filename={`lmb-${slug(row.name)}-card.png`}
-            label="Download card"
           />
         </div>
       </PlayerReport>
@@ -112,7 +114,6 @@ function LmbComparison({ rows }: { rows: [LmbPlayerRatingRow, LmbPlayerRatingRow
       <div className="flex items-center justify-between gap-2">
         <span className="type-eyebrow text-muted-foreground">Comparison</span>
         <DownloadCardLink
-          compact
           href={`/lmb/players/card/vs/${rows[0].player_id}/${rows[1].player_id}`}
           filename={`lmb-${slug(rows[0].name)}-vs-${slug(rows[1].name)}.png`}
         />
@@ -270,7 +271,7 @@ export default function LmbPlayerRatings({ rows, model }: { rows: LmbPlayerRatin
         <div className="board-tools grade-controls">
           {/* Phones sort from the menu above the list, which covers both presets. */}
           <ToggleGroup label="Sort" options={PRESETS} value={preset} onChange={choosePreset} variant="pill" className="hidden md:inline-flex" />
-          <select aria-label="Team" value={team} onChange={(e) => { setTeam(e.target.value); setPage(0); }} className="h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm max-sm:max-w-[12rem]">
+          <select aria-label="Team" value={team} onChange={(e) => { setTeam(e.target.value); setPage(0); }} className="h-10 min-w-0 rounded-md border border-input bg-background px-2 text-sm">
             {teams.map((option) => (
               <option key={option.key} value={option.key}>{option.label}</option>
             ))}

@@ -12,9 +12,7 @@ export const revalidate = 604800;
 export const generateStaticParams = () => [];
 
 export async function GET(_request: Request, { params }: { params: Promise<{ view: string }> }) {
-  const [{ view: key }, { ratings, asOf }, teams] = await Promise.all([params, fetchLatestRatings(), fetchTeams()]);
-  const landscape = key.startsWith("wide-");
-  const view = landscape ? key.slice(5) : key;
+  const [{ view }, { ratings, asOf }, teams] = await Promise.all([params, fetchLatestRatings(), fetchTeams()]);
   if (view !== "all" || !asOf) return new Response("Not found", { status: 404 });
   const previous = await fetchRatingsWeekBefore(asOf);
   const scales = NHL_RATING_COLUMNS.map((column) =>
@@ -31,7 +29,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ vie
     { label: "Window", kind: "plain" },
   ];
   return renderRatingsPoster({
-    landscape,
     league: "NHL",
     title: "NHL Model Ratings",
     context: `As of ${formatDate(asOf)}`,

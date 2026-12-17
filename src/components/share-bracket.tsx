@@ -133,7 +133,6 @@ export function renderBracketPoster({
   context,
   note,
   rounds,
-  landscape = false,
 }: {
   league: string;
   title: string;
@@ -141,7 +140,6 @@ export function renderBracketPoster({
   // The footer line: how to read the bracket.
   note: string;
   rounds: BracketRound[];
-  landscape?: boolean;
 }) {
   if (!rounds.length || !rounds[0].boxes.length) return NOT_FOUND();
   const first = rounds[0].boxes;
@@ -152,8 +150,7 @@ export function renderBracketPoster({
   const tops = rounds.map((round, i) => round.boxes.map((box, j) => middles[i][j] - boxHeight(box) / 2));
   const offset = Math.min(...tops.flat());
   const height = Math.ceil(Math.max(...rounds.flatMap((round, i) => round.boxes.map((box, j) => tops[i][j] + boxHeight(box)))) - offset) + BORDER * 2;
-  const frameWidth = landscape ? 1680 : POSTER_SIZE.width;
-  const span = frameWidth - FRAME_PADDING * 2 - COLUMN_GAP * (rounds.length - 1);
+  const span = POSTER_SIZE.width - FRAME_PADDING * 2 - COLUMN_GAP * (rounds.length - 1);
   const weights = rounds.map((round) => round.weight ?? 1);
   const widths = weights.map((weight) => Math.floor((span * weight) / weights.reduce((sum, w) => sum + w, 0)));
   // One type size across the columns, so a name reads the same in every round.
@@ -177,7 +174,7 @@ export function renderBracketPoster({
   });
   return renderShareFrame({
     eyebrow: league,
-    size: { width: frameWidth, height: Math.min(POSTER_SIZE.height, TABLE_CHROME + height) },
+    size: { width: POSTER_SIZE.width, height: Math.min(POSTER_SIZE.height, TABLE_CHROME + height) },
     headers: POSTER_HEADERS,
     body: (
       <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>

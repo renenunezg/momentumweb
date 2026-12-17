@@ -318,8 +318,12 @@ function GradeCard({
             })}
           </Accordion.Root>
         )}
-        {player && <BarLegend traits={player.traits.filter((t) => lines.some((line) => line.name === t.trait))} />}
-        {desktop && !preview && download}
+        {player && (
+          <div className="flex items-center justify-between gap-2">
+            <BarLegend traits={player.traits.filter((t) => lines.some((line) => line.name === t.trait))} />
+            {desktop && !preview && download}
+          </div>
+        )}
         </>}
       </div>
   );
@@ -503,7 +507,6 @@ function ComparePanel({
           <span className="flex items-center gap-2">
             {players[0] && players[1] && (
               <DownloadCardLink
-                compact
                 href={`/${sport}/players/card/${rows[0].positionGroup.toLowerCase()}/${encodeURIComponent(rows[0].athleteId)}/vs/${encodeURIComponent(rows[1].athleteId)}`}
                 filename={`${sport}-${slug(rows[0].name)}-vs-${slug(rows[1].name)}.png`}
               />
@@ -725,7 +728,7 @@ export default function PositionGrades({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search player or team"
+            placeholder="Player or team"
             aria-label="Search player or team"
             className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm sm:w-56"
           />

@@ -108,7 +108,7 @@ export default async function LmbAwardsPage() {
       <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
         {awards.map(({ id, award, title }) => (
           <PageSection key={award} id={id} className="min-w-0 scroll-mt-24 border-t border-rule-strong pt-section">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="type-section">{title}</h2>
               <DownloadCardLink href={`/lmb/awards/card/${id}`} filename={`lmb-${id}-top-10.png`} label="Top 10 PNG" />
             </div>

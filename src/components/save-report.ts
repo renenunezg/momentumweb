@@ -1,4 +1,3 @@
-import { downloadGraphic, type ExportFormat, type ReportLayout } from "./export-file";
 import type { SystemComparison } from "@/lib/home-research.server";
 import { formatPct, formatSigned } from "@/lib/utils";
 
@@ -60,8 +59,6 @@ async function drawVector(
 function reportSurface(
   ctx: CanvasRenderingContext2D,
   container: HTMLElement,
-  portrait: boolean,
-  extra: number,
 ) {
   const theme = getComputedStyle(container);
   const token = (name: string) => theme.getPropertyValue("--" + name).trim();
@@ -87,13 +84,13 @@ function reportSurface(
     ctx.roundRect(x, y, w, h, radius);
     ctx.fill();
   };
-  return { ctx, portrait, extra, token, ink, muted, accent, text, panel };
+  return { ctx, token, ink, muted, accent, text, panel };
 }
 
 type ReportSurface = ReturnType<typeof reportSurface>;
 
 function drawStudy(surface: ReportSurface, data: Extract<Report, { kind: "study" }>) {
-  const { ctx, muted, accent, panel, text, token, extra } = surface;
+  const { ctx, muted, accent, panel, text, token } = surface;
   const { rows, ticks } = data;
   const x = (value: number) => 308 + (520 * (value - ticks[0])) / (ticks[ticks.length - 1] - ticks[0]);
   const square = (cx: number, cy: number) => {
@@ -108,14 +105,14 @@ function drawStudy(surface: ReportSurface, data: Extract<Report, { kind: "study"
   text("Projection system", 295, 265, 24, 270);
   ctx.textAlign = "center";
   for (const tick of ticks) {
-    panel(x(tick) - 1, 309, 2, 345 + extra, 1, token("border"));
-    text(tick.toFixed(2), x(tick), 698 + extra, 22, 90, muted);
+    panel(x(tick) - 1, 309, 2, 345, 1, token("border"));
+    text(tick.toFixed(2), x(tick), 698, 22, 90, muted);
   }
   ctx.textAlign = "right";
   text("Difference", 1106, 255, 24, 206);
   text("95% interval", 1106, 284, 21, 206, muted);
   rows.forEach((r, i) => {
-    const y = 309 + ((345 + extra) * (i + 0.5)) / rows.length;
+    const y = 309 + (345 * (i + 0.5)) / rows.length;
     const a = x(r.benchmark),
       b = x(r.grade);
     ctx.textAlign = "left";
@@ -136,20 +133,17 @@ async function drawChart(
   data: Extract<Report, { kind: "chart" }>,
   container: HTMLElement,
 ) {
-  const { ctx, muted, accent, ink, panel, text, token, portrait } = surface;
+  const { ctx, muted, accent, ink, text } = surface;
   const plot = container.querySelector<SVGSVGElement>("svg.recharts-surface");
   if (!plot) throw Error("Plot is not ready");
-  const narrow = !portrait && plot.viewBox.baseVal.width < plot.viewBox.baseVal.height * 1.85;
+  const narrow = plot.viewBox.baseVal.width < plot.viewBox.baseVal.height * 1.85;
   data.metrics.forEach(([label, value], i) => {
     const x = narrow ? 92 : 92 + i * (1020 / data.metrics.length);
     const y = narrow ? 50 + i * 148 : 0;
     text(label, x, y + 249, 22, 300, muted);
     text(value, x, y + 304, 45, 300, i === 0 ? accent : ink);
   });
-  if (portrait) {
-    panel(90, 349, 1020, 2, 1, token("border"));
-    await drawVector(ctx, plot, 80, 390, 1040, 700);
-  } else if (narrow) {
+  if (narrow) {
     await drawVector(ctx, plot, 408, 234, 700, 490);
   } else {
     await drawVector(ctx, plot, 78, 338, 1044, 390);
@@ -157,11 +151,10 @@ async function drawChart(
 }
 
 function drawComparison(surface: ReportSurface, data: Extract<Report, { kind: "comparison" }>) {
-  const { ctx, accent, panel, text, token, extra, portrait } = surface;
-  const stride = (510 + extra) / data.values.length;
+  const { ctx, accent, panel, text, token } = surface;
+  const stride = 510 / data.values.length;
   data.values.forEach(({ label, sides }, index) => {
     const y = 225 + stride * (index + 0.5);
-    if (portrait && index) panel(90, y - stride / 2, 1020, 1, 0, token("border"));
     ctx.textAlign = "center";
     text(label, 600, y + 8, 24, 208);
     sides.forEach(({ value, percentile }, i) => {
@@ -176,11 +169,9 @@ function drawComparison(surface: ReportSurface, data: Extract<Report, { kind: "c
 }
 
 function drawGame(surface: ReportSurface, data: Extract<Report, { kind: "game" }>) {
-  const { ctx, muted, accent, panel, text, token, extra, portrait } = surface;
-  const scoreOffset = portrait ? 70 : 0;
+  const { ctx, muted, accent, panel, text, token } = surface;
   if (data.score) {
     ctx.save();
-    ctx.translate(0, scoreOffset);
     const { away, home, label, values } = data.score;
     ctx.textAlign = "center";
     text(label, 600, 250, 22, 330, muted);
@@ -202,15 +193,14 @@ function drawGame(surface: ReportSurface, data: Extract<Report, { kind: "game" }
     ctx.restore();
   }
   const single = data.lines.length === 1;
-  const start = data.score ? 390 + scoreOffset * 2 : single ? 320 + extra / 3 : 231;
-  const stride = (749 + extra - start) / data.lines.length;
+  const start = data.score ? 390 : single ? 320 : 231;
+  const stride = (749 - start) / data.lines.length;
   data.lines.forEach(({ label, detail, win, push, metrics }, index) => {
     const y = start + index * stride;
-    if (portrait && index) panel(92, y - 24, 1016, 1, 0, token("border"));
-    text(label, 92, y + 30, portrait ? 40 : single ? 37 : 29, 1016);
-    text(detail, 92, y + (portrait ? 82 : single ? 72 : 63), portrait ? 30 : 23, 1016, muted, 400);
+    text(label, 92, y + 30, single ? 37 : 29, 1016);
+    text(detail, 92, y + (single ? 72 : 63), 23, 1016, muted, 400);
     if (win == null || push == null) return;
-    const track = y + (portrait ? (single ? 239 : 108) : single ? (metrics ? 164 : 200) : 84);
+    const track = y + (single ? (metrics ? 164 : 200) : 84);
     if (single && metrics) {
       text("Pick wins   " + formatPct(win), 92, track - 22, 27, 315, accent);
       ctx.textAlign = "center";
@@ -220,9 +210,9 @@ function drawGame(surface: ReportSurface, data: Extract<Report, { kind: "game" }
       ctx.textAlign = "left";
       metrics.forEach(([name, value], i) => {
         const x = 92 + 352 * i;
-        if (i) panel(x - 30, track + (portrait ? 117 : 74), 2, 83, 1, token("border"));
-        text(name, x, track + (portrait ? 140 : 96), portrait ? 28 : 23, 300, muted);
-        text(value, x, track + (portrait ? 202 : 149), portrait ? 51 : 41, 300);
+        if (i) panel(x - 30, track + 74, 2, 83, 1, token("border"));
+        text(name, x, track + 96, 23, 300, muted);
+        text(value, x, track + 149, 41, 300);
       });
     }
     const height = single ? 24 : 12;
@@ -232,40 +222,30 @@ function drawGame(surface: ReportSurface, data: Extract<Report, { kind: "game" }
   });
 }
 
-export async function saveReport(
+export async function renderReport(
   container: HTMLElement,
   title: string,
   data: Report,
-  layout: ReportLayout,
-  format: ExportFormat,
 ) {
   await document.fonts.ready;
   const canvas = document.createElement("canvas");
-  const portrait = layout === "portrait";
-  const pageHeight = portrait ? 1500 : 900;
-  const top = portrait ? 300 : 197;
-  const bottom = portrait ? 1260 : 763;
+  const pageHeight = 900;
+  const top = 197;
+  const bottom = 763;
   canvas.width = 2400;
   canvas.height = pageHeight * 2;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw Error("Canvas unavailable");
   ctx.scale(2, 2);
-  const surface = reportSurface(ctx, container, portrait, bottom - top - 566);
+  const surface = reportSurface(ctx, container);
   const { token, ink, muted, text, panel } = surface;
   panel(0, 0, 1200, pageHeight, 0, token("background"));
   ctx.fillStyle = ink;
   const mark = document.querySelector<SVGSVGElement>(".site-masthead svg[aria-label=momentum]");
   if (mark) await drawVector(ctx, mark, 50, 39, 246, 34);
-  if (portrait) {
-    text(data.context, 50, 145, 29, 1100, muted);
-    text(title, 50, 244, 62, 1100);
-  } else {
-    text(data.context, 330, 66, 20, 815, muted);
-    text(title, 50, 154, 52, 1100);
-  }
+  text(data.context, 330, 66, 20, 815, muted);
+  text(title, 50, 154, 52, 1100);
   panel(50, top, 1100, bottom - top, 24, token("card"));
-  ctx.save();
-  ctx.translate(0, top - 197);
   switch (data.kind) {
     case "study":
       drawStudy(surface, data);
@@ -280,20 +260,19 @@ export async function saveReport(
       drawGame(surface, data);
       break;
   }
-  ctx.restore();
-  const noteSize = portrait ? 29 : 22;
+  const noteSize = 22;
   ctx.font = `400 ${noteSize}px ${token("font-barlow")}, sans-serif`;
   const lines = [""];
   for (const word of data.note.split(" ")) {
     const next = (lines[lines.length - 1] + " " + word).trim();
-    if (ctx.measureText(next).width > 1100 && lines.length < (portrait ? 4 : 2)) lines.push(word);
+    if (ctx.measureText(next).width > 1100 && lines.length < 2) lines.push(word);
     else lines[lines.length - 1] = next;
   }
   lines.forEach((line, i) =>
-    text(line, 50, bottom + (portrait ? 52 : 39) + i * (noteSize + 6), noteSize, 1100, muted, 400),
+    text(line, 50, bottom + 39 + i * (noteSize + 6), noteSize, 1100, muted, 400),
   );
-  text("renenunez.dev" + location.pathname, 50, pageHeight - 35, portrait ? 26 : 20, 1100, muted);
+  text("renenunez.dev" + location.pathname, 50, pageHeight - 35, 20, 1100, muted);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
   if (!blob) throw Error("Encoding failed");
-  await downloadGraphic(blob, "Momentum-" + title.replace(/[^a-z0-9]+/gi, "-") + "-" + layout, format);
+  return blob;
 }

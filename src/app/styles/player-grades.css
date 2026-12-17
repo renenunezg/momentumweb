@@ -83,9 +83,8 @@
   .grade-count + div > .grade-browser > [role="group"] { float: right; margin-top: -3.5rem; }
 }
 @media (max-width: 39.99rem) {
-  .grade-controls > .poster-actions { grid-column: 1 / -1; }
+  .grade-controls:has(> .poster-actions) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) auto; }
   .grade-controls:has([aria-label="Team"]) { display: grid; grid-template-columns: minmax(0,1fr) auto; }
   .grade-controls > [aria-label="Team"] { width: 100%; }
-  .grade-controls:has([aria-label="Team"]) > .poster-actions { grid-column: 2; }
   .grade-controls:has([aria-label="Team"]) > input { grid-column: 1 / -1; }
 }

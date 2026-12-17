@@ -72,17 +72,18 @@ export default async function MlbAwardsPage() {
 
       {BALLOTS.map(({ id, award, title }) => (
         <PageSection key={award} id={id} className="scroll-mt-24 border-t border-rule-strong pt-section">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="type-section">{title}</h2>
-            <div className="grid grid-cols-1 gap-2 max-sm:w-full min-[23rem]:grid-cols-2">
+            <div className="flex items-center">
               {LEAGUES.map((league) => (
-                <DownloadCardLink
-                  key={league}
-                  href={`/mlb/awards/card/${id}/${league.toLowerCase()}`}
-                  filename={`mlb-${league.toLowerCase()}-${id}-top-10.png`}
-                  label={`${league} top 10 PNG`}
-                  className="max-sm:px-2 max-sm:text-xs max-sm:[&>svg]:hidden"
-                />
+                <span key={league} className="inline-flex items-center text-xs font-semibold">
+                  {league}
+                  <DownloadCardLink
+                    href={`/mlb/awards/card/${id}/${league.toLowerCase()}`}
+                    filename={`mlb-${league.toLowerCase()}-${id}-top-10.png`}
+                    label={`${league} top 10 PNG`}
+                  />
+                </span>
               ))}
             </div>
           </div>

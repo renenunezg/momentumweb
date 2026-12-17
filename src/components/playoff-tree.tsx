@@ -87,8 +87,8 @@ export function PlayoffTree<K extends Id>({ field, rounds, labels, onTeam, actio
   const current = rounds[Number(round)];
   return (
     <section className="space-y-3" aria-label="Playoff bracket">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <select aria-label="Follow team" className="max-w-full rounded-full border bg-card px-3 py-2 text-sm font-semibold"
+      <div className="flex items-center justify-between gap-2">
+        <select aria-label="Follow team" className="min-w-0 rounded-full border bg-card px-3 py-2 text-sm font-semibold"
           value={selected.id} onChange={e => setFollow(field[e.target.selectedIndex].id)}>
           {field.map(t => <option key={t.id} value={t.id}>Follow {t.team}</option>)}
         </select>

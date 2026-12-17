@@ -213,8 +213,7 @@ export function renderRatingsPoster({
   context,
   note,
   columns,
-  layout: original,
-  landscape = false,
+  layout,
 }: {
   league: string;
   title: string;
@@ -223,15 +222,7 @@ export function renderRatingsPoster({
   note: string;
   columns: PosterColumn[];
   layout: PosterBlock[][];
-  landscape?: boolean;
 }) {
-  // Split long rankings at the midpoint without re-ranking either half.
-  const single = original.length === 1 && original[0].length === 1 ? original[0][0] : null;
-  const half = single ? Math.ceil(single.rows.length / 2) : 0;
-  const layout = landscape && single && !single.title && half >= 6
-    ? [[{ rows: single.rows.slice(0, half) }], [{ rows: single.rows.slice(half) }]]
-    : original;
-  const frameWidth = landscape ? (layout.length > 1 ? 2048 : 1440) : POSTER_SIZE.width;
   const rows = layout.flat().flatMap((block) => block.rows);
   if (rows.length === 0) return NOT_FOUND();
   const wide = layout.length === 1;
@@ -240,7 +231,7 @@ export function renderRatingsPoster({
   );
   const rowHeight = Math.min(64, Math.floor(TABLE_HEIGHT / lines));
   const labelSize = wide ? 15 : 14;
-  const tableWidth = (frameWidth - FRAME_PADDING * 2 - TABLE_GAP * (layout.length - 1)) / layout.length;
+  const tableWidth = (POSTER_SIZE.width - FRAME_PADDING * 2 - TABLE_GAP * (layout.length - 1)) / layout.length;
   const longestName = Math.max(...rows.map((row) => row.team.length));
   // Everything that scales with the type size, and the width it takes.
   const sized = (size: number) => {
@@ -269,7 +260,7 @@ export function renderRatingsPoster({
   const widths = cells.map((width, at) => (columns[at].kind === "heat" ? Math.min(slots[at], Math.round(width * 1.4)) : width));
   // A short table is a shorter image, so a small conference does not float in
   // an empty frame.
-  const posterSize = { width: frameWidth, height: Math.min(POSTER_SIZE.height, TABLE_CHROME + Math.ceil(lines * rowHeight)) };
+  const posterSize = { width: POSTER_SIZE.width, height: Math.min(POSTER_SIZE.height, TABLE_CHROME + Math.ceil(lines * rowHeight)) };
   return renderShareFrame({
     eyebrow: league,
     size: posterSize,

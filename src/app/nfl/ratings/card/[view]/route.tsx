@@ -14,11 +14,9 @@ const CONFERENCES = ["AFC", "NFC"];
 const UNITS_NOTE = "Points per game above league average, opponent adjusted";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ view: string }> }) {
-  const [{ view: key }, { ratings, season, week }, teams] = await Promise.all([params, fetchLatestRatings(), fetchTeams()]);
-  const landscape = key.startsWith("wide-");
-  const view = landscape ? key.slice(5) : key;
+  const [{ view }, { ratings, season, week }, teams] = await Promise.all([params, fetchLatestRatings(), fetchTeams()]);
   if (season == null || week == null) return new Response("Not found", { status: 404 });
-  const frame = { landscape, league: "NFL", context: `${season} · Week ${week}` };
+  const frame = { league: "NFL", context: `${season} · Week ${week}` };
 
   const unit = NFL_UNIT_COLUMNS.find((column) => column.key === view);
   if (view === "units" || unit) {

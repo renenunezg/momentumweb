@@ -142,7 +142,6 @@ export default function NflRatings({
         hasCard && (
           <DownloadCardLink
             href={`/nfl/ratings/card/${view}`}
-            landscapeHref={`/nfl/ratings/card/wide-${view}`}
             filename={`nfl-ratings-${view}-${season}-week-${week}.png`}
           />
         )
@@ -197,15 +196,15 @@ export default function NflRatings({
               caption="NFL unit ratings"
               action={(key) => (
                 <>
+                  Rank
                   <DownloadCardLink
                     href={`/nfl/ratings/card/${key}`}
-                    landscapeHref={`/nfl/ratings/card/wide-${key}`}
                     filename={`nfl-ratings-${key}-${season}-week-${week}.png`}
                     label={`${UNIT_COLUMNS.find((column) => column.key === key)?.label} ranking`}
                   />
+                  Top 5
                   <DownloadCardLink
                     href="/nfl/ratings/card/units"
-                    landscapeHref="/nfl/ratings/card/wide-units"
                     filename={`nfl-ratings-units-${season}-week-${week}.png`}
                     label="Top 5 by unit"
                   />

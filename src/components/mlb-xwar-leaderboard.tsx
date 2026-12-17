@@ -261,7 +261,7 @@ export function XwarLeaderboard({
           {sample === "regulars" && `, ${regular[view]}+ tracked balls in play`}
         </span>
         {view === "hitters" && (
-          <DownloadCardLink href="/mlb/xwar/card" filename="mlb-xwar-top-10.png" label="Top 10 PNG" className="border border-border bg-background px-2 py-1.5 text-foreground" />
+          <DownloadCardLink href="/mlb/xwar/card" filename="mlb-xwar-top-10.png" label="Top 10 PNG" />
         )}
         <Pager page={current} totalPages={totalPages} onPage={setPage} />
       </div>

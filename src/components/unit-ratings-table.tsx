@@ -69,14 +69,14 @@ export function UnitRatingsTable<
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex items-center justify-between gap-2 sm:items-end sm:gap-3">
         <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
           {intro}
         </p>
         {(controls || action) && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:justify-end lg:shrink-0">
+          <div className="flex shrink-0 flex-col items-end gap-2 lg:flex-row lg:items-center lg:gap-4">
             {controls}
-            {action && <div className="grid w-full gap-2 min-[30rem]:w-auto min-[30rem]:grid-flow-col">{action(sortKey)}</div>}
+            {action && <div className="inline-flex items-center text-xs font-semibold">{action(sortKey)}</div>}
           </div>
         )}
       </div>

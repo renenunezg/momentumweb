@@ -28,7 +28,6 @@ export function PositionPoster<T>({ sport, season, position, results, positionOf
       href={`/${sport}/players/card/${slug}`}
       filename={`${sport}-${slug}-grades${season == null ? "" : `-${season}`}.png`}
       label={`${group} top 10 PNG`}
-      className="h-10 border border-input bg-background px-3 text-foreground"
     />
   );
 }
@@ -36,7 +35,7 @@ export function PositionPoster<T>({ sport, season, position, results, positionOf
 export function PlayerReport({ facts, children }: { facts: ReactNode; children: ReactNode }) {
   return (
     <div className="min-w-0 space-y-4 py-3">
-      <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-border pb-3 type-meta text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 border-b border-border pb-3 type-meta text-muted-foreground">
         {facts}
       </div>
       {children}

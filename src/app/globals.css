@@ -441,40 +441,13 @@ html.dark {
   *, *::before, *::after { animation: none !important; transition: none !important; print-color-adjust: exact; }
 }
 
-.report-tools button {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 2rem;
-  padding: .55rem .8rem;
-  cursor: pointer;
-}
 @media (width < 40rem) {
-  .report-tools button { padding-inline: .58rem; }
-  .view-tab-row:has(> .poster-actions) {
-    flex-direction: column;
-    align-items: stretch;
-    box-shadow: none;
+  .view-tab-row:has(> .poster-actions) { gap: .25rem; }
+  .view-tab-row:has(> .poster-actions) > [role=tablist] { gap: 0; }
+  .view-tab-row:has(> .poster-actions) [role=tab] {
+    padding-inline: clamp(.1875rem, 3vw - .45rem, .375rem);
+    font-size: clamp(.75rem, 3.5vw, .875rem);
   }
-  .view-tab-row:has(> .poster-actions) > [role=tablist] {
-    flex: auto;
-    justify-content: space-between;
-    gap: 0;
-  }
-  .view-tab-row:has(> .poster-actions) [role=tab] { padding-inline: .375rem; }
-}
-.report-tools button:hover { border-color: var(--rule-strong); }
-@media print {
-  body:has([data-printing]) :has([data-printing]) > :not([data-printing], :has([data-printing])),
-  body:has([data-printing]) > :not(:has([data-printing])) { display: none !important; }
-  body:has([data-printing]) :has([data-printing]) {
-    display: block !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    width: 100% !important;
-    overflow: visible !important;
-  }
-  [data-printing] { break-inside: avoid; }
-  [data-printing]::after { content: "Momentum   /   renenunez.dev"; display: block; font-size: 12px; padding: 12px; }
 }
 
 .team-orbit {
@@ -517,24 +490,11 @@ html.dark {
   .primary-tabs > a { padding-inline: .2rem; font-size: .8rem; }
 }
 @media print {
-  /* Recharts can retain the screen width while the print engine paginates. */
-  [data-printing] .recharts-responsive-container > div,
-  [data-printing] .recharts-wrapper,
-  [data-printing] svg.recharts-surface {
-    width: 100% !important;
-    max-width: 100% !important;
-    height: 100% !important;
-  }
-  [data-printing] .recharts-tooltip-wrapper,
-  [data-printing] .recharts-tooltip-cursor,
-  [data-printing] .recharts-active-dot,
-  [data-printing] [role="group"] { display: none !important; }
   .award-report > .grid { display: block; }
-  body:has([data-printing]) { background: white; }
 }
 
 @media (max-width: 39.99rem) {
-  [data-slot="page-header"]:has(.poster-actions, > a) > div:first-child { flex-basis: 100%; }
+  [data-slot="page-header"]:has(> a) > div:first-child { flex-basis: 100%; }
 }
 
 .record-metrics {
