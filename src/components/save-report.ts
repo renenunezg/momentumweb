@@ -1,6 +1,5 @@
-import type { SystemComparison } from "@/lib/home-research.server";
 import { formatSiteTimestamp } from "@/lib/site-time";
-import { formatNumber, formatPct, formatSigned } from "@/lib/utils";
+import { formatNumber, formatPct } from "@/lib/utils";
 import type { Forecast } from "./matchup";
 import { monogram } from "./team-logo";
 
@@ -11,11 +10,6 @@ type StandardReport = {
   context: string;
   note: string;
 } & (
-  | {
-      kind: "study";
-      rows: SystemComparison[];
-      ticks: number[];
-    }
   | {
       kind: "chart";
       metrics: [string, string][];
@@ -94,45 +88,6 @@ function reportSurface(
 }
 
 type ReportSurface = ReturnType<typeof reportSurface>;
-
-function drawStudy(surface: ReportSurface, data: Extract<Report, { kind: "study" }>) {
-  const { ctx, muted, accent, panel, text, token } = surface;
-  const { rows, ticks } = data;
-  const x = (value: number) => 308 + (520 * (value - ticks[0])) / (ticks[ticks.length - 1] - ticks[0]);
-  const square = (cx: number, cy: number) => {
-    ctx.strokeStyle = muted;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(cx - 8, cy - 8, 16, 16);
-  };
-  const dot = (cx: number, cy: number) => panel(cx - 11, cy - 11, 22, 22, 11, accent);
-  dot(101, 257);
-  text("Grade", 128, 265, 24, 135);
-  square(268, 257);
-  text("Projection system", 295, 265, 24, 270);
-  ctx.textAlign = "center";
-  for (const tick of ticks) {
-    panel(x(tick) - 1, 309, 2, 345, 1, token("border"));
-    text(tick.toFixed(2), x(tick), 698, 22, 90, muted);
-  }
-  ctx.textAlign = "right";
-  text("Difference", 1106, 255, 24, 206);
-  text("95% interval", 1106, 284, 21, 206, muted);
-  rows.forEach((r, i) => {
-    const y = 309 + (345 * (i + 0.5)) / rows.length;
-    const a = x(r.benchmark),
-      b = x(r.grade);
-    ctx.textAlign = "left";
-    text(r.system, 90, y + 10, 31, 182);
-    panel(Math.min(a, b), y - 3, Math.abs(a - b), 6, 3, token("rule-strong"));
-    panel(a - 8, y - 8, 16, 16, 0, token("card"));
-    square(a, y);
-    dot(b, y);
-    ctx.textAlign = "right";
-    text(formatSigned(r.diff, 2), 1106, y - 2, 32, 206);
-    text(r.ci.map((v) => formatSigned(v, 2)).join(" to "), 1106, y + 30, 22, 206, muted);
-  });
-  ctx.textAlign = "left";
-}
 
 async function drawChart(
   surface: ReportSurface,
@@ -355,9 +310,6 @@ async function drawStandardReport(surface: ReportSurface, container: HTMLElement
   text(title, 50, 154, 52, 1100);
   panel(50, top, 1100, bottom - top, 24, token("card"));
   switch (data.kind) {
-    case "study":
-      drawStudy(surface, data);
-      break;
     case "chart":
       await drawChart(surface, data, container);
       break;

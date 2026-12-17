@@ -18,7 +18,7 @@ import {
 import { FootballTeamComparison } from "@/components/football-team-comparison";
 import { NFL_UNIT_COLUMNS as UNIT_COLUMNS } from "@/lib/football-units";
 import { nflPureMinusMarket } from "@/lib/rating-gap";
-import { UnitRatingsTable } from "@/components/unit-ratings-table";
+import { UnitProfile, UnitRatingsTable } from "@/components/unit-ratings-table";
 import { ViewTabPanel, ViewTabs } from "@/components/view-tabs";
 import { DownloadCardLink } from "@/components/download-card-link";
 
@@ -80,6 +80,9 @@ export default function NflRatings({
     [teams]
   );
   const logo = (r: { team_abbr: string }) => teamByAbbr.get(r.team_abbr);
+  const profile = (team: NflTeamRating) => (
+    <UnitProfile units={units} columns={UNIT_COLUMNS} selected={units.find(u => rowKey(u) === rowKey(team))} />
+  );
 
   const change = useMemo<RatingChange<NflTeamRating> | undefined>(
     () =>
@@ -161,6 +164,7 @@ export default function NflRatings({
           />
         ) : view === "division" ? (
           <GroupRatings
+            profile={profile}
             compareParam="view"
             ratings={ratings}
             rowKey={rowKey}
@@ -215,6 +219,7 @@ export default function NflRatings({
           )
         ) : (
           <PowerRatingsTable
+            profile={profile}
             compareParam="view"
             rows={visible}
             heatmapRows={ratings}

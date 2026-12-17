@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RatingFocus, RatingView, revealTeam, standingPercent } from "./rating-focus";
+import { RatingFocus, RatingView, revealTeam } from "./rating-focus";
 import { RatingsSearch, useRatingsSearch } from "./ratings-search";
 import { TeamLogo } from "@/components/team-logo";
 import { RatingsHeatmapLegend } from "@/components/ratings-heatmap-legend";
@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn, formatDate, formatNumber, formatSigned } from "@/lib/utils";
+import type { NhlTeamResult } from "@/lib/nhl";
 import type { NhlTeamIdentity, NhlTeamRating } from "@/lib/types";
 
 const num = "text-right font-mono tabular-nums";
@@ -33,8 +34,10 @@ export function NhlRatingsTable({
   ratings,
   teams,
   previous,
+  results,
 }: {
   ratings: NhlTeamRating[];
+  results: Map<string, NhlTeamResult[]>;
   teams: Map<string, NhlTeamIdentity>;
   // Each team's rating in the snapshot from a week earlier, and its date.
   previous: { asOf: string | null; ratings: Map<string, number> };
@@ -140,13 +143,48 @@ export function NhlRatingsTable({
       </div>
       {focus && <RatingFocus key={focus.row.team_abbr} team={focus.row.team} rank={focus.rank}
         logo={teams.get(focus.row.team_abbr)}
-        extras={[{ label: "Home / road games", text: `${focus.row.window_games_home} / ${focus.row.window_games_away}` }]}
-        metrics={[{ label:"Rating", value:focus.row.rating, digits:2 },
-          ...(showChange ? [{label:"Change", value:change(focus.row), digits:2, movement:true}] : []),
-          ...columns.filter(col=>col.key!=="rating").map(col => ({ label: col.label, digits: col.digits, value: focus.row[col.key],
-            percentile: standingPercent(ratings, r => r[col.key], focus.row, col.lowerIsBetter) }))]}
-        note="Bars show league percentiles. Lower defense and goals against values are stronger." />}
+        context={teams.get(focus.row.team_abbr)?.division ?? "NHL"}
+        compare={`?view=compare&team=${encodeURIComponent(focus.row.team_abbr)}`}>
+        <RecentForm games={results.get(focus.row.team_abbr) ?? []} teams={teams} />
+      </RatingFocus>}
       </div>
     </div>
+  );
+}
+
+function RecentForm({ games, teams }: { games: NhlTeamResult[]; teams: Map<string, NhlTeamIdentity> }) {
+  if (!games.length) return <p className="text-muted-foreground">No results in the 30 days before these ratings.</p>;
+  const wins = games.filter(g => g.scored > g.allowed).length;
+  const losses = games.filter(g => g.scored < g.allowed && g.period === "REG").length;
+  const average = (key: "scored" | "allowed") => formatNumber(games.reduce((sum, g) => sum + g[key], 0) / games.length, 2);
+  return (
+    <>
+      <h4 className="type-subsection">Last {games.length} {games.length === 1 ? "game" : "games"}</h4>
+      <dl className="grid grid-cols-3 divide-x text-center">
+        {[
+          ["W–L–OTL", [wins, losses, games.length - wins - losses].join("–")],
+          ["GF / game", average("scored")],
+          ["GA / game", average("allowed")],
+        ].map(([label, value]) => <div key={label}>
+          <dt className="type-meta text-muted-foreground">{label}</dt>
+          <dd className="mt-1 text-lg font-semibold">{value}</dd>
+        </div>)}
+      </dl>
+      <div className="space-y-2 border-t pt-3">
+        <h4 className="type-eyebrow text-muted-foreground">Latest results</h4>
+        {games.slice(0, 5).map(game => (
+          <div key={game.date} className="flex items-center gap-2">
+            <span className="w-13 type-meta text-muted-foreground">{formatDate(game.date).split(",")[0]}</span>
+            <span className="w-4 type-meta text-muted-foreground">{game.home ? "vs" : "at"}</span>
+            <TeamLogo team={teams.get(game.opponent)} name={game.opponent} className="size-6" />
+            <span className="font-medium">{game.opponent}</span>
+            <strong className={cn("ml-auto", game.scored > game.allowed && "text-primary")}>
+              {game.scored > game.allowed ? "W" : "L"} {game.scored}–{game.allowed}
+              {game.period !== "REG" && " " + game.period}
+            </strong>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

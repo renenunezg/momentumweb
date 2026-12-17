@@ -1,6 +1,6 @@
 "use client";
 
-import { ForecastScore, MatchupList, OutcomeTrack } from "./matchup";
+import { ForecastScore, OutcomeTrack } from "./matchup";
 import { ReportTools } from "./report-tools";
 import { PageSection } from "@/components/page-layout";
 
@@ -34,7 +34,8 @@ import {
   type LiveGame,
 } from "@/lib/football-live";
 import { useFootballLiveScores } from "@/components/use-football-live-scores";
-import { FootballPickDetails, pickThreshold } from "@/components/football-pick-details";
+import { pickThreshold, QualificationBadge } from "./prediction-dialog";
+import { FootballPickDetails } from "@/components/football-pick-details";
 import { LiveProbabilityDialog } from "@/components/live-probability-dialog";
 
 const MARKETS = [
@@ -66,7 +67,6 @@ export function WeeklyFootballPredictions({
   games: WeeklyGame[];
 }) {
   const [market, setMarket] = useState<PickMarket>("all");
-  const [layout, setLayout] = useState<"matchup" | "all">("matchup");
   const [slateId, setSlateId] = useState("all");
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
@@ -148,7 +148,6 @@ export function WeeklyFootballPredictions({
           Times shown in {clock.zone()}.
         </p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
       {slates.length === 0 ? (
         <Notice role="status" className="text-muted-foreground">
           No {marketNoun(market)}
@@ -170,20 +169,7 @@ export function WeeklyFootballPredictions({
           </select>
         </label>
       )}
-      {shownGames > 0 && <ToggleGroup label="Game layout" variant="pill"
-        options={[{ key: "matchup", label: "Matchup" }, { key: "all", label: "All games" }]}
-        value={layout} onChange={setLayout} />}
-      </div>
-      {layout === "matchup" ? (
-        <MatchupList games={visible.flatMap(slate => slate.games.map(game => ({
-          id: game.game_id, time: clock.kickoff(game.start_date),
-          away: { name: game.away_team, short: game.away?.team_abbr, logo: game.away ?? undefined },
-          home: { name: game.home_team, short: game.home?.team_abbr, logo: game.home ?? undefined },
-          game,
-        })))} render={({ game }) => (
-          <GamePredictions game={game} league={league} clock={clock} live={live.get(liveKey(league, game.game_id))} />
-        )} />
-      ) : visible.map((slate) => (
+      {visible.map((slate) => (
         <PageSection
           key={slate.id}
           aria-labelledby={`${slate.id}-heading`}
@@ -409,16 +395,12 @@ function GamePredictions({
         )}
       >
         {ordered.map(({ pick, label, odds, pricing, qualification, report }) => (
-          <FootballPickDetails key={pick.market} pick={pick} league={league} gamePickCount={game.gamePickCount}>
+          <FootballPickDetails key={pick.market} pick={pick} league={league} game={game} label={label}>
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-lg leading-tight font-semibold tracking-tight sm:text-xl">
                 {label} <span className="ml-1 text-primary">{odds}</span>
               </span>
-              {qualification && (
-                <span className="-skew-x-6 rounded-[10px_5px] bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">
-                  {qualification}
-                </span>
-              )}
+              {qualification && <QualificationBadge>{qualification}</QualificationBadge>}
               {pick.outcome !== "pending" && (
                 <span
                   className={cn(
@@ -488,18 +470,10 @@ function OutcomeSummary({ pricing, report }: Pick<ReturnType<typeof presentPick>
 }
 
 function outcomeMetrics(pick: WeeklyPick): [string, string][] {
-  const { breakEven, probabilityEdge } = pickThreshold(pick);
-  const edge =
-    probabilityEdge == null
-      ? "–"
-      : Math.abs(probabilityEdge) < 0.05 && probabilityEdge !== 0
-        ? probabilityEdge > 0
-          ? "<+0.1 pp"
-          : ">-0.1 pp"
-        : formatSigned(probabilityEdge) + " pp";
+  const { breakEven, edgeLabel } = pickThreshold(pick);
   return [
     ["Model total", formatNumber(pick.model_total)],
     ["Break-even", formatPct(breakEven)],
-    ["Edge", edge],
+    ["Edge", edgeLabel == null ? "–" : `${edgeLabel} pp`],
   ];
 }

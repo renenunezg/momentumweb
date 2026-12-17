@@ -86,6 +86,48 @@ export async function fetchRatingsWeekBefore(
   };
 }
 
+export type NhlTeamResult = {
+  date: string;
+  opponent: string;
+  home: boolean;
+  scored: number;
+  allowed: number;
+  period: string;
+};
+
+// Use completed games before the ratings day so a later final cannot
+// change the context of a published rating. One read covers every team.
+export async function fetchRecentResults(asOf: string) {
+  const since = new Date(asOf);
+  since.setUTCDate(since.getUTCDate() - 30);
+  const { data, error } = await supabaseNhl
+    .from("game_results")
+    .select("game_date,home_team_abbr,away_team_abbr,home_goals,away_goals,last_period_type")
+    .gte("game_date", since.toISOString().slice(0, 10))
+    .lt("game_date", asOf)
+    .order("start_date", { ascending: false });
+  if (error) throw error;
+  const results = new Map<string, NhlTeamResult[]>();
+  for (const game of data) {
+    for (const side of ["home", "away"] as const) {
+      const other = side === "home" ? "away" : "home";
+      const team = game[`${side}_team_abbr`];
+      const recent = results.get(team) ?? [];
+      if (recent.length === 10) continue;
+      recent.push({
+        date: game.game_date,
+        opponent: game[`${other}_team_abbr`],
+        home: side === "home",
+        scored: game[`${side}_goals`],
+        allowed: game[`${other}_goals`],
+        period: game.last_period_type,
+      });
+      results.set(team, recent);
+    }
+  }
+  return results;
+}
+
 export type NhlComparisonGame = Pick<
   NhlGameProjection,
   | "game_id" | "game_date" | "start_date" | "as_of" | "home_team_abbr" | "away_team_abbr"

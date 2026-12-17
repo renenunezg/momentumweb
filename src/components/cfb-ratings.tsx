@@ -17,7 +17,7 @@ import {
 import { ToggleGroup } from "@/components/toggle-group";
 import { FootballTeamComparison } from "@/components/football-team-comparison";
 import { FOOTBALL_UNIT_COLUMNS as UNIT_COLUMNS } from "@/lib/football-units";
-import { UnitRatingsTable } from "@/components/unit-ratings-table";
+import { UnitProfile, UnitRatingsTable } from "@/components/unit-ratings-table";
 import { ViewTabPanel, ViewTabs } from "@/components/view-tabs";
 import { DownloadCardLink } from "@/components/download-card-link";
 import { slug } from "@/lib/utils";
@@ -92,6 +92,9 @@ export default function CfbRatings({
     [teams]
   );
   const logo = (r: { team_id: number }) => teamById.get(r.team_id);
+  const profile = (team: CfbTeamRating) => (
+    <UnitProfile units={units} columns={UNIT_COLUMNS} selected={units.find(u => rowKey(u) === rowKey(team))} />
+  );
   const standing = (r: { team_id: number }) => standings[r.team_id] ?? null;
 
   const change = useMemo<RatingChange<CfbTeamRating> | undefined>(
@@ -166,6 +169,7 @@ export default function CfbRatings({
           />
         ) : view === "conference" ? (
           <GroupRatings
+            profile={profile}
             compareParam="class"
             ratings={ratings}
             rowKey={rowKey}
@@ -188,6 +192,7 @@ export default function CfbRatings({
           <CfbUnitRatings units={units} ratings={ratings} logo={logo} card={card} />
         ) : (
           <PowerRatingsTable
+            profile={profile}
             compareParam="class"
             rows={visible}
             cardPageSize={TOP_25}

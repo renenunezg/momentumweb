@@ -1,5 +1,5 @@
 import { teamColor } from "@/lib/team-colors";
-import { GameForecast, type Forecast } from "./matchup";
+import { GameForecast, GameViews, TablePrediction, type Forecast } from "./matchup";
 import { SITE_TIME_ZONE } from "@/lib/site-time";
 import { Fragment } from "react";
 import { TeamLogo } from "@/components/team-logo";
@@ -63,9 +63,11 @@ function pregameQuote(matchup: NhlMatchup, side: "home" | "away") {
 
 function TeamRow({
   matchup,
+  game,
   side,
 }: {
   matchup: NhlMatchup;
+  game: Forecast;
   side: "home" | "away";
 }) {
   const { projection, moneyline, total, live } = matchup;
@@ -87,11 +89,11 @@ function TeamRow({
       : null;
 
   return (
-    <TableRow className="h-12 [&>td]:py-1 [&>td]:leading-4 [&>td:not([rowspan])]:align-top">
+    <TableRow className="h-12 [&>td]:py-1.5 [&>td]:leading-4">
       <TableCell className="whitespace-normal">
-        <div className="flex items-center gap-2">
-          <TeamLogo team={team} name={name} className="h-4 w-4 shrink-0" />
-          <span className={cn("font-semibold tracking-wide", picked && "text-primary")}>
+        <div className="flex items-center gap-1.5">
+          <TeamLogo team={team} name={name} className="-mx-1 h-7 w-9" />
+          <span className={cn("font-semibold", picked && "text-primary")}>
             {name}
             {rank != null && (
               <span className="ml-1 text-[10px] font-normal tabular-nums text-muted-foreground" title="Rank in the NHL model ratings">
@@ -140,12 +142,12 @@ function TeamRow({
       </TableCell>
       <TableCell className="text-center">
         {picked && moneyline ? (
-          <>
+          <TablePrediction game={game} market="Moneyline">
             <span className="font-semibold text-primary">ML {formatOdds(moneyline.price)}</span>
             <span className="block text-[10px] leading-3 text-muted-foreground">
               Kelly {formatPct(moneyline.kelly_fraction)}
             </span>
-          </>
+          </TablePrediction>
         ) : <span className="text-muted-foreground">{matchup.decisionsUnavailable ? "Unavailable" : "–"}</span>}
       </TableCell>
       {side === "away" && (
@@ -161,9 +163,9 @@ function TeamRow({
             </div>
           </TableCell>
           <TableCell rowSpan={2} className="align-middle text-center">
-            <div className="grid grid-rows-[1.25rem_1rem_0.875rem]">
+            <div className="grid min-h-[3.125rem] content-center">
               {totalPicked && total ? (
-                <>
+                <TablePrediction game={game} market="Total goals">
                   <span className="font-semibold text-accent-amber">
                     {total.side === "over" ? "O" : "U"} {formatNumber(total.point, 1)}
                   </span>
@@ -171,7 +173,7 @@ function TeamRow({
                   <span className="text-[10px] leading-3 text-muted-foreground">
                     {total.provider ?? providerName(total.provider_key ?? "")}
                   </span>
-                </>
+                </TablePrediction>
               ) : <span className="text-xs text-muted-foreground">{matchup.decisionsUnavailable ? "Unavailable" : total ? "No play" : "Pending"}</span>}
             </div>
           </TableCell>
@@ -209,17 +211,38 @@ function GameStatus({ matchup, score }: { matchup: NhlMatchup; score?: string | 
   );
 }
 
-function NhlGameCard({ matchup }: { matchup: NhlMatchup }) {
+function nhlForecast(matchup: NhlMatchup): Forecast {
   const { projection: p, live, moneyline, total } = matchup;
   const score = scoreLine(matchup);
   const predictions: NonNullable<Forecast["predictions"]> = [];
-  if (moneyline?.status === "recommended") {
-    const team = moneyline.side === "home" ? p.home_team_abbr : p.away_team_abbr;
-    predictions.push({ text: `${team} ML ${formatOdds(moneyline.price)}`, tone: "primary" });
-  }
-  if (total?.status === "recommended") {
-    const direction = total.side === "over" ? "Over" : "Under";
-    predictions.push({ text: `${direction} ${formatNumber(total.point, 1)} ${formatOdds(total.price)}`, tone: "accent-amber" });
+  for (const decision of [moneyline, total]) {
+    if (decision?.status !== "recommended") continue;
+    const isTotal = decision.market === "totals";
+    const team = decision.side === "home" ? p.home_team_abbr : p.away_team_abbr;
+    const selection = isTotal
+      ? `${decision.side === "over" ? "Over" : "Under"} ${formatNumber(decision.point, 1)}`
+      : `${team} ML`;
+    const currentRule = decision.policy_version === "nhl-picks-v3.2";
+    const explanation = isTotal
+      ? `The model projected ${formatNumber(decision.model_total, 2)} goals against a line of ${formatNumber(decision.point, 1)}.${currentRule ? " Totals require a gap of at least half a goal and positive expected value." : ""}`
+      : currentRule && decision.expected_value_per_unit != null
+        ? `At ${formatOdds(decision.price)}, the model estimated a ${formatPct(decision.expected_value_per_unit)} return on ${team}. The moneyline threshold was 2%.`
+        : "The model compared its win probability with the price available when the prediction was published.";
+    predictions.push({
+      text: `${selection} ${formatOdds(decision.price)}`,
+      tone: isTotal ? "accent-amber" : "primary",
+      details: {
+        league: "NHL", market: isTotal ? "Total goals" : "Moneyline", selection, explanation,
+        provider: decision.provider ?? providerName(decision.provider_key ?? ""),
+        price: decision.price, win_probability: decision.win_probability,
+        push_probability: decision.push_probability, expected_value_per_unit: decision.expected_value_per_unit,
+        timestamp: decision.decision_at,
+        context: [
+          [`${p.away_team_abbr} expected goals`, formatNumber(decision.away_lambda, 2)],
+          [`${p.home_team_abbr} expected goals`, formatNumber(decision.home_lambda, 2)],
+        ],
+      },
+    });
   }
   if (!predictions.length) {
     const text = matchup.decisionsUnavailable ? "Unavailable" : moneyline && total ? "No play" : "Pending";
@@ -232,51 +255,44 @@ function NhlGameCard({ matchup }: { matchup: NhlMatchup }) {
       pricing: { label: `Model / ${provider || "Book"}`, value: `${formatOdds(p[`${key}_fair_price`])} / ${formatOdds(price)}` },
     };
   }
-  return (
-    <GameForecast
-      label="Expected goals"
-      game={{
-        id: p.game_id, start: p.start_date, time: startLabel(p.start_date), predictions,
-        result: score ? [live?.detail, score].filter(Boolean).join("   ") : undefined,
-        away: side("away"), home: side("home"),
-        scores: [p.away_lambda, p.home_lambda], chances: [p.away_win_prob, p.home_win_prob],
-      }}
-      status={live && live.state !== "pre" ? <GameStatus matchup={matchup} score={score} /> : null}
-    />
-  );
-}
-
-export function NhlGameCards({ matchups }: { matchups: NhlMatchup[] }) {
-  return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {matchups.map(matchup => <NhlGameCard key={matchup.projection.game_id} matchup={matchup} />)}
-    </div>
-  );
+  return {
+    id: p.game_id, start: p.start_date, time: startLabel(p.start_date), predictions,
+    result: score ? [live?.detail, score].filter(Boolean).join("   ") : undefined,
+    away: side("away"), home: side("home"),
+    scores: [p.away_lambda, p.home_lambda], chances: [p.away_win_prob, p.home_win_prob],
+  };
 }
 
 export function NhlGamesTable({ matchups }: { matchups: NhlMatchup[] }) {
+  const games = matchups.map(matchup => ({ matchup, game: nhlForecast(matchup) }));
   return (
-    <GamesTableLayout
-      caption="Today's NHL games with model prices, partner-book prices, and live scores"
-      projectionLabel="xG"
-      showTotals
-    >
-      {matchups.map((matchup) => {
-        const { projection } = matchup;
-        return (
-          <Fragment key={projection.game_id}>
-            <GameMatchupHeader
-              away={projection.away_team}
-              home={projection.home_team}
-              columnCount={8}
-              status={<GameStatus matchup={matchup} />}
-              detail={startLabel(projection.start_date)}
-            />
-            <TeamRow matchup={matchup} side="away" />
-            <TeamRow matchup={matchup} side="home" />
-          </Fragment>
-        );
-      })}
-    </GamesTableLayout>
+    <GameViews cards={games.map(({ matchup, game }) => (
+      <GameForecast key={game.id} label="Expected goals" game={game}
+        status={matchup.live && matchup.live.state !== "pre" ? <GameStatus matchup={matchup} score={scoreLine(matchup)} /> : null} />
+    ))} table={
+      <GamesTableLayout
+        caption="Today's NHL games with model prices, partner-book prices, and live scores"
+        projectionLabel="xG"
+        showTotals
+      >
+        {games.map(({ matchup, game }) => {
+          const { projection } = matchup;
+          return (
+            <Fragment key={projection.game_id}>
+              <GameMatchupHeader
+                banded
+                away={projection.away_team}
+                home={projection.home_team}
+                columnCount={8}
+                status={<GameStatus matchup={matchup} />}
+                detail={game.time}
+              />
+              <TeamRow matchup={matchup} game={game} side="away" />
+              <TeamRow matchup={matchup} game={game} side="home" />
+            </Fragment>
+          );
+        })}
+      </GamesTableLayout>
+    } />
   );
 }

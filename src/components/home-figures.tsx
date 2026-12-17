@@ -1,4 +1,3 @@
-import { ReportTools } from "./report-tools";
 import type { ReactNode } from "react";
 import { cn, formatSigned } from "@/lib/utils";
 import type { CarryPuzzle, PositionGap, SystemComparison } from "@/lib/home-research.server";
@@ -85,17 +84,11 @@ function Figure({ n, caption, children }: { n: number; caption: ReactNode; child
   );
 }
 
-export function SystemComparisonFigure({ rows, n, context, caption }: { rows: SystemComparison[]; n: number; context: string; caption: ReactNode }) {
+export function SystemComparisonFigure({ rows, n, caption }: { rows: SystemComparison[]; n: number; caption: ReactNode }) {
   const { at, ticks } = scale(rows.flatMap((r) => [r.grade, r.benchmark]), 0.01, 0.02);
   return (
-    <div className="forward-panel p-3 sm:p-6" data-report>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-        <h3 className="type-subsection">Hitter value</h3>
-        <ReportTools title="MLB hitter grades" data={{
-          kind: "study", context, ticks, rows,
-          note: "Spearman rank correlation with rest-of-season value. These seasons informed model development.",
-        }} />
-      </div>
+    <div className="forward-panel p-3 sm:p-6">
+      <h3 className="type-subsection mb-4 border-b pb-3">Hitter value</h3>
       <Figure n={n} caption={caption}>
         <div className="mb-2 flex justify-between gap-2 type-meta text-muted-foreground" aria-hidden="true">
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">

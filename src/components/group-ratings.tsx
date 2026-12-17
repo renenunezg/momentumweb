@@ -28,6 +28,7 @@ export function GroupRatings<T extends PowerRatingRow>({
   rowKey,
   logo,
   compareParam,
+  profile,
   shortName,
   ratingTip,
   groupOf,
@@ -48,6 +49,7 @@ export function GroupRatings<T extends PowerRatingRow>({
   rowKey: (row: T) => string | number;
   logo: (row: T) => TeamLogoSource | undefined;
   compareParam: "class" | "view";
+  profile: (row: T) => ReactNode;
   shortName?: (row: T) => string;
   ratingTip: string;
   groupOf: (row: T) => string;
@@ -145,6 +147,7 @@ export function GroupRatings<T extends PowerRatingRow>({
         rowKey={rowKey}
         logo={logo}
         compareParam={compareParam}
+        profile={profile}
         shortName={shortName}
         ratingTip={ratingTip}
         caption={`${selected.name} power ratings`}

@@ -87,7 +87,6 @@ async function LeadStudy() {
       </div>
       <SystemComparisonFigure
         n={1}
-        context={`MLB · ${first}–${last} · About ${lead.hitters} hitters per preseason`}
         rows={lead.rows}
         caption={`Spearman rank correlation with rest-of-season value, about ${lead.hitters} hitters per preseason. Each line connects the system’s WAR rate to the grade. The range below each difference is its 95% interval. Higher is better.`}
       />

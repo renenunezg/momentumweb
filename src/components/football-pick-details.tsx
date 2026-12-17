@@ -1,73 +1,40 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChartNoAxesCombined } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { ArrowUpRight } from "lucide-react";
+import { PredictionDialog, PredictionPricing, QualificationBadge } from "./prediction-dialog";
 import { formatSiteTimestamp } from "@/lib/site-time";
-import { pickLabel, pickPricing, pickReason, pickQualification, pickResearchContext, type WeeklyPick } from "@/lib/football-picks";
+import { MARKET_LABELS, pickLabel, pickPricing, pickReason, pickQualification, pickResearchContext, type WeeklyGame, type WeeklyPick } from "@/lib/football-picks";
 import type { FootballLeague } from "@/lib/football-slates";
-import { impliedProbability } from "@/lib/utils";
-import { formatNumber, formatOdds, formatPct, formatSigned } from "@/lib/utils";
+import { teamColor } from "@/lib/team-colors";
+import { formatNumber, formatOdds, formatSigned } from "@/lib/utils";
+import { MatchupBanner } from "./matchup";
+import { HowGraded } from "./how-graded";
 
-export function pickThreshold(pick: WeeklyPick) {
-  // Include pushes so break-even and win probability use the same scale.
-  const breakEven =
-    pick.price != null && pick.push_probability != null
-      ? impliedProbability(pick.price) * (1 - pick.push_probability)
-      : null;
-  const probabilityEdge =
-    pick.win_probability != null && breakEven != null
-      ? (pick.win_probability - breakEven) * 100
-      : null;
-  return { breakEven, probabilityEdge };
-}
-
-export function FootballPickDetails({
-  pick,
-  league,
-  children,
-  gamePickCount,
-}: {
+type DetailsProps = {
   pick: WeeklyPick;
   league: FootballLeague;
-  children: ReactNode;
-  gamePickCount?: number;
-}) {
-  const dialogRef = useRef<HTMLDivElement>(null);
+  game: WeeklyGame & { gamePickCount: number };
+  label: string;
+};
+
+export function FootballPickDetails({ children, ...props }: DetailsProps & { children: ReactNode }) {
+  const { pick } = props;
   return (
-    <Dialog>
-      <DialogTrigger
-        aria-label={`View details for ${pickLabel(pick)} in ${pick.away_team} at ${pick.home_team}`}
-        className="@container group flex min-w-0 cursor-pointer flex-col gap-2 bg-card px-4 py-4 sm:px-6 sm:py-5 text-left transition-colors hover:bg-muted/60 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-      >
-        {children}
-        <span className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground group-hover:text-foreground print:hidden">
-          Why this prediction <ArrowUpRight className="size-3" aria-hidden="true" />
-        </span>
-      </DialogTrigger>
-      <DialogContent ref={dialogRef} initialFocus={dialogRef}>
-        <PickDetailsContent pick={pick} league={league} gamePickCount={gamePickCount} />
-      </DialogContent>
-    </Dialog>
+    <PredictionDialog league={props.league}
+      description={`${pickLabel(pick)} · ${pick.away_team} at ${pick.home_team}`}
+      title={props.league === "cfb" ? "Research prediction" : "Recorded prediction"}
+      trigger={children}
+      className="@container gap-2 bg-card px-4 py-4 sm:px-6 sm:py-5 transition-colors hover:bg-muted/60 focus-visible:z-10 focus-visible:-outline-offset-2"
+    >
+      <PickDetailsContent {...props} />
+    </PredictionDialog>
   );
 }
 
-function PickDetailsContent({
-  pick,
-  league,
-  gamePickCount,
-}: {
-  pick: WeeklyPick;
-  league: FootballLeague;
-  gamePickCount?: number;
-}) {
+function PickDetailsContent({ pick, league, game, label }: DetailsProps) {
+  const { gamePickCount } = game;
   const research = pickResearchContext(pick);
   const pricing = pickPricing(pick);
   const listedOnly = pick.reason === "volume_floor" || pick.reason === "ranked_lean";
@@ -79,37 +46,24 @@ function PickDetailsContent({
       ? "Not recorded"
       : margin === 0
         ? "Even matchup"
-        : `${margin > 0 ? pick.home_team : pick.away_team} by ${formatNumber(Math.abs(margin))}`;
-  const { breakEven, probabilityEdge } = pickThreshold(pick);
-  const edgeColor =
-    probabilityEdge != null && probabilityEdge > 0
-      ? "text-positive"
-      : "text-foreground";
+        : `${margin > 0 ? game.home?.team_abbr ?? pick.home_team : game.away?.team_abbr ?? pick.away_team} by ${formatNumber(Math.abs(margin))}`;
 
   return (
     <>
-      <div className="space-y-1 pr-9">
-        <p className="type-eyebrow text-muted-foreground">{league === "cfb" ? "Recorded research prediction" : "Recorded prediction"}</p>
-        <DialogTitle className="type-section">{pickLabel(pick)}</DialogTitle>
-        <DialogDescription className="text-sm text-muted-foreground">
-          {pick.away_team} at {pick.home_team}
-        </DialogDescription>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span className="font-mono font-semibold">{formatOdds(pick.price)}</span>
-        <span className="text-muted-foreground">{pick.provider ?? "Bookmaker not recorded"}</span>
-        <span className="text-xs text-muted-foreground">Saved at publication</span>
-      </div>
-      <div className="mt-5 space-y-4 text-sm">
-        <section className="rounded-lg border border-border bg-muted/20 p-4">
+      <MatchupBanner
+        away={{ name: pick.away_team, logo: game.away ?? undefined, color: teamColor(game.away ?? undefined) }}
+        home={{ name: pick.home_team, logo: game.home ?? undefined, color: teamColor(game.home ?? undefined) }}
+      >
+        <p className="type-meta text-muted-foreground">{MARKET_LABELS[pick.market as keyof typeof MARKET_LABELS]}</p>
+        <div className="mt-1 -skew-x-6 text-lg leading-tight font-semibold text-balance tabular-nums min-[375px]:text-xl sm:text-2xl">{label}</div>
+        <p className="mt-1 text-sm font-semibold text-primary">{formatOdds(pick.price)}</p>
+        <p className="type-meta text-muted-foreground">{pick.provider ?? "Bookmaker not recorded"}</p>
+      </MatchupBanner>
+      <div className="divide-y px-4 text-sm sm:px-6">
+        <section className="py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 font-semibold">
-              <ChartNoAxesCombined className="size-4 text-muted-foreground" aria-hidden="true" />
-              {listedOnly ? "Why it is listed" : "Why it qualified"}
-            </h3>
-            <span className="rounded-sm border border-border px-2 py-1 text-xs text-muted-foreground">
-              {pickQualification(pick) ?? pickReason(pick.reason)}
-            </span>
+            <h3 className="type-subsection">{listedOnly ? "Why it is listed" : "Why it qualified"}</h3>
+            <QualificationBadge>{pickQualification(pick) ?? pickReason(pick.reason)}</QualificationBadge>
           </div>
           {pick.reason === "volume_floor" && (
             <p className="mt-3 text-xs text-muted-foreground">{research?.softCap ? "Included under the weekly research target and market cap, with no replacement predictions." : "Included for exploration under the earlier weekly prediction minimum."} It has positive estimated EV but does not clear the standard two-point selection threshold, which is measured in forecast points. Its results are tracked separately.</p>
@@ -120,55 +74,16 @@ function PickDetailsContent({
           {pick.reason === "ranked_lean" && (
             <p className="mt-3 text-xs text-muted-foreground">Fewer than five games had a positive expected value offer, so this side filled the five-game weekly slate as a ranked lean. A lean&rsquo;s win probability is close to a coin flip and its expected value at this price is near zero or negative. It is staked and counted in the record like any other prediction.</p>
           )}
-          <dl className="my-5 grid grid-cols-2 gap-4">
-            <div>
-              <dt className="text-xs text-muted-foreground">Edge over break-even</dt>
-              <dd className={`mt-1 font-mono text-2xl min-[375px]:text-3xl tabular-nums ${edgeColor}`}>
-                {probabilityEdge == null ? <span className="text-sm">Not recorded</span> : <>{formatSigned(probabilityEdge)}<span className="ml-1 text-sm">pp</span></>}
-              </dd>
-            </div>
-            <div className="border-l border-border pl-4">
-              <dt className="text-xs text-muted-foreground">Expected profit / 1u</dt>
-              <dd className={`mt-1 font-mono text-2xl min-[375px]:text-3xl tabular-nums ${pick.expected_value_per_unit != null && pick.expected_value_per_unit > 0 ? "text-positive" : "text-foreground"}`}>
-                {pick.expected_value_per_unit == null
-                  ? <span className="text-sm">Not recorded</span>
-                  : <>{formatSigned(pick.expected_value_per_unit, 3)}<span className="ml-1 text-sm">u</span></>}
-              </dd>
-            </div>
-          </dl>
-          <div className="space-y-3">
-            {[
-              { label: pricing ? pricing.probabilityLabel.replace("probability", "win probability") : "Model win probability", value: pick.win_probability, color: "bg-primary" },
-              { label: "Needed to break even", value: breakEven, color: "bg-accent-blue" },
-            ].map(({ label, value, color }) => (
-              <div key={label}>
-                <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                  <span className="text-xs text-muted-foreground">{label}</span>
-                  <span className="font-mono font-semibold tabular-nums">{value == null ? "Not recorded" : formatPct(value)}</span>
-                </div>
-                <div className="relative h-5 overflow-hidden rounded-sm bg-muted" aria-hidden="true">
-                  {value != null && <div className={`h-full ${color}`} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />}
-                  <div className="absolute inset-y-0 left-1/2 border-l border-dashed border-foreground/25" />
-                </div>
-              </div>
-            ))}
-            <div className="flex justify-between font-mono text-[10px] text-muted-foreground" aria-hidden="true">
-              <span>0%</span><span>50%</span><span>100%</span>
-            </div>
-          </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-            <span>Push chance <strong className="ml-1 font-mono font-medium text-foreground">{pick.push_probability == null ? "Not recorded" : formatPct(pick.push_probability)}</strong></span>
-            <span>Break-even adjusted for pushes</span>
-          </div>
+          <PredictionPricing pick={pick} probabilityLabel={pricing?.probabilityLabel.replace("probability", "win probability")} />
         </section>
         {(research?.postseason || research?.quoteDifference) && (
-          <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-            {research.postseason && <span className="rounded-sm border border-border px-2 py-1">Postseason research</span>}
-            {research.quoteDifference && <span className="rounded-sm border border-border px-2 py-1">Offer differs from frozen market</span>}
+          <div className="flex flex-wrap gap-x-2 gap-y-1 py-3 text-xs font-semibold text-muted-foreground">
+            {research.postseason && <span>Postseason research</span>}
+            {research.quoteDifference && <span className="text-accent-amber">Offer differs from frozen market</span>}
           </div>
         )}
         {research?.spread && (
-          <section className="rounded-lg border border-border p-4">
+          <section className="py-4">
             <h3 className="font-semibold">Spread edge breakdown</h3>
             <p className="mt-1 text-xs text-muted-foreground">Points in favor of the selected side.</p>
             <dl className="mt-3 space-y-2 text-xs">
@@ -183,30 +98,31 @@ function PickDetailsContent({
             {research.postseason && <p className="mt-2 text-xs text-muted-foreground">Postseason results are a separate research context. This flag does not establish player availability or change the prediction.</p>}
           </section>
         )}
-        <section>
-          <h3 className="mb-2 text-xs font-medium text-muted-foreground">{pricing ? "Published forecast context" : "Forecast used for this prediction"}</h3>
-          <dl className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg border border-border p-3">
+        <section className="space-y-3 py-4">
+          <h3 className="type-eyebrow text-muted-foreground">{pricing ? "Published forecast context" : "Forecast at publication"}</h3>
+          <dl className="grid grid-cols-2 divide-x tabular-nums">
+            <div>
               <dt className="text-xs text-muted-foreground">Total points</dt>
               <dd className="mt-1 font-mono text-xl font-semibold">{pick.model_total == null ? "Not recorded" : formatNumber(pick.model_total)}</dd>
             </div>
-            <div className="rounded-lg border border-border p-3">
+            <div className="pl-3 sm:pl-5">
               <dt className="text-xs text-muted-foreground">{pricing?.kind === "key_number_spread" ? "Spread pricing margin" : "Winning margin"}</dt>
               <dd className="mt-1 text-xl font-semibold">{marginLabel}</dd>
             </div>
           </dl>
+          <p className="text-xs text-muted-foreground">{pricing?.explanation ?? "Expected profit is a model estimate."}</p>
+          {league === "cfb" && gamePickCount > 1 && (
+            <p className="text-xs text-muted-foreground">This game has {gamePickCount} research units, one per prediction. Their outcomes are correlated.</p>
+          )}
         </section>
-        <p className="text-xs text-muted-foreground">{pricing?.explanation ?? "Expected profit is a model estimate."}</p>
-        {league === "cfb" && gamePickCount != null && gamePickCount > 1 && (
-          <p className="text-xs text-muted-foreground">{gamePickCount} predictions share this game: {gamePickCount} research units in total, one per prediction. Their outcomes are correlated.</p>
-        )}
-        <details className="border-t border-border pt-3 text-xs text-muted-foreground">
-          <summary className="cursor-pointer font-medium text-foreground">Forecast details &amp; decision record</summary>
-          <p className="mt-3 leading-relaxed">
-            Saved forecasts may include market adjustments and stay fixed after publication.
+      </div>
+      <div className="border-t px-4 py-3 sm:px-6">
+        <HowGraded label="Forecast details &amp; decision record">
+          <p>
+            The price and forecast stay fixed after publication. Forecasts may include market adjustments.
             A game-specific breakdown of ratings, availability, and pace is not published.
             Pushes return the stake.
-            The probability comparison uses percentage points (pp); the spread selection edge uses forecast points.
+            The probability comparison uses percentage points (pp). The spread selection edge uses forecast points.
           </p>
           <Link href={`/${league}/methodology`} className="mt-2 inline-flex items-center gap-1 underline underline-offset-4">
             How the {league === "nfl" ? "NFL" : "college football"} model works <ArrowUpRight className="size-3" aria-hidden="true" />
@@ -225,7 +141,7 @@ function PickDetailsContent({
               </div>
             ))}
           </dl>
-        </details>
+        </HowGraded>
       </div>
     </>
   );

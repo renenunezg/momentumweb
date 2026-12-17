@@ -30,7 +30,8 @@
 }
 .forecast-score .team-orbit::after { left: -13%; width: 42%; opacity: .8; z-index: -1; }
 .forecast-score > :nth-child(2) .team-orbit::after { left: auto; right: -13%; transform: scaleX(-1); }
-.forecast-score .forecast-logo { width: 74%; height: 88%; }
+/* The logo sits on a light disc in both themes. */
+.forecast-score .forecast-logo { width: 74%; height: 88%; background-image: var(--logo-light); }
 .forecast-team { margin-top: .45rem; font-size: clamp(.75rem,2.3cqi,1.25rem); line-height: 1.12; font-weight: 600; overflow-wrap: anywhere; }
 .forecast-points { margin-top: .35rem; transform: skewX(-7deg); font-size: clamp(1.16rem,6.7cqi,3.5rem); line-height: 1.1; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 @container (width < 26rem) {

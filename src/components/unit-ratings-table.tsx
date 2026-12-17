@@ -180,3 +180,63 @@ export function UnitRatingsTable<
     </div>
   );
 }
+
+export function UnitProfile<K extends string, U extends Record<K, number | null> & {
+  season: number;
+  classification?: string | null;
+  unit_history_missing?: boolean;
+  source_season?: number | null;
+}>({ units, columns, selected }: {
+  units: U[];
+  columns: readonly { key: K; name: string }[];
+  selected?: U;
+}) {
+  if (!selected || selected.unit_history_missing || columns.every(({ key }) => selected[key] == null)) {
+    return <p className="text-muted-foreground">{selected?.unit_history_missing
+      ? "No prior unit history. The model uses neutral values for this team."
+      : "Unit ratings are unavailable for this snapshot."}</p>;
+  }
+
+  // Keep the same comparison group when searching or viewing a conference.
+  const peers = units.filter(u => u.classification === selected.classification && !u.unit_history_missing);
+  const extent = Math.max(1, Math.ceil(Math.max(...peers.flatMap(u => columns.map(({ key }) => Math.abs(u[key] ?? 0))))));
+  const group = "classification" in selected ? selected.classification?.toUpperCase() ?? "CFB" : "NFL";
+  return (
+    <>
+      <div className="flex items-baseline justify-between">
+        <h4 className="type-subsection">Unit ratings</h4>
+        <span className="type-meta text-muted-foreground">{group} rank</span>
+      </div>
+      {columns.map(({ key, name }) => {
+        const value = selected[key];
+        if (value == null) return null;
+        const rank = 1 + peers.filter(u => (u[key] ?? -Infinity) > value).length;
+        const rounded = Number(value.toFixed(1));
+        return (
+          <div key={key}>
+            <div className="flex items-center gap-2">
+              <span className="mr-auto font-medium">{name}</span>
+              <strong className={cn("min-w-12 rounded-[8px_4px] px-1.5 py-0.5 text-center",
+                rounded === 0 ? "bg-muted" : rounded < 0 ? "bg-negative/10 text-negative" : "bg-primary/10 text-positive")}>
+                {formatSigned(rounded)}
+              </strong>
+              <strong className="w-10 text-right">#{rank}</strong>
+            </div>
+            <div className="relative mt-1.5 h-2 rounded-full bg-muted" aria-hidden="true">
+              <div className="absolute -inset-y-0.5 left-1/2 w-px bg-rule-strong" />
+              <div className={cn("measure-fill absolute inset-y-0", value < 0
+                ? "reverse-fill right-1/2 rounded-l-full bg-negative"
+                : "left-1/2 rounded-r-full bg-primary")}
+                style={{ width: (50 * Math.abs(value) / extent) + "%" }} />
+            </div>
+          </div>
+        );
+      })}
+      <div className="flex justify-between type-meta text-muted-foreground"><span>−{extent}</span><span>0</span><span>+{extent}</span></div>
+      <p className="type-meta text-muted-foreground">
+        Opponent-adjusted {group === "NFL" ? "points per game above NFL average" : "PPA per game above FBS average"}. Higher is better.
+        {selected.source_season != null && selected.source_season !== selected.season && <> Based on {selected.source_season} games.</>}
+      </p>
+    </>
+  );
+}

@@ -6,7 +6,7 @@ import { DownloadCardLink } from "@/components/download-card-link";
 import { NhlRatingsTable } from "@/components/nhl-ratings";
 import { NhlRatingsViews } from "@/components/nhl-ratings-views";
 import { NhlTeamComparison } from "@/components/nhl-team-comparison";
-import { fetchComparisonGames, fetchLatestRatings, fetchRatingsWeekBefore, fetchTeams } from "@/lib/nhl";
+import { fetchComparisonGames, fetchLatestRatings, fetchRatingsWeekBefore, fetchRecentResults, fetchTeams } from "@/lib/nhl";
 import { formatDate } from "@/lib/utils";
 
 // Every read here is expired by the revalidation webhook when its table is
@@ -29,9 +29,9 @@ export default async function RatingsPage() {
     fetchTeams(),
   ]);
 
-  const [previous, games] = asOf
-    ? await Promise.all([fetchRatingsWeekBefore(asOf), fetchComparisonGames(asOf)])
-    : [{ asOf: null, ratings: new Map<string, number>() }, []];
+  const [previous, games, results] = asOf
+    ? await Promise.all([fetchRatingsWeekBefore(asOf), fetchComparisonGames(asOf), fetchRecentResults(asOf)])
+    : [{ asOf: null, ratings: new Map<string, number>() }, [], new Map()];
 
   if (ratings.length === 0) {
     return (
@@ -74,7 +74,7 @@ export default async function RatingsPage() {
         <DownloadCardLink href="/nhl/ratings/card/all" filename={`nhl-model-ratings-${asOf}.png`} />
       </PageHeader>
       <NhlRatingsViews
-        table={<NhlRatingsTable ratings={ratings} teams={teams} previous={previous} />}
+        table={<NhlRatingsTable ratings={ratings} teams={teams} previous={previous} results={results} />}
         compare={<NhlTeamComparison ratings={ratings} teams={[...teams.values()]} games={games} />}
       />
     </PageShell>

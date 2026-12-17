@@ -1,11 +1,10 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ToggleGroup } from "./toggle-group";
-import { RatingMovement } from "./rating-movement";
 import { ReportTools } from "./report-tools";
 import { TeamLogo, type TeamLogoSource } from "./team-logo";
-import { formatNumber, formatSigned } from "@/lib/utils";
+import { formatNumber } from "@/lib/utils";
 
 export function RatingView({ full, onChange }: { full: boolean; onChange: (full: boolean) => void }) {
   return (
@@ -53,20 +52,14 @@ export function useRatingMotion(orderedRows: readonly unknown[], page: number, f
   return table;
 }
 
-type Metric = { label: string; value: number | null | undefined; digits?: number; movement?: boolean; percentile?: number };
-
-export function RatingFocus({ team, logo, rank, metrics, note, context, breakdown, extras, compare }: {
+export function RatingFocus({ team, logo, rank, context, compare, children }: {
   team: string;
   logo?: TeamLogoSource;
   rank: number;
-  metrics: Metric[];
-  note: string;
   context?: string;
-  breakdown?: { label: string; value: number | null; rank: number; extent: number }[];
-  extras?: { label: string; text: string }[];
-  compare?: string;
+  compare: string;
+  children: ReactNode;
 }) {
-  const headline = metrics.filter(m => m.percentile == null);
   return (
     <aside className="rating-profile forward-panel" aria-label="Selected team">
       <div className="flex items-center gap-4 border-b px-5 py-6">
@@ -79,46 +72,15 @@ export function RatingFocus({ team, logo, rank, metrics, note, context, breakdow
           <h3 className="mt-1 text-xl leading-tight font-semibold tracking-tight">{team}</h3>
         </div>
       </div>
-      {!!headline.length && <dl className="flex divide-x py-4 text-center tabular-nums">
-        {headline.map(({label,value,digits,movement},i) => <div className="flex-1 px-1" key={label}>
-          <dt className="type-meta text-muted-foreground">{label}</dt>
-          <dd className={`mt-1 text-lg font-semibold ${i===0 ? "text-primary" : ""}`}>
-            {movement ? <RatingMovement value={value} digits={digits} /> : formatNumber(value, digits)}
-          </dd>
-        </div>)}
-      </dl>}
-      <div className="space-y-3 px-5 py-3 text-sm tabular-nums">
-        {breakdown && <>
-          <div className="flex justify-between gap-2"><strong>Points above average</strong><span className="type-meta text-muted-foreground">Rank</span></div>
-          {breakdown.map(({label,value,rank,extent}) => {
-            const width = 50 * Math.min(1, Math.abs(value ?? 0) / extent);
-            return <div key={label}>
-              <div className="flex justify-between"><span>{label} <strong>{formatSigned(value)}</strong></span>{value != null && <strong>#{rank}</strong>}</div>
-              <div className="relative my-1.5 h-2 rounded-full bg-muted">
-                <div className="absolute -inset-y-1 left-1/2 w-px bg-rule-strong" />
-                <div className={`measure-fill absolute h-full rounded-full ${(value ?? 0)<0 ? "reverse-fill right-1/2 bg-chart-comparison" : "left-1/2 bg-primary"}`} style={{ width: width+"%" }} />
-              </div>
-            </div>;
-          })}
-          <div className="flex justify-between type-meta text-muted-foreground"><span>−{breakdown[0].extent}</span><span>0</span><span>+{breakdown[0].extent}</span></div>
-        </>}
-        {metrics.filter(m => m.percentile != null).map(({ label, value, digits, percentile }) => (
-          <div key={label}>
-            <div className="flex justify-between gap-2"><span>{label}</span><strong>{formatNumber(value, digits)}</strong></div>
-            <div className="mt-1.5 h-1.5 rounded-full bg-muted"><div className="measure-fill h-full rounded-full bg-primary" style={{ width: percentile + "%" }} /></div>
-          </div>
-        ))}
-        {extras && <dl className="space-y-2 border-t pt-3">{extras.map(e=><div className="flex justify-between gap-2" key={e.label}><dt>{e.label}</dt><dd className="font-semibold">{e.text}</dd></div>)}</dl>}
-        <p className="type-meta text-muted-foreground">{note}</p>
-      </div>
-      {compare && <a className="mx-5 flex justify-between border-t py-3 text-sm font-semibold text-primary hover:underline" href={compare}>Compare teams <span aria-hidden>↗</span></a>}
+      <div className="space-y-3 px-5 py-4 text-sm tabular-nums">{children}</div>
+      <a className="mx-5 flex justify-between border-t py-3 text-sm font-semibold text-primary hover:underline" href={compare}>Compare teams <span aria-hidden>↗</span></a>
     </aside>
   );
 }
 
 // Relative standing uses the full comparison population even during a search.
 // Ties occupy the midpoint of their shared range.
-export function standingPercent<T>(rows: T[], key: (row: T) => number | null, selected: T, lower = false) {
+function standingPercent<T>(rows: T[], key: (row: T) => number | null, selected: T, lower = false) {
   const value = key(selected);
   if (value == null) return;
   let total = 0, below = 0;

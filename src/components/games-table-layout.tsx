@@ -43,7 +43,7 @@ export function GamesTableLayout({
           <TableHead className={showTotals ? "text-center" : "text-right"}>Win</TableHead>
           <TableHead className={showTotals ? "text-center" : "text-right"}>Edge</TableHead>
           <TableHead className={showTotals ? "text-center" : "text-right"}>Model / Book</TableHead>
-          <TableHead className={showTotals ? "text-center" : "text-right"}>{showTotals ? "ML prediction" : "Play"}</TableHead>
+          <TableHead className={showTotals ? "text-center" : "text-right"}>{showTotals ? "ML prediction" : "Prediction"}</TableHead>
           {showTotals && (
             <>
               <TableHead className="border-l border-border text-center">Proj. total</TableHead>
@@ -62,6 +62,7 @@ export function GameMatchupHeader({
   home,
   hasPlay = false,
   columnCount = 6,
+  banded = false,
   status,
   detail,
 }: {
@@ -69,21 +70,25 @@ export function GameMatchupHeader({
   home: string;
   hasPlay?: boolean;
   columnCount?: number;
+  banded?: boolean;
   status: ReactNode;
   detail: ReactNode;
 }) {
   return (
     <TableRow className="hover:bg-transparent">
-      <TableCell colSpan={columnCount} className="whitespace-normal border-t border-border pt-[var(--table-group-gap)] pb-1">
+      <TableCell colSpan={columnCount} className={cn("whitespace-normal border-t",
+        banded ? "border-rule-strong bg-muted py-2 shadow-[inset_3px_0_var(--primary)]"
+          : "border-border pt-[var(--table-group-gap)] pb-1")}>
         {/* Keep the matchup visible while numeric columns scroll on mobile. */}
-        <div className="sticky left-0 flex w-[calc(100vw-2.5rem)] max-w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 md:w-full">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className={cn("sticky left-0 flex max-w-full flex-wrap gap-y-1 md:w-full",
+          banded ? "w-[calc(100vw-3.5rem)] items-center gap-x-2" : "w-[calc(100vw-2.5rem)] items-baseline justify-between gap-x-3")}>
+          <div className={banded ? "contents" : "flex flex-wrap items-center gap-2"}>
             <span className={cn("text-sm font-semibold", hasPlay && "text-primary")}>
               {away} @ {home}
             </span>
             <span aria-live="polite" className="contents">{status}</span>
           </div>
-          <span className="min-w-0 text-xs font-normal text-muted-foreground">{detail}</span>
+          <span className={cn("min-w-0 text-xs font-normal text-muted-foreground", banded && "ml-auto")}>{detail}</span>
         </div>
       </TableCell>
     </TableRow>

@@ -25,11 +25,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-const pointMetrics = [
-  { key: "offense_points", label: "Offense" },
-  { key: "defense_points", label: "Defense" },
-] as const;
-
 export interface PowerRatingRow {
   team: string;
   power_rating: number;
@@ -91,6 +86,7 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
   rowKey,
   logo,
   compareParam,
+  profile,
   shortName,
   ratingTip,
   caption,
@@ -111,6 +107,7 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
   rowKey: (row: T) => string | number;
   logo: (row: T) => TeamLogoSource | undefined;
   compareParam: "class" | "view";
+  profile: (row: T) => ReactNode;
   shortName?: (row: T) => string;
   // What the rating column means in this sport, shown when its header is tapped.
   ratingTip: string;
@@ -200,7 +197,6 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
   const table = useRatingMotion(ordered, current, full);
   const visible = full || pages <= 1 ? ordered : ordered.slice(current * cardPageSize, (current + 1) * cardPageSize);
   const focus = full ? undefined : visible.find(({ row }) => rowKey(row) === selected) ?? visible[0];
-  const movement = focus && change?.value(focus.row);
   const scales = useMemo(() => {
     const model = heatmapRows.map((r) => r.power_rating);
     const marketValues = heatmapRows.map((r) => market?.(r).rating);
@@ -209,7 +205,6 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
     const extent = sharedExtent([model, marketValues], 0.85);
     const heat = (values: (number | null | undefined)[]) => ratingHeatmap(values, { center: 0, extent });
     return {
-      points: Math.max(10, 5 * Math.ceil(Math.max(...heatmapRows.flatMap(r => pointMetrics.map(m => Math.abs(r[m.key] ?? 0)))) / 5)),
       model: heat(model),
       market: heat(marketValues),
       offense: heat(heatmapRows.map((r) => r.offense_points)),
@@ -374,22 +369,9 @@ export function PowerRatingsTable<T extends PowerRatingRow>({
       </div>
       {focus && <RatingFocus key={rowKey(focus.row)} team={focus.row.team} rank={focus.rank} logo={logo(focus.row)}
         context={[group?.value(focus.row),standing?.(focus.row)].filter(Boolean).join(" · ")}
-        metrics={[
-          { label: "Rating", value: focus.row.power_rating },
-          ...(market || focus.row.market_rating != null ? [{ label: "Market", value: market ? market(focus.row).rating : focus.row.market_rating }] : []),
-          ...(change ? [{ label: change.short, value: movement, movement: true }] : []),
-        ]}
-        breakdown={pointMetrics.map(({ key, label }) => {
-          const value = focus.row[key];
-          return { label, value, extent: scales.points, rank: 1 + heatmapRows.filter(r => (r[key] ?? -Infinity) > (value ?? 0)).length };
-        })}
-        extras={[
-          ...(change ? [{ label: "Previous rating", text: formatNumber(movement == null ? null : focus.row.power_rating - movement) }] : []),
-          ...(gapColumn ? [{ label: gapColumn.label, text: formatSigned(gapColumn.value(focus.row)) }] : []),
-          ...(focus.row.power_rating_sd == null ? [] : [{ label: "Uncertainty · 1 SD", text: "±"+formatNumber(focus.row.power_rating_sd) }]),
-        ]}
-        compare={`?${compareParam}=compare&team=${encodeURIComponent(rowKey(focus.row))}`}
-        note={`Offense and defense ranks cover ${heatmapRows.length} teams.`} />}
+        compare={`?${compareParam}=compare&team=${encodeURIComponent(rowKey(focus.row))}`}>
+        {profile(focus.row)}
+      </RatingFocus>}
       </div>
       {market && (
         <Dialog open={detail !== null} onOpenChange={(open) => { if (!open) setDetail(null); }}>

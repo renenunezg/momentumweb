@@ -110,12 +110,17 @@ export type MlbPickRow = {
 };
 
 // Each team row flags its own moneyline and run line; the total is a game
-// pick that both rows may carry, so it is taken once from the home row.
+// prediction that both rows may carry, so take it only once.
 export function mlbGamePicks(rows: MlbPickRow[]): DailyPick[] {
-  const picks: DailyPick[] = [];
+  return mlbGameSelections(rows).map(({ market, label, price, probability }) => ({ market, label, price, probability }));
+}
+
+export function mlbGameSelections<T extends MlbPickRow>(rows: T[]) {
+  const picks: (DailyPick & { row: T })[] = [];
   for (const row of rows) {
     if (row.ev_flag && row.ev_flag !== "No Play")
       picks.push({
+        row,
         market: "h2h",
         label: `${row.team} ML`,
         price: row.moneyline,
@@ -123,6 +128,7 @@ export function mlbGamePicks(rows: MlbPickRow[]): DailyPick[] {
       });
     if (row.run_line_ev_flag && row.run_line_ev_flag !== "No Play")
       picks.push({
+        row,
         market: "spreads",
         label:
           row.spread == null
@@ -137,6 +143,7 @@ export function mlbGamePicks(rows: MlbPickRow[]): DailyPick[] {
   );
   if (total)
     picks.push({
+      row: total,
       market: "totals",
       label: `${total.total_play}${total.total == null ? "" : ` ${total.total}`}`,
       price:
@@ -148,7 +155,7 @@ export function mlbGamePicks(rows: MlbPickRow[]): DailyPick[] {
   return sortPicks(picks);
 }
 
-export function sortPicks(picks: DailyPick[]): DailyPick[] {
+export function sortPicks<T extends DailyPick>(picks: T[]): T[] {
   return [...picks].sort(
     (a, b) => MARKET_ORDER[a.market] - MARKET_ORDER[b.market],
   );
