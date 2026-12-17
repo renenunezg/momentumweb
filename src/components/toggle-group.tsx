@@ -2,12 +2,12 @@
 
 import { useTabMotion } from "./use-tab-motion";
 import { cn } from "@/lib/utils";
-import { TAB_ITEM, TAB_LIST, TAB_OFF, TAB_ON } from "@/lib/tab-styles";
+import { TAB_ITEM, TAB_OFF, TAB_ON } from "@/lib/tab-styles";
 
 const VARIANTS = {
   underline: {
-    group: TAB_LIST,
-    button: TAB_ITEM,
+    group: "motion-tabs flex items-center gap-x-2 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]",
+    button: `${TAB_ITEM} rounded-t-md border-b-2 px-3 py-2.5`,
     on: TAB_ON,
     off: TAB_OFF,
   },

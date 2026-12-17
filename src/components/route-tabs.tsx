@@ -8,21 +8,26 @@ import { useTabMotion } from "./use-tab-motion";
 // Use links for views with separate URLs. ViewTabs owns in-page tab panels.
 export function RouteTabs({ label, sections, current, className }: {
   label: string;
-  sections: readonly { href: string; label: string }[];
+  sections: readonly { href: string; label: string; shortLabel?: string }[];
   current: string | null;
   className?: string;
 }) {
   const tabs = useTabMotion<HTMLElement>(current);
   return (
     <nav aria-label={label} ref={tabs} className={cn(TAB_LIST, className)}>
-      {sections.map(({ href, label }) => (
+      {sections.map(({ href, label, shortLabel }) => (
         <NavigationLink
           key={href}
           href={href}
           aria-current={href === current ? "page" : undefined}
           className={cn(TAB_ITEM, href === current ? TAB_ON : TAB_OFF)}
         >
-          {label}
+          {shortLabel ? (
+            <>
+              <span className="sm:hidden">{shortLabel}</span>
+              <span className="hidden sm:inline">{label}</span>
+            </>
+          ) : label}
         </NavigationLink>
       ))}
     </nav>

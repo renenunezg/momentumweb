@@ -33,11 +33,10 @@ export function ViewTabs<K extends string>({
       onValueChange={(next) => onValueChange(next as K)}
       className={cn("space-y-section", className)}
     >
-      {/* The row carries the baseline too, so it runs on under the action instead of stopping short of it. */}
-      <div className="view-tab-row flex items-center gap-3 shadow-[inset_0_-1px_0_var(--border)]">
+      <div className="view-tab-row flex items-center gap-3">
         <Tabs.List
           aria-label={label} ref={tabs}
-          className={cn(TAB_LIST, "min-w-0 flex-1")}
+          className={cn(TAB_LIST, "min-w-0")}
         >
           {options.map((option) => (
             <Tabs.Tab

@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
 import { RouteTabs } from "./route-tabs";
 
 // The player pages under one Players nav entry. Links rather than a tablist:
@@ -19,8 +20,8 @@ export const NFL_PLAYER_SECTIONS = [
 export const MLB_PLAYER_SECTIONS = [
   { href: "/mlb/players", label: "Grades" },
   { href: "/mlb/players/teams", label: "By team" },
-  { href: "/mlb/pitching-value", label: "Pitching value" },
-  { href: "/mlb/batting-value", label: "Batting value" },
+  { href: "/mlb/pitching-value", label: "Pitching value", shortLabel: "Pitching" },
+  { href: "/mlb/batting-value", label: "Batting value", shortLabel: "Batting" },
   { href: "/mlb/xwar", label: "xWAR" },
 ] as const;
 export const NHL_PLAYER_SECTIONS = [
@@ -52,5 +53,5 @@ export function PlayerSectionTabs({
   const current = sections
     .filter((section) => pathname === section.href || pathname.startsWith(`${section.href}/`))
     .reduce<string | null>((best, section) => (best == null || section.href.length > best.length ? section.href : best), null);
-  return <RouteTabs label={label} sections={sections} current={current} className={className} />;
+  return <RouteTabs label={label} sections={sections} current={current} className={cn("player-tabs", className)} />;
 }

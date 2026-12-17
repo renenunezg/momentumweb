@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./styles/boards.css";
+@import "./styles/navigation.css";
 @import "./styles/player-grades.css";
 @import "./styles/ratings.css";
 @import "./styles/predictions.css";
@@ -304,12 +305,6 @@ html.dark {
 }
 
 @layer components {
-  .site-masthead {
-    padding-top: env(safe-area-inset-top, 0px);
-    background: var(--background);
-    border-bottom: 1px solid var(--border);
-  }
-
   .font-mono {
     font-variant-numeric: tabular-nums;
   }
@@ -333,23 +328,6 @@ html.dark {
 }
 
 /* Forward: keep structural edges neutral. Color belongs to the data. */
-.motion-tabs { position: relative; }
-.motion-tabs > :is(a,button) {
-  position: relative;
-  border-bottom-color: transparent;
-  outline-offset: -3px;
-}
-.motion-tabs > :is([aria-current],[aria-selected="true"],[aria-pressed="true"])::after {
-  content: "";
-  position: absolute;
-  inset: auto 8px -2px;
-  height: 3px;
-  background: var(--primary);
-  border-radius: 4px;
-  transform: skewX(-15deg);
-}
-.section-menu summary::-webkit-details-marker { display: none; }
-.section-menu[open] svg { transform: rotate(180deg); }
 [data-slot="page-header"] .type-title {
   font-size: clamp(1.8125rem, 4vw, 2.3125rem);
   line-height: 1.16;
@@ -367,10 +345,6 @@ html.dark {
 [data-slot="page"]:has(.grade-layout) {
   max-width: 76rem;
   gap: .75rem;
-}
-[data-slot="page"]:has(.grade-layout) > nav.motion-tabs {
-  order: -1;
-  margin-top: -1.5rem;
 }
 .leader-face {
   position: relative;
@@ -428,7 +402,7 @@ html.dark {
 @keyframes draw-series { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @media screen and (prefers-reduced-motion: no-preference) {
   [aria-pressed="true"] .leader-disc { animation: arrive 220ms ease-out; }
-  [aria-pressed="true"] .leader-medal, .section-menu[open] > div { animation: arrive 200ms ease-out; }
+  [aria-pressed="true"] .leader-medal { animation: arrive 200ms ease-out; }
   .measure-fill { animation: fill-measure 360ms cubic-bezier(.23,.72,.24,1); transform-origin: left; }
   .measure-fill.reverse-fill { transform-origin: right; }
   .recharts-line { animation: draw-series 630ms cubic-bezier(.24,.65,.28,1); }
@@ -483,11 +457,6 @@ html.dark {
 
 @media (max-width: 47.99rem) {
   .grade-layout, [data-slot="page"]:has(.grade-layout) { gap: .625rem; }
-  .section-tabs > a { font-size: .8125rem; }
-  .section-menu summary { font-size: .8125rem; }
-}
-@media (max-width: 23rem) {
-  .primary-tabs > a { padding-inline: .2rem; font-size: .8rem; }
 }
 @media print {
   .award-report > .grid { display: block; }

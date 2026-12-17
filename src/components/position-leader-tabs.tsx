@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { useScrollEdges } from "./use-scroll-edges";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { EMPTY, cn } from "@/lib/utils";
 
@@ -47,25 +48,8 @@ export function PositionLeaderTabs<K extends string>({
   value: K | null;
   onChange: (value: K) => void;
 }) {
-  // On a phone the strip scrolls sideways with no scrollbar, so a faded edge
-  // shows there are more options past it.
   const strip = useRef<HTMLDivElement>(null);
-  const [more, setMore] = useState({ before: false, after: false });
-  useEffect(() => {
-    const el = strip.current;
-    if (!el) return;
-    const update = () =>
-      setMore({ before: el.scrollLeft > 4, after: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
-    el.addEventListener("scroll", update, { passive: true });
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => {
-      el.removeEventListener("scroll", update);
-      observer.disconnect();
-    };
-  }, []);
-  const fade = `linear-gradient(to right, ${more.before ? "transparent" : "black"}, black 2rem, black calc(100% - 2rem), ${more.after ? "transparent" : "black"})`;
-  const mask: CSSProperties | undefined = more.before || more.after ? { maskImage: fade, WebkitMaskImage: fade } : undefined;
+  const { before, after, mask, scroll } = useScrollEdges(strip);
   return (
     <div className="relative">
     <div
@@ -116,13 +100,10 @@ export function PositionLeaderTabs<K extends string>({
         );
       })}
     </div>
-    {([-1, 1] as const).map((dir) => (dir === -1 ? more.before : more.after) && (
+    {([-1, 1] as const).map((dir) => (dir === -1 ? before : after) && (
       <button key={dir} type="button" aria-label={dir === -1 ? "Previous positions" : "More positions"}
         className={cn("absolute top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full border bg-card shadow-sm", dir === -1 ? "-left-3" : "-right-3")}
-        onClick={() => {
-          const el = strip.current;
-          if (el) el.scrollBy({ left: dir * el.clientWidth * .8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-        }}>
+        onClick={() => scroll(dir)}>
         {dir === -1 ? "‹" : "›"}
       </button>
     ))}

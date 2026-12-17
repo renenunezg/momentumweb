@@ -2,8 +2,8 @@
 
 import { NavigationLink as Link } from "@/components/navigation-link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
-import { useRef } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useScrollEdges } from "./use-scroll-edges";
 import { useTabMotion } from "./use-tab-motion";
 import { SiteHeader } from "@/components/site-header";
 
@@ -27,56 +27,40 @@ export function Nav({
   const pathname = usePathname();
 
   const section = useTabMotion<HTMLDivElement>(pathname);
-  const menu = useRef<HTMLDetailsElement>(null);
-  const items = links.map(({ label, href, match }) => ({
-    href,
-    label,
-    active: href === "/" ? pathname === "/" : (match ?? [href]).some((prefix) => pathname.startsWith(prefix)),
-  }));
+  const { before, after, mask, scroll } = useScrollEdges(section);
 
   return (
     <>
       <SiteHeader />
-      <nav aria-label="Section" className="relative z-10 border-b bg-background">
-        <div className="relative mx-auto flex w-full max-w-7xl items-center px-page-gutter">
-          <div ref={section} className="motion-tabs section-tabs flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none]">
-            {items.map(({ href, label, active }) => (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`shrink-0 border-b-2 px-2 py-3 type-label font-semibold whitespace-nowrap transition-colors sm:px-3 ${active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-              >
-                {label}
-              </Link>
-            ))}
-          </div>
-          <details
-            ref={menu}
-            className="section-menu lg:hidden"
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.currentTarget.open = false;
-                event.currentTarget.querySelector("summary")?.focus();
-              }
-            }}
-          >
-            <summary className="flex cursor-pointer items-center gap-1 py-3 pl-3 type-label font-semibold">
-              Sections <ChevronDown size={14} aria-hidden />
-            </summary>
-            <div className="absolute inset-x-page-gutter top-full grid grid-cols-2 rounded-[8px_8px_18px_12px] border bg-card p-2 shadow-lg">
-              {items.map(({ href, label, active }) => (
-                <Link key={href} href={href} aria-current={active ? "page" : undefined}
-                  onClick={() => { if (menu.current) menu.current.open = false; }}
-                  className="rounded-lg p-3 type-label font-semibold hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:text-primary">
-                  {label}
-                </Link>
-              ))}
+      <nav aria-label="Section" className="section-nav relative z-10">
+        <div className="mx-auto w-full max-w-7xl px-page-gutter">
+          <div className="relative">
+            {before && (
+              <button type="button" aria-label="Previous sections" className="section-arrow left-0" onClick={() => scroll(-1)}>
+                <ChevronLeft size={17} aria-hidden />
+              </button>
+            )}
+            <div ref={section} style={mask} className="motion-tabs section-tabs flex overflow-x-auto [scrollbar-width:none]">
+              {links.map(({ label, href, match }) => {
+                const active = (match ?? [href]).some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={active ? "page" : undefined}
+                    className="shrink-0 whitespace-nowrap type-label font-semibold transition-colors"
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
             </div>
-          </details>
+            {after && (
+              <button type="button" aria-label="More sections" className="section-arrow right-0" onClick={() => scroll(1)}>
+                <ChevronRight size={17} aria-hidden />
+              </button>
+            )}
+          </div>
         </div>
       </nav>
     </>
