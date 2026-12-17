@@ -1,7 +1,13 @@
 import type { SystemComparison } from "@/lib/home-research.server";
-import { formatPct, formatSigned } from "@/lib/utils";
+import { formatSiteTimestamp } from "@/lib/site-time";
+import { formatNumber, formatPct, formatSigned } from "@/lib/utils";
+import type { Forecast } from "./matchup";
+import { monogram } from "./team-logo";
 
-export type Report = {
+type ForecastReport = { kind: "forecast"; game: Forecast; label: string };
+export type Report = ForecastReport | StandardReport;
+
+type StandardReport = {
   context: string;
   note: string;
 } & (
@@ -222,6 +228,99 @@ function drawGame(surface: ReportSurface, data: Extract<Report, { kind: "game" }
   });
 }
 
+async function forecastLogo(team: Forecast["away"], dark: boolean) {
+  const { logo_dark, logo_light } = team.logo ?? {};
+  const source = dark ? logo_dark ?? logo_light : logo_light ?? logo_dark;
+  if (!source) return null;
+  const image = new Image();
+  image.src = "/api/forecast-logo?src=" + encodeURIComponent(source);
+  try {
+    await image.decode();
+    return image;
+  } catch {
+    return null;
+  }
+}
+
+async function drawForecast(surface: ReportSurface, { game, label }: ForecastReport, bottom: number) {
+  const { ctx, text, panel, token, ink, muted, accent } = surface;
+  const teams = [game.away, game.home];
+  const dark = document.documentElement.classList.contains("dark");
+  const logos = await Promise.all(teams.map(team => forecastLogo(team, dark)));
+  ctx.textAlign = "right";
+  text(game.start ? formatSiteTimestamp(game.start) : game.time, 1150, 68, 28, 750, muted);
+  panel(50, 110, 1100, bottom - 110, 32, token("card"));
+  ctx.save();
+  ctx.clip();
+  const tint = ctx.createLinearGradient(50, 0, 1150, 0);
+  tint.addColorStop(0, (game.away.color || token("rule-strong")) + "24");
+  tint.addColorStop(.45, "transparent");
+  tint.addColorStop(.55, "transparent");
+  tint.addColorStop(1, (game.home.color || token("rule-strong")) + "24");
+  ctx.fillStyle = tint;
+  ctx.fillRect(50, 110, 1100, 300);
+  ctx.restore();
+  ctx.textAlign = "center";
+  teams.forEach((team, i) => {
+    const x = i ? 940 : 260;
+    const logo = logos[i];
+    if (logo) {
+      const width = 152 * logo.naturalWidth / logo.naturalHeight;
+      ctx.drawImage(logo, x - width / 2, 134, width, 152);
+    } else {
+      text(team.short || monogram(team.name), x, 233, 72, 250, accent);
+    }
+    text(team.name, x, 327, 36, 374);
+    text(i ? "Home" : "Away", x, 365, 25, 240, muted);
+  });
+  text(label, 600, 193, 30, 310, muted);
+  ctx.save();
+  ctx.translate(600, 274);
+  ctx.transform(1, 0, -.12, 1, 0, 0);
+  text(game.scores.map(n => formatNumber(n, 2)).join(" – "), 0, 0, 80, 360);
+  ctx.restore();
+  for (let i = 0; i <= 80; i++) {
+    const height = i % 5 === 0 ? 16 : 7;
+    panel(92 + i * 12.7, 410 - height, 2, height, 0, token("border"));
+  }
+
+  text("Pregame win probability", 600, 483, 30, 388, muted);
+  teams.forEach((team, i) => {
+    ctx.textAlign = i ? "right" : "left";
+    const x = i ? 1108 : 92;
+    text(`${team.short || team.name}  ${formatPct(game.chances[i])}`, x, 486, 44, 298, i ? ink : accent);
+    if (team.pricing) {
+      text(team.pricing.label, x, 630, 26, 306, muted);
+      text(team.pricing.value, x, 682, 42, 306);
+    }
+  });
+  ctx.save();
+  ctx.translate(94, 514);
+  ctx.transform(1, 0, -.20, 1, 0, 0);
+  panel(0, 0, 1016, 38, 11, token("chart-comparison"));
+  ctx.clip();
+  const split = 1016 * game.chances[0];
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 0, split, 38);
+  ctx.fillStyle = token("card");
+  if (split > 0 && split < 1016) ctx.fillRect(split - 3, 0, 6, 38);
+  ctx.restore();
+
+  if (game.predictions) {
+    panel(92, 585, 1016, 2, 0, token("border"));
+    ctx.textAlign = "center";
+    const multiple = game.predictions.length > 1;
+    text(multiple ? "Predictions" : "Prediction", 600, 630, 26, 340, muted);
+    game.predictions.forEach(({ text: value, tone }, i) => {
+      text(value, 600, multiple ? 665 + 34 * i : 682, multiple ? 31 : 40, 350, token(tone));
+    });
+  }
+  ctx.textAlign = "left";
+  if (game.result) text(game.result, 50, bottom + 59, 29, 690);
+  ctx.textAlign = "right";
+  text("renenunez.dev" + location.pathname, 1150, bottom + 59, 25, 395, muted);
+}
+
 export async function renderReport(
   container: HTMLElement,
   title: string,
@@ -229,20 +328,29 @@ export async function renderReport(
 ) {
   await document.fonts.ready;
   const canvas = document.createElement("canvas");
-  const pageHeight = 900;
-  const top = 197;
-  const bottom = 763;
+  const pageHeight = data.kind === "forecast" ? (data.game.predictions ? 826 : 690) : 900;
   canvas.width = 2400;
   canvas.height = pageHeight * 2;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw Error("Canvas unavailable");
   ctx.scale(2, 2);
   const surface = reportSurface(ctx, container);
-  const { token, ink, muted, text, panel } = surface;
+  const { token, ink, panel } = surface;
   panel(0, 0, 1200, pageHeight, 0, token("background"));
   ctx.fillStyle = ink;
   const mark = document.querySelector<SVGSVGElement>(".site-masthead svg[aria-label=momentum]");
   if (mark) await drawVector(ctx, mark, 50, 39, 246, 34);
+  if (data.kind === "forecast") await drawForecast(surface, data, pageHeight - 96);
+  else await drawStandardReport(surface, container, title, data);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
+  if (!blob) throw Error("Encoding failed");
+  return blob;
+}
+
+async function drawStandardReport(surface: ReportSurface, container: HTMLElement, title: string, data: StandardReport) {
+  const { ctx, token, muted, text, panel } = surface;
+  const top = 197;
+  const bottom = 763;
   text(data.context, 330, 66, 20, 815, muted);
   text(title, 50, 154, 52, 1100);
   panel(50, top, 1100, bottom - top, 24, token("card"));
@@ -271,8 +379,5 @@ export async function renderReport(
   lines.forEach((line, i) =>
     text(line, 50, bottom + 39 + i * (noteSize + 6), noteSize, 1100, muted, 400),
   );
-  text("renenunez.dev" + location.pathname, 50, pageHeight - 35, 20, 1100, muted);
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
-  if (!blob) throw Error("Encoding failed");
-  return blob;
+  text("renenunez.dev" + location.pathname, 50, 865, 20, 1100, muted);
 }

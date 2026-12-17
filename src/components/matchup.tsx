@@ -2,11 +2,11 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { TeamLogo, type TeamLogoSource } from "./team-logo";
-import { formatNumber, formatOdds, formatPct } from "@/lib/utils";
+import { formatNumber, formatPct } from "@/lib/utils";
 import { ReportTools } from "./report-tools";
 
 type Side = { name: string; short?: string | null; logo?: TeamLogoSource; color?: string | null;
-  pricing?: { fair: number | null; price?: number | null; provider: string | null };
+  pricing?: { label: string; value: string };
 };
 type Match = { id: number | string; away: Side; home: Side; time: string };
 
@@ -82,7 +82,13 @@ export function OutcomeTrack({ win, push = 0, loss = 1 - win - push }: { win: nu
   );
 }
 
-type Forecast = Match & { scores: [number, number]; chances: [number, number] };
+export type Forecast = Match & {
+  start: string | null;
+  scores: [number, number];
+  chances: [number, number];
+  result?: string;
+  predictions?: { text: string; tone: "primary" | "accent-amber" | "muted-foreground" }[];
+};
 
 export function GameForecasts({ games, label }: { games: Forecast[]; label: string }) {
   return <MatchupList games={games} render={game => (
@@ -90,24 +96,16 @@ export function GameForecasts({ games, label }: { games: Forecast[]; label: stri
   )} />;
 }
 
-export function GameForecast({ game, label, status, children }: {
+export function GameForecast({ game, label, status }: {
   game: Forecast;
   label: string;
   status?: ReactNode;
-  children?: ReactNode;
 }) {
   return (
     <section data-report aria-label={`${game.away.name} at ${game.home.name}`} className="forward-panel overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-3 py-2 [&>button]:shrink-0">
         {status ?? <span className="type-meta">{game.time}</span>}
-        <ReportTools title={`${game.away.name} at ${game.home.name}`} data={{
-          kind: "game", context: game.time, note: "Pregame win probabilities. Team order follows the matchup.",
-          score: {
-            label, away: game.away.name, home: game.home.name,
-            values: game.scores.map(n => formatNumber(n, 2)).join(" – "),
-          },
-          lines: [{ label: "Win probability", detail: `${game.away.name}   ${formatPct(game.chances[0])}     /     ${game.home.name}   ${formatPct(game.chances[1])}`, win: game.chances[0], push: 0 }],
-        }} />
+        <ReportTools title={`${game.away.name} at ${game.home.name}`} data={{ kind: "forecast", game, label }} />
       </div>
       <ForecastScore {...game} values={game.scores} label={label} digits={2} />
       <div className="space-y-3 p-5">
@@ -121,13 +119,22 @@ export function GameForecast({ game, label, status, children }: {
           <div className="grid grid-cols-2 gap-3 border-t pt-3 text-sm tabular-nums">
             {[game.away, game.home].map(team => (
               <div key={team.name} className="last:text-right">
-                <div className="type-meta text-muted-foreground">Model / {team.pricing?.provider || "Book"}</div>
-                <strong>{formatOdds(team.pricing?.fair)} / {formatOdds(team.pricing?.price)}</strong>
+                <div className="type-meta text-muted-foreground">{team.pricing?.label}</div>
+                <strong>{team.pricing?.value}</strong>
               </div>
             ))}
           </div>
         )}
-        {children}
+        {game.predictions && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3 text-sm font-semibold tabular-nums">
+            <span className="type-eyebrow text-muted-foreground">{game.predictions.length > 1 ? "Predictions" : "Prediction"}</span>
+            {game.predictions.map(({ text, tone }) => (
+              <span key={tone} className={tone === "primary" ? "text-primary" : tone === "accent-amber" ? "text-accent-amber" : "font-normal text-muted-foreground"}>
+                {text}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

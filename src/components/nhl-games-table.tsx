@@ -1,5 +1,5 @@
 import { teamColor } from "@/lib/team-colors";
-import { GameForecast } from "./matchup";
+import { GameForecast, type Forecast } from "./matchup";
 import { SITE_TIME_ZONE } from "@/lib/site-time";
 import { Fragment } from "react";
 import { TeamLogo } from "@/components/team-logo";
@@ -181,20 +181,21 @@ function TeamRow({
   );
 }
 
-function GameStatus({ matchup, showScore = false }: { matchup: NhlMatchup; showScore?: boolean }) {
+function scoreLine({ projection, live }: NhlMatchup) {
+  if (!live || live.state === "pre" || live.away_score == null || live.home_score == null) return null;
+  return `${projection.away_team_abbr} ${live.away_score} – ${live.home_score} ${projection.home_team_abbr}`;
+}
+
+function GameStatus({ matchup, score }: { matchup: NhlMatchup; score?: string | null }) {
   const { projection, live } = matchup;
   if (!live || live.state === "pre") return null;
   return (
     <>
-      <span aria-live={showScore ? "polite" : undefined} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span aria-live={score ? "polite" : undefined} className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className={cn("type-eyebrow", live.state === "in" ? "text-primary" : "text-muted-foreground")}>
           {live.detail}
         </span>
-        {showScore && live.away_score != null && live.home_score != null && (
-          <strong className="whitespace-nowrap text-sm tabular-nums">
-            {projection.away_team_abbr} {live.away_score} – {live.home_score} {projection.home_team_abbr}
-          </strong>
-        )}
+        {score && <strong className="whitespace-nowrap text-sm tabular-nums">{score}</strong>}
       </span>
       <LiveProbabilityDialog
         league="nhl"
@@ -210,44 +211,38 @@ function GameStatus({ matchup, showScore = false }: { matchup: NhlMatchup; showS
 
 function NhlGameCard({ matchup }: { matchup: NhlMatchup }) {
   const { projection: p, live, moneyline, total } = matchup;
-  const mlPick = moneyline?.status === "recommended";
-  const totalPick = total?.status === "recommended";
+  const score = scoreLine(matchup);
+  const predictions: NonNullable<Forecast["predictions"]> = [];
+  if (moneyline?.status === "recommended") {
+    const team = moneyline.side === "home" ? p.home_team_abbr : p.away_team_abbr;
+    predictions.push({ text: `${team} ML ${formatOdds(moneyline.price)}`, tone: "primary" });
+  }
+  if (total?.status === "recommended") {
+    const direction = total.side === "over" ? "Over" : "Under";
+    predictions.push({ text: `${direction} ${formatNumber(total.point, 1)} ${formatOdds(total.price)}`, tone: "accent-amber" });
+  }
+  if (!predictions.length) {
+    const text = matchup.decisionsUnavailable ? "Unavailable" : moneyline && total ? "No play" : "Pending";
+    predictions.push({ text, tone: "muted-foreground" });
+  }
   function side(key: "home" | "away") {
     const { price, provider } = pregameQuote(matchup, key);
     return {
       name: p[`${key}_team`], short: p[`${key}_team_abbr`], logo: matchup[key], color: teamColor(matchup[key]),
-      pricing: { fair: p[`${key}_fair_price`], price, provider },
+      pricing: { label: `Model / ${provider || "Book"}`, value: `${formatOdds(p[`${key}_fair_price`])} / ${formatOdds(price)}` },
     };
   }
   return (
     <GameForecast
       label="Expected goals"
       game={{
-        id: p.game_id, time: startLabel(p.start_date),
+        id: p.game_id, start: p.start_date, time: startLabel(p.start_date), predictions,
+        result: score ? [live?.detail, score].filter(Boolean).join("   ") : undefined,
         away: side("away"), home: side("home"),
         scores: [p.away_lambda, p.home_lambda], chances: [p.away_win_prob, p.home_win_prob],
       }}
-      status={live && live.state !== "pre" ? <GameStatus matchup={matchup} showScore /> : null}
-    >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3 text-sm font-semibold tabular-nums">
-        <span className="type-eyebrow text-muted-foreground">{mlPick && totalPick ? "Predictions" : "Prediction"}</span>
-        {mlPick && (
-          <span className="text-primary">
-            {moneyline.side === "home" ? p.home_team_abbr : p.away_team_abbr} ML {formatOdds(moneyline.price)}
-          </span>
-        )}
-        {totalPick && (
-          <span className="text-accent-amber">
-            {total.side === "over" ? "Over" : "Under"} {formatNumber(total.point, 1)} {formatOdds(total.price)}
-          </span>
-        )}
-        {!mlPick && !totalPick && (
-          <span className="font-normal text-muted-foreground">
-            {matchup.decisionsUnavailable ? "Unavailable" : moneyline && total ? "No play" : "Pending"}
-          </span>
-        )}
-      </div>
-    </GameForecast>
+      status={live && live.state !== "pre" ? <GameStatus matchup={matchup} score={score} /> : null}
+    />
   );
 }
 

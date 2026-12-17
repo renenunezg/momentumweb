@@ -111,7 +111,7 @@ export function GamesTable({ matchups }: { matchups: GameMatchup[] }) {
     <GameForecasts label="Expected runs" games={matchups.flatMap(m => {
       if (m.away.expected_runs == null || m.home.expected_runs == null || m.away.win_prob == null || m.home.win_prob == null) return [];
       return [{
-        id: m.game_pk, time: gameStatus(m).startTime ?? "Time TBD",
+        id: m.game_pk, start: m.start_time, time: gameStatus(m).startTime ?? "Time TBD",
         away: { name: m.away_team, logo: mlbTeamIdentity(m.away_team) },
         home: { name: m.home_team, logo: mlbTeamIdentity(m.home_team) },
         scores: [m.away.expected_runs, m.home.expected_runs] as [number, number],
