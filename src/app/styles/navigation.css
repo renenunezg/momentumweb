@@ -45,7 +45,8 @@ html.dark {
   color: var(--foreground);
 }
 .primary-tabs a { height: 40px; padding-inline: .875rem; letter-spacing: .01em; }
-.primary-tabs a[data-sport] > span:first-child {
+.primary-tabs a > span:first-child {
+  text-transform: uppercase;
   transform: skewX(-10deg);
   -webkit-text-stroke: .3px;
 }
@@ -57,6 +58,7 @@ html.dark {
   border-radius: 9px 5px;
   transform: skewX(-12deg);
 }
+.primary-tabs a:last-child[aria-current]::after { right: 4px; }
 
 .section-nav { box-shadow: inset 0 -1px var(--border); }
 .section-tabs {
@@ -149,7 +151,7 @@ html.dark {
   .site-masthead:has(+ .section-nav) .primary-tabs { box-shadow: inset 0 -1px var(--panel-rule); }
   .primary-tabs { padding-bottom: 4px; }
   .primary-tabs a { padding-inline: 6px; min-width: 12.5%; }
-  .primary-tabs a:last-child:not([aria-current]) { padding-right: 0; }
+  .primary-tabs a:last-child:not([aria-current]) { padding-right: 2px; }
   .primary-tabs a[aria-current] { padding-inline: 12px; }
   .primary-tabs a[aria-current]::after { inset-block: 6px; }
   .section-tabs { height: 45px; gap: clamp(13px, 12vw - 29px, 22px); }

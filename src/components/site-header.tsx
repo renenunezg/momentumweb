@@ -10,9 +10,9 @@ import { MomentumWordmark } from "@/components/momentum-wordmark";
 import { SPORT_HOME } from "@/lib/site";
 
 const links = [
-  ...Object.entries(SPORT_HOME).map(([sport, href]) => ({ href, label: sport.toUpperCase(), sport })),
-  { href: "/blog", label: "Blog", sport: undefined },
-  { href: "/about", label: "About", sport: undefined },
+  ...Object.entries(SPORT_HOME).map(([sport, href]) => ({ href, label: sport.toUpperCase() })),
+  { href: "/blog", label: "Blog" },
+  { href: "/about", label: "About" },
 ];
 
 export function SiteHeader() {
@@ -60,7 +60,6 @@ export function SiteHeader() {
             return (
               <Link
                 key={link.href}
-                data-sport={link.sport}
                 href={link.href}
                 aria-current={active ? "true" : undefined}
                 className="shrink-0 type-label font-semibold transition-colors"
