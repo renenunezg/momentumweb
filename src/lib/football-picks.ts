@@ -90,6 +90,8 @@ export type WeeklyPick = Pick<
   | "away_team"
   | "status"
   | "selection"
+  | "side"
+  | "stake_units"
   | "point"
   | "price"
   | "provider"
@@ -108,7 +110,7 @@ export type WeeklyPick = Pick<
   | "policy_version"
 > & { pricing_context?: Json };
 export const WEEKLY_PICK_COLUMNS =
-  "game_id,market,start_date,home_team,away_team,status,selection,point,price,provider,outcome,profit_units,win_probability,push_probability,model_home_margin,model_total,expected_value_per_unit,reason,decision_at,forecast_as_of,market_fetched_at,model_version,policy_version";
+  "game_id,market,start_date,home_team,away_team,status,selection,side,stake_units,point,price,provider,outcome,profit_units,win_probability,push_probability,model_home_margin,model_total,expected_value_per_unit,reason,decision_at,forecast_as_of,market_fetched_at,model_version,policy_version";
 // The identity a matchup card needs, structural so CFB rows (keyed by
 // team_id) and NFL rows (keyed by team_abbr) both satisfy it, and small
 // enough to serialize for every game of a 120 game week.

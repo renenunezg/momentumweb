@@ -1,4 +1,6 @@
 import type { FootballLeague } from "@/lib/football-slates";
+import type { WeeklyPick } from "./football-picks.ts";
+import { pickRegion } from "./pick-pricing.ts";
 
 export type LiveState = "pre" | "in" | "post";
 
@@ -9,6 +11,8 @@ export interface LiveGame {
   // The provider's current kickoff, which can drift from the published one.
   start: string | null;
   state: LiveState;
+  // A canceled game can also be in the provider's postgame state.
+  final: boolean;
   home_score: number | null;
   away_score: number | null;
   // "12:30 - 4th", "Halftime", "Final/OT": the provider's own status text.
@@ -40,6 +44,51 @@ export function liveKey(league: FootballLeague, gameId: string | number) {
 
 export function liveGameKey(league: FootballLeague, game: LiveGame) {
   return league === "cfb" ? game.id : game.home;
+}
+
+type RecordedPick = Pick<
+  WeeklyPick,
+  | "game_id" | "start_date" | "status" | "market" | "side" | "point"
+  | "price" | "stake_units" | "outcome" | "profit_units"
+>;
+
+function matchesFinal(league: FootballLeague, pick: RecordedPick, live: LiveGame) {
+  if (!live.final || live.state !== "post" || !live.start || !pick.start_date) return false;
+  if (Date.parse(live.start) !== Date.parse(pick.start_date)) return false;
+  if (liveGameKey(league, live) !== liveKey(league, pick.game_id)) return false;
+  if (league === "cfb") return true;
+
+  // The NFL scoreboard key identifies only the host. Confirm the opponent too.
+  const away = String(pick.game_id).split("_").at(-2);
+  return !!away && (NFL_ABBR_TO_ESPN[away] ?? away) === live.away;
+}
+
+// For display only. Published grades, including voids, always take precedence.
+export function weeklyPickResult(league: FootballLeague, pick: RecordedPick, live?: LiveGame) {
+  if (pick.status !== "recommended") return null;
+  if (pick.outcome !== "pending") {
+    return { outcome: pick.outcome, units: pick.profit_units, provisional: false };
+  }
+  if (!live || !matchesFinal(league, pick, live)) return null;
+
+  const { home_score: home, away_score: away } = live;
+  const { market, side, point, price, stake_units: stake } = pick;
+  if (home == null || away == null) return null;
+  if (price == null || !Number.isFinite(price) || Math.abs(price) < 100) return null;
+  if (!Number.isFinite(stake) || stake <= 0) return null;
+  if (market !== "h2h" && market !== "spreads" && market !== "totals") return null;
+  if (market !== "h2h" && !Number.isFinite(point)) return null;
+  if (market === "totals") {
+    if (side !== "over" && side !== "under") return null;
+  } else if (side !== "home" && side !== "away") return null;
+
+  const score = market === "totals" ? home + away : home - away;
+  const outcome = market === "h2h" && score === 0
+    ? "void"
+    : pickRegion({ market, side, point }, score);
+  const winProfit = stake * (price > 0 ? price / 100 : 100 / -price);
+  const units = outcome === "win" ? winProfit : outcome === "loss" ? -stake : 0;
+  return { outcome, units, provisional: true };
 }
 
 // The CDN holds a read for 15 seconds, so a 20 second poll keeps a score

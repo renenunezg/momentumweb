@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fieldGeometry, liveKey, pollPlan, scoreboardDays, type LiveGame } from "./football-live.ts";
+import { fieldGeometry, liveKey, pollPlan, scoreboardDays, weeklyPickResult, type LiveGame } from "./football-live.ts";
 
 const MIN = 60_000;
 const game = (over: Partial<LiveGame>): LiveGame => ({
@@ -9,6 +9,7 @@ const game = (over: Partial<LiveGame>): LiveGame => ({
   away: "SF",
   start: null,
   state: "pre",
+  final: false,
   home_score: null,
   away_score: null,
   detail: null,
@@ -24,6 +25,27 @@ test("NFL ids resolve to the provider's home abbreviation", () => {
   assert.equal(liveKey("nfl", "2026_01_NYG_WAS"), "WSH");
   assert.equal(liveKey("nfl", "2026_01_TB_CIN"), "CIN");
   assert.equal(liveKey("cfb", 401858439), "401858439");
+});
+
+test("only a matching final can stand in for a pending grade, and a posted void wins out", () => {
+  const pick = {
+    game_id: "2026_01_SF_LA", start_date: "2026-09-13T20:25:00+00:00",
+    status: "recommended", outcome: "pending", profit_units: null,
+    market: "spreads", side: "away", point: 3, price: -110, stake_units: 1,
+  };
+  const final = game({
+    start: "2026-09-13T20:25Z", state: "post", final: true, home_score: 24, away_score: 21,
+  });
+  for (const change of [
+    { final: false }, { away_score: null }, { away: "DAL" }, { start: "2026-09-13T21:25Z" },
+  ]) {
+    assert.equal(weeklyPickResult("nfl", pick, { ...final, ...change }), null);
+  }
+  assert.deepEqual(weeklyPickResult("nfl", pick, final), { outcome: "push", units: 0, provisional: true });
+  const voided = { ...pick, outcome: "void", profit_units: 0 };
+  assert.deepEqual(weeklyPickResult("nfl", voided, final), { outcome: "void", units: 0, provisional: false });
+  const moneyline = { ...pick, market: "h2h", point: null };
+  assert.equal(weeklyPickResult("nfl", moneyline, { ...final, away_score: 24 })?.outcome, "void");
 });
 
 test("a page with nothing near kickoff makes no request and sleeps to the next one", () => {

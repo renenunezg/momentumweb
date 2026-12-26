@@ -19,7 +19,7 @@ interface EspnEvent {
   id?: string;
   date?: string;
   competitions?: {
-    status?: { type?: { state?: string; shortDetail?: string } };
+    status?: { type?: { state?: string; name?: string; shortDetail?: string } };
     competitors?: EspnCompetitor[];
     situation?: {
       possession?: string;
@@ -31,9 +31,9 @@ interface EspnEvent {
 }
 
 function score(value: string | undefined, state: LiveState) {
-  if (state === "pre" || value == null) return null;
+  if (state === "pre" || value == null || !String(value).trim()) return null;
   const n = Number(value);
-  return Number.isFinite(n) ? n : null;
+  return Number.isInteger(n) && n >= 0 ? n : null;
 }
 
 export function parseScoreboard(payload: unknown): LiveGame[] {
@@ -45,7 +45,8 @@ export function parseScoreboard(payload: unknown): LiveGame[] {
     const away = competition?.competitors?.find((c) => c.homeAway === "away");
     if (!event.id || !home?.team?.abbreviation || !away?.team?.abbreviation)
       continue;
-    const rawState = competition?.status?.type?.state;
+    const status = competition?.status?.type;
+    const rawState = status?.state;
     const state: LiveState =
       rawState === "in" ? "in" : rawState === "post" ? "post" : "pre";
     const possession = competition?.situation?.possession;
@@ -55,9 +56,10 @@ export function parseScoreboard(payload: unknown): LiveGame[] {
       away: away.team.abbreviation,
       start: event.date ?? null,
       state,
+      final: state === "post" && status?.name === "STATUS_FINAL",
       home_score: score(home.score, state),
       away_score: score(away.score, state),
-      detail: state === "pre" ? null : (competition?.status?.type?.shortDetail ?? null),
+      detail: state === "pre" ? null : (status?.shortDetail ?? null),
       possession:
         state !== "in" || !possession
           ? null
@@ -85,6 +87,7 @@ export function simulateScoreboard(games: LiveGame[], nowSeconds: number): LiveG
       return {
         ...game,
         state: "post",
+        final: true,
         home_score: 14 + (seed % 4) * 7,
         away_score: 10 + (seed % 3) * 7,
         detail: seed % 2 ? "Final" : "Final/OT",
@@ -101,6 +104,7 @@ export function simulateScoreboard(games: LiveGame[], nowSeconds: number): LiveG
     return {
       ...game,
       state: "in",
+      final: false,
       home_score: 7 * Math.floor(((t + seed) % 3600) / 400) + (seed % 3),
       away_score: 7 * Math.floor(((t + seed * 3) % 3600) / 500),
       detail: `${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, "0")} - ${ORDINAL[period - 1]}`,

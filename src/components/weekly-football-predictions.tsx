@@ -26,11 +26,12 @@ import {
   type WeeklyGame,
   type WeeklyPick,
 } from "@/lib/football-picks";
-import { cn, formatNumber, formatOdds, formatSigned, formatPct } from "@/lib/utils";
+import { cn, EMPTY, formatNumber, formatOdds, formatSigned, formatPct } from "@/lib/utils";
 import {
   FOOTBALL_SVG,
   fieldSvg,
   liveKey,
+  weeklyPickResult,
   type LiveGame,
 } from "@/lib/football-live";
 import { useFootballLiveScores } from "@/components/use-football-live-scores";
@@ -214,7 +215,11 @@ export function WeeklyFootballPredictions({
   );
 }
 
-function presentPick(pick: WeeklyPick, game: WeeklyGame) {
+function presentPick(pick: WeeklyPick, game: WeeklyGame, league: FootballLeague, live?: LiveGame) {
+  const sameMatchup = pick.home_team === game.home_team && pick.away_team === game.away_team;
+  const result = weeklyPickResult(league, pick, sameMatchup ? live : undefined);
+  const units = result?.units == null ? "" : ` ${formatSigned(result.units, 2)}u`;
+  const resultLabel = result ? result.outcome.toUpperCase() + units : null;
   const team =
     pick.selection === game.home_team ? game.home : pick.selection === game.away_team ? game.away : null;
   const selection = team?.team_abbr ?? pick.selection;
@@ -237,7 +242,7 @@ function presentPick(pick: WeeklyPick, game: WeeklyGame) {
     push,
     metrics,
   };
-  return { pick, label: pickLabel({ ...pick, selection }), odds, pricing, qualification, report };
+  return { pick, label: pickLabel({ ...pick, selection }), odds, pricing, qualification, report, result, resultLabel };
 }
 
 function GamePredictions({
@@ -256,7 +261,7 @@ function GamePredictions({
   const field = live ? fieldSvg(live) : null;
   const ordered = [...rows]
     .sort((a, b) => ORDER[a.market as keyof typeof ORDER] - ORDER[b.market as keyof typeof ORDER])
-    .map((pick) => presentPick(pick, game));
+    .map((pick) => presentPick(pick, game, league, live));
   const margin = rows[0]?.model_home_margin;
   const total = rows[0]?.model_total;
   // Some markets carry their own pricing forecast. Only show a shared
@@ -278,7 +283,10 @@ function GamePredictions({
       size="sm"
       className="football-prediction data-[size=sm]:gap-0 data-[size=sm]:py-0"
     >
-      <CardHeader className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-muted/35 py-1 sm:gap-x-5 sm:py-0">
+      <CardHeader className={cn(
+        "flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-muted/35 py-1 sm:gap-x-5 sm:py-0",
+        started && "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:justify-items-start max-sm:[&>.poster-actions]:justify-self-end",
+      )}>
         <h3
           className={cn(
             "type-subsection flex min-w-0 flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2",
@@ -306,7 +314,7 @@ function GamePredictions({
                       dangerouslySetInnerHTML={{ __html: FOOTBALL_SVG }}
                     />
                   )}
-                  {live[`${side}_score`] ?? 0}
+                  {live[`${side}_score`] ?? EMPTY}
                 </span>
               )}
             </span>
@@ -325,7 +333,7 @@ function GamePredictions({
         {started ? (
           <p
             aria-live="polite"
-            className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-muted-foreground"
+            className="flex shrink-0 flex-col items-end gap-0.5 text-xs text-muted-foreground max-sm:col-start-2 max-sm:row-start-1 max-sm:justify-self-end"
           >
             {live.detail && (
               <span className={cn("type-eyebrow", live.state === "in" && "text-primary")}>{live.detail}</span>
@@ -394,8 +402,11 @@ function GamePredictions({
           rows.length === 3 ? "xl:grid-cols-3" : rows.length === 2 ? "lg:grid-cols-2" : "sm:grid-cols-1",
         )}
       >
-        {ordered.map(({ pick, label, odds, pricing, qualification, report }) => (
-          <FootballPickDetails key={pick.market} pick={pick} league={league} game={game} label={label}>
+        {ordered.map(({ pick, label, odds, pricing, qualification, report, result, resultLabel }) => (
+          <FootballPickDetails
+            key={pick.market} pick={pick} league={league} game={game} label={label}
+            resultLabel={result?.provisional ? `Provisional ${resultLabel}` : resultLabel}
+          >
             <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <span className="text-lg leading-tight font-semibold tracking-tight">
                 {label} <span className="ml-1 text-primary">{odds}</span>
@@ -406,19 +417,22 @@ function GamePredictions({
                   .join(" · ")}
               </span>
               {qualification && <QualificationBadge>{qualification}</QualificationBadge>}
-              {pick.outcome !== "pending" && (
-                <span
-                  className={cn(
-                    "type-eyebrow",
-                    pick.outcome === "win" && "text-positive",
-                    pick.outcome === "loss" && "text-negative",
-                  )}
-                >
-                  {pick.outcome}
-                  {pick.profit_units != null ? ` · ${formatSigned(pick.profit_units, 2)}u` : ""}
-                </span>
-              )}
             </span>
+            {result && (
+              <span
+                className={cn(
+                  "mt-1 flex items-center justify-between gap-2 rounded-md bg-muted px-2.5 py-1.5",
+                  result.outcome === "win" && "bg-positive/10 text-positive",
+                  result.outcome === "loss" && "bg-negative/10 text-negative",
+                )}
+              >
+                <strong className="flex items-center gap-2 text-base tabular-nums">
+                  <span className="size-2 rounded-full bg-current" />
+                  {resultLabel}
+                </strong>
+                <span className="text-xs font-medium">{result.provisional ? "Provisional" : "Graded"}</span>
+              </span>
+            )}
             <OutcomeSummary pricing={pricing} report={report} />
           </FootballPickDetails>
         ))}
@@ -436,12 +450,13 @@ function OutcomeSummary({ pricing, report }: Pick<ReturnType<typeof presentPick>
   ] as const;
   return (
     <>
+      <span className="type-eyebrow mt-2 text-muted-foreground">Pregame probabilities</span>
       {pricing && (
         <span className="text-xs text-muted-foreground">
           {pricing.probabilityLabel} · {pricing.summary}
         </span>
       )}
-      <span className="mt-1 flex justify-between gap-1 text-xs text-muted-foreground">
+      <span className="flex justify-between gap-1 text-xs text-muted-foreground">
         {outcomes.map(([label, prob], i) => (
           <span key={label} className={i === 0 ? "text-left" : i === 1 ? "text-center" : "text-right"}>
             {label}{" "}

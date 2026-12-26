@@ -19,11 +19,14 @@ type DetailsProps = {
   label: string;
 };
 
-export function FootballPickDetails({ children, ...props }: DetailsProps & { children: ReactNode }) {
+export function FootballPickDetails({ children, resultLabel, ...props }: DetailsProps & {
+  children: ReactNode;
+  resultLabel: string | null;
+}) {
   const { pick } = props;
   return (
     <PredictionDialog league={props.league}
-      description={`${pickLabel(pick)} · ${pick.away_team} at ${pick.home_team}`}
+      description={[pickLabel(pick), `${pick.away_team} at ${pick.home_team}`, resultLabel].filter(Boolean).join(" · ")}
       title={props.league === "cfb" ? "Research prediction" : "Recorded prediction"}
       trigger={children}
       className="@container gap-1 bg-card px-4 py-3 sm:px-5 transition-colors hover:bg-muted/60 focus-visible:z-10 focus-visible:-outline-offset-2"
