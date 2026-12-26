@@ -22,13 +22,13 @@ export function GamesTableLayout({
   children: ReactNode;
 }) {
   return (
-    <Table className={showTotals ? "min-w-[48rem] table-fixed" : undefined}>
+    <Table className={showTotals ? "min-w-[48rem] table-fixed [&_th]:whitespace-normal [&_th]:text-balance" : undefined}>
       <TableCaption className="sr-only">{caption}</TableCaption>
       {showTotals && (
         <colgroup>
-          <col className="w-[28%]" />
+          <col className="w-[26%]" />
           <col className="w-[8%]" />
-          <col className="w-[8%]" />
+          <col className="w-[10%]" />
           <col className="w-[8%]" />
           <col className="w-[12%]" />
           <col className="w-[12%]" />
@@ -40,7 +40,7 @@ export function GamesTableLayout({
         <TableRow>
           <TableHead>Team</TableHead>
           <TableHead className={showTotals ? "text-center" : "text-right"}>{projectionLabel}</TableHead>
-          <TableHead className={showTotals ? "text-center" : "text-right"}>Win</TableHead>
+          <TableHead className={showTotals ? "text-center" : "text-right"}>{showTotals ? "Pregame win" : "Win"}</TableHead>
           <TableHead className={showTotals ? "text-center" : "text-right"}>Edge</TableHead>
           <TableHead className={showTotals ? "text-center" : "text-right"}>Model / Book</TableHead>
           <TableHead className={showTotals ? "text-center" : "text-right"}>{showTotals ? "ML prediction" : "Prediction"}</TableHead>

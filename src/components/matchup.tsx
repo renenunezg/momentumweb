@@ -2,10 +2,11 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { TeamLogo, type TeamLogoSource } from "./team-logo";
-import { PredictionDialog, PredictionPricing, QualificationBadge, type PredictionPrice } from "./prediction-dialog";
+import type { PickResult } from "@/lib/pick-result";
+import { PickResultBadge, pickResultLabel, PredictionDialog, PredictionPricing, QualificationBadge, type PredictionPrice } from "./prediction-dialog";
 import { ToggleGroup } from "./toggle-group";
 import { formatSiteTimestamp } from "@/lib/site-time";
-import { formatNumber, formatPct, formatOdds } from "@/lib/utils";
+import { cn, formatNumber, formatPct, formatOdds } from "@/lib/utils";
 import { ReportTools } from "./report-tools";
 
 type Side = { name: string; short?: string | null; logo?: TeamLogoSource; color?: string | null;
@@ -13,6 +14,7 @@ type Side = { name: string; short?: string | null; logo?: TeamLogoSource; color?
 };
 type GamePrediction = {
   text: string;
+  result?: PickResult | null;
   tone: "primary" | "accent-amber" | "muted-foreground";
   details?: PredictionPrice & {
     league: "MLB" | "NHL";
@@ -146,15 +148,23 @@ function GamePredictionButton({ game, prediction, children }: {
   prediction: GamePrediction;
   children?: ReactNode;
 }) {
-  const { text, tone, details } = prediction;
+  const { text, tone, details, result } = prediction;
   if (!details) return <span className="font-normal text-muted-foreground">{text}</span>;
   const compact = children != null;
   return (
     <PredictionDialog league={details.league} compact={compact}
-      trigger={children ?? <span className={tone === "primary" ? "text-primary" : "text-accent-amber"}>{text}</span>}
-      className={compact ? "mx-auto min-h-8 min-w-8 items-center justify-center text-center underline decoration-dotted decoration-current/50 underline-offset-2 hover:decoration-solid" : undefined}
+      trigger={<>
+        {children ?? <span className={tone === "primary" ? "text-primary" : "text-accent-amber"}>{text}</span>}
+        {result && <PickResultBadge result={result} compact={compact} />}
+      </>}
+      className={cn(
+        compact && "mx-auto min-h-8 min-w-8 items-center justify-center text-center",
+        compact && !result && "underline decoration-dotted decoration-current/50 underline-offset-2 hover:decoration-solid",
+        compact && result && "[&>span:first-child]:underline [&>span:first-child]:decoration-dotted [&>span:first-child]:underline-offset-2",
+        !compact && result && "w-full",
+      )}
       title={details.league === "MLB" ? "Pregame prediction" : "Recorded prediction"}
-      description={`${text} · ${game.away.name} at ${game.home.name}`}>
+      description={[`${text} · ${game.away.name} at ${game.home.name}`, result && pickResultLabel(result, true)].filter(Boolean).join(" · ")}>
       <MatchupBanner away={game.away} home={game.home}>
         <p className="type-meta text-muted-foreground">{details.market}</p>
         <div className="mt-1 -skew-x-6 text-xl leading-tight font-semibold tabular-nums sm:text-2xl">{details.selection}</div>

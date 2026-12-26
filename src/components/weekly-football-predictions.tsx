@@ -26,7 +26,7 @@ import {
   type WeeklyGame,
   type WeeklyPick,
 } from "@/lib/football-picks";
-import { cn, EMPTY, formatNumber, formatOdds, formatSigned, formatPct } from "@/lib/utils";
+import { cn, EMPTY, formatNumber, formatOdds, formatPct } from "@/lib/utils";
 import {
   FOOTBALL_SVG,
   fieldSvg,
@@ -35,7 +35,7 @@ import {
   type LiveGame,
 } from "@/lib/football-live";
 import { useFootballLiveScores } from "@/components/use-football-live-scores";
-import { pickThreshold, QualificationBadge } from "./prediction-dialog";
+import { PickResultBadge, pickResultLabel, pickThreshold, QualificationBadge } from "./prediction-dialog";
 import { FootballPickDetails } from "@/components/football-pick-details";
 import { LiveProbabilityDialog } from "@/components/live-probability-dialog";
 
@@ -218,8 +218,6 @@ export function WeeklyFootballPredictions({
 function presentPick(pick: WeeklyPick, game: WeeklyGame, league: FootballLeague, live?: LiveGame) {
   const sameMatchup = pick.home_team === game.home_team && pick.away_team === game.away_team;
   const result = weeklyPickResult(league, pick, sameMatchup ? live : undefined);
-  const units = result?.units == null ? "" : ` ${formatSigned(result.units, 2)}u`;
-  const resultLabel = result ? result.outcome.toUpperCase() + units : null;
   const team =
     pick.selection === game.home_team ? game.home : pick.selection === game.away_team ? game.away : null;
   const selection = team?.team_abbr ?? pick.selection;
@@ -242,7 +240,7 @@ function presentPick(pick: WeeklyPick, game: WeeklyGame, league: FootballLeague,
     push,
     metrics,
   };
-  return { pick, label: pickLabel({ ...pick, selection }), odds, pricing, qualification, report, result, resultLabel };
+  return { pick, label: pickLabel({ ...pick, selection }), odds, pricing, qualification, report, result };
 }
 
 function GamePredictions({
@@ -402,10 +400,10 @@ function GamePredictions({
           rows.length === 3 ? "xl:grid-cols-3" : rows.length === 2 ? "lg:grid-cols-2" : "sm:grid-cols-1",
         )}
       >
-        {ordered.map(({ pick, label, odds, pricing, qualification, report, result, resultLabel }) => (
+        {ordered.map(({ pick, label, odds, pricing, qualification, report, result }) => (
           <FootballPickDetails
             key={pick.market} pick={pick} league={league} game={game} label={label}
-            resultLabel={result?.provisional ? `Provisional ${resultLabel}` : resultLabel}
+            resultLabel={result ? pickResultLabel(result, true) : null}
           >
             <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <span className="text-lg leading-tight font-semibold tracking-tight">
@@ -418,21 +416,7 @@ function GamePredictions({
               </span>
               {qualification && <QualificationBadge>{qualification}</QualificationBadge>}
             </span>
-            {result && (
-              <span
-                className={cn(
-                  "mt-1 flex items-center justify-between gap-2 rounded-md bg-muted px-2.5 py-1.5",
-                  result.outcome === "win" && "bg-positive/10 text-positive",
-                  result.outcome === "loss" && "bg-negative/10 text-negative",
-                )}
-              >
-                <strong className="flex items-center gap-2 text-base tabular-nums">
-                  <span className="size-2 rounded-full bg-current" />
-                  {resultLabel}
-                </strong>
-                <span className="text-xs font-medium">{result.provisional ? "Provisional" : "Graded"}</span>
-              </span>
-            )}
+            {result && <PickResultBadge result={result} />}
             <OutcomeSummary pricing={pricing} report={report} />
           </FootballPickDetails>
         ))}

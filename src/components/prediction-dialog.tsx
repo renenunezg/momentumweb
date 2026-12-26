@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
+import type { PickResult } from "@/lib/pick-result";
 import { cn, formatPct, formatSigned, impliedProbability } from "@/lib/utils";
 import {
   Dialog,
@@ -31,6 +32,31 @@ export function pickThreshold(pick: PredictionPrice) {
       ? (pick.win_probability - breakEven) * 100
       : null;
   return { breakEven, probabilityEdge, edgeLabel: signedEstimate(probabilityEdge, 1) };
+}
+
+export function pickResultLabel(result: PickResult, includeStatus = false) {
+  const units = result.units == null ? "" : ` ${formatSigned(result.units, 2)}u`;
+  const prefix = includeStatus && result.provisional ? "Provisional " : "";
+  return prefix + result.outcome.toUpperCase() + units;
+}
+
+export function PickResultBadge({ result, compact = false }: { result: PickResult; compact?: boolean }) {
+  return (
+    <span className={cn(
+      "mt-1 flex items-center rounded-md bg-muted tabular-nums",
+      compact ? "flex-col px-1 py-1" : "justify-between gap-2 px-2.5 py-1.5",
+      result.outcome === "win" && "bg-positive/10 text-positive",
+      result.outcome === "loss" && "bg-negative/10 text-negative",
+    )}>
+      <strong className={compact ? "text-xs" : "flex items-center gap-2 text-base"}>
+        {!compact && <span className="size-2 rounded-full bg-current" />}
+        {pickResultLabel(result)}
+      </strong>
+      <span className={cn("font-medium", compact ? "text-[10px] leading-3" : "text-xs")}>
+        {result.provisional ? "Provisional" : "Graded"}
+      </span>
+    </span>
+  );
 }
 
 export function QualificationBadge({ children }: { children: ReactNode }) {

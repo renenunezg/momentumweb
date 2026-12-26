@@ -1,6 +1,5 @@
 import type { FootballLeague } from "@/lib/football-slates";
-import type { WeeklyPick } from "./football-picks.ts";
-import { pickRegion } from "./pick-pricing.ts";
+import { pickResult, type ResultPick } from "./pick-result.ts";
 
 export type LiveState = "pre" | "in" | "post";
 
@@ -46,11 +45,7 @@ export function liveGameKey(league: FootballLeague, game: LiveGame) {
   return league === "cfb" ? game.id : game.home;
 }
 
-type RecordedPick = Pick<
-  WeeklyPick,
-  | "game_id" | "start_date" | "status" | "market" | "side" | "point"
-  | "price" | "stake_units" | "outcome" | "profit_units"
->;
+type RecordedPick = ResultPick & { game_id: string | number; start_date: string | null };
 
 function matchesFinal(league: FootballLeague, pick: RecordedPick, live: LiveGame) {
   if (!live.final || live.state !== "post" || !live.start || !pick.start_date) return false;
@@ -63,32 +58,8 @@ function matchesFinal(league: FootballLeague, pick: RecordedPick, live: LiveGame
   return !!away && (NFL_ABBR_TO_ESPN[away] ?? away) === live.away;
 }
 
-// For display only. Published grades, including voids, always take precedence.
 export function weeklyPickResult(league: FootballLeague, pick: RecordedPick, live?: LiveGame) {
-  if (pick.status !== "recommended") return null;
-  if (pick.outcome !== "pending") {
-    return { outcome: pick.outcome, units: pick.profit_units, provisional: false };
-  }
-  if (!live || !matchesFinal(league, pick, live)) return null;
-
-  const { home_score: home, away_score: away } = live;
-  const { market, side, point, price, stake_units: stake } = pick;
-  if (home == null || away == null) return null;
-  if (price == null || !Number.isFinite(price) || Math.abs(price) < 100) return null;
-  if (!Number.isFinite(stake) || stake <= 0) return null;
-  if (market !== "h2h" && market !== "spreads" && market !== "totals") return null;
-  if (market !== "h2h" && !Number.isFinite(point)) return null;
-  if (market === "totals") {
-    if (side !== "over" && side !== "under") return null;
-  } else if (side !== "home" && side !== "away") return null;
-
-  const score = market === "totals" ? home + away : home - away;
-  const outcome = market === "h2h" && score === 0
-    ? "void"
-    : pickRegion({ market, side, point }, score);
-  const winProfit = stake * (price > 0 ? price / 100 : 100 / -price);
-  const units = outcome === "win" ? winProfit : outcome === "loss" ? -stake : 0;
-  return { outcome, units, provisional: true };
+  return pickResult(pick, live && matchesFinal(league, pick, live) ? live : null);
 }
 
 // The CDN holds a read for 15 seconds, so a 20 second poll keeps a score

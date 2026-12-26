@@ -9,7 +9,7 @@ import { LiveProbabilityDialog } from "@/components/live-probability-dialog";
 import { cn, formatNumber, formatOdds, formatPct, formatSigned, impliedProbability } from "@/lib/utils";
 import { PROVIDER_NAMES } from "@/lib/nhl-format";
 import type { NhlDecision } from "@/lib/nhl-picks";
-import type { NhlLiveGame } from "@/lib/nhl-live";
+import { nhlPickResult, type NhlLiveGame } from "@/lib/nhl-live";
 import type { NhlGameProjection, NhlTeamIdentity } from "@/lib/types";
 
 export type NhlBookPrice = { price: number; provider: string } | null;
@@ -231,7 +231,9 @@ function nhlForecast(matchup: NhlMatchup): Forecast {
     predictions.push({
       text: `${selection} ${formatOdds(decision.price)}`,
       tone: isTotal ? "accent-amber" : "primary",
+      result: nhlPickResult(decision, p, live),
       details: {
+        probabilityLabel: "Pregame win probability",
         league: "NHL", market: isTotal ? "Total goals" : "Moneyline", selection, explanation,
         provider: decision.provider ?? providerName(decision.provider_key ?? ""),
         price: decision.price, win_probability: decision.win_probability,
