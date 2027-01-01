@@ -3,13 +3,13 @@ import { ImageResponse } from "next/og";
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
-// The custom m from the wordmark, at touch-icon size; iOS rounds the corners itself.
+// Match app/icon.svg’s current Momentum mark. iOS rounds the square background itself.
 export default function AppleIcon() {
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#101114" }}>
-        <svg width="112" height="84" viewBox="62 0 696 519">
-          <path fill="#36B098" transform="translate(0 519) scale(1 -1)" d="M62 0V511H165V473C197 503 237 519 282 519C350 519 393 493 420 451C455 496 505 519 570 519C691 519 758 450 758 329V0H645V311C645 384 610 417 553 417C495 417 461 381 461 311V0H348V311C348 384 313 417 256 417C203 417 175 383 175 311V0Z" />
+        <svg width="180" height="180" viewBox="0 0 64 64">
+          <path fill="#36B098" transform="matrix(.061 0 .01098 -.061 8 48)" d="M0 0V296C0 435 76 519 209 519C276 519 327 494 360 449C392 494 443 519 511 519C644 519 720 435 720 296V0H588V301C588 366 559 401 509 401C459 401 426 366 426 301V88L294 0V301C294 366 261 401 211 401C161 401 132 366 132 301V0Z"/>
         </svg>
       </div>
     ),
