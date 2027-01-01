@@ -9,7 +9,7 @@ import { CONTACT_EMAIL, SITE_NAME, SITE_URL, SOCIAL_LINKS } from "@/lib/site";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Data & AI Engineer building player grades, team ratings, and statistical tools for sports analysis, fantasy, and DFS research.",
+    "René Núñez is a Data & AI Engineer working on statistical modeling, forecasting, data engineering, AI evaluation, and sports analytics.",
 };
 
 const strengths = [
@@ -36,8 +36,8 @@ const experience = [
     role: "Data & AI Engineer",
     org: "Group U",
     when: "2026 – present",
-    body: "I forecast about 48,000 calls a week by account, factoring in seasonality, holidays and past demand. I investigate forecast misses and model how staffing affects missed calls to set hiring targets.",
-    detail: "I also evaluate AI call scoring with AssemblyAI and Claude against supervisor grades, checking for error, bias and agreement. I automate executive reporting with PostgreSQL and Azure SQL.",
+    body: "I rebuilt nightly Python forecasts for a contact center handling about 46,000 calls per week. Evening updates reduced Tuesday–Friday weighted absolute percentage error (WAPE) from 3.68% to 3.15% in an 83-week evaluation. I also model how staffing affects missed calls to inform hiring decisions.",
+    detail: "I automate executive KPI reporting and built an internal operations app that cut supervisor dashboard load time from 56 to 2.9 seconds. I used a Python and Claude evaluation harness on 258 human-reviewed calls to validate a model upgrade that increased agreement with human reviewers from 61% to 70%, reduced cost per call by 33%, and cut latency from 58 to 24 seconds.",
   },
   {
     role: "Data Science Research Volunteer",
@@ -131,12 +131,13 @@ export default function AboutPage() {
         />
         <div className="col-span-full max-w-[60ch] space-y-3 text-base leading-relaxed sm:col-span-1">
           <p>
-            I build Momentum, where I publish player grades, team ratings and game forecasts.
-            I keep a public record of how each model performs, with comparisons to closing lines when available.
+            I build Momentum, where I publish original sports research, player grades, team ratings
+            and game forecasts. I keep a public record of how each model performs, with comparisons
+            to closing lines when available.
           </p>
           <p className="text-muted-foreground">
-            At Group U, I forecast call volume and help plan staffing. My background is in
-            behavioral neuroscience research and municipal data systems.
+            At Group U, I build operational forecasting, reporting, and AI evaluation systems.
+            My background includes behavioral neuroscience research and municipal data systems.
           </p>
         </div>
       </header>
@@ -213,11 +214,19 @@ export default function AboutPage() {
       </ProfileSection>
 
       <ProfileSection title="Looking for">
-        <p className="leading-relaxed">
-          I&apos;m looking for roles in data science, analytics engineering, applied statistics or
-          forecasting in San Diego, Tijuana or remotely. I&apos;m especially interested in
-          calibrated probabilities and out-of-sample evaluation.
-        </p>
+        <div className="space-y-3 leading-relaxed">
+          <p>
+            I&apos;m looking for opportunities in baseball and football analytics, including
+            applied research, player evaluation and decision science. I&apos;m also interested
+            in data science, quantitative modeling, forecasting, analytics engineering and
+            applied AI across industries.
+          </p>
+          <p>
+            I&apos;m open to San Diego-based and U.S.-remote roles, and would consider relocating
+            for the right opportunity in sports. I&apos;m especially drawn to work that combines
+            statistical modeling, rigorous evaluation and practical decisions.
+          </p>
+        </div>
       </ProfileSection>
     </PageShell>
   );
